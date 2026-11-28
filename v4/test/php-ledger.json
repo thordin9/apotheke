@@ -1383,9 +1383,9 @@
    "path": "tests/Unit/Ci4ApiUsersTest.php",
    "methods": 10,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "D191: the users page is v4/test/http/security.spec.ts, but eight of the ten methods assert the API reads - /api/v1/users, /api/v1/roles and /api/v1/security, named in routes.generated.ts and absent from router.ts's HANDLERS, so an authorised request reaches notPorted and answers 501 until P2 builds them. Two of the ten do have evidence: testBrandingIsWhatTheSignInPageShows and testBrandingUrlsAreAbsoluteOnThePublicBase are carried by v4/test/http/branding.spec.ts",
+   "state": "ported",
+   "target": "v4/test/http/users-api.spec.ts",
+   "note": "the three read-only API surfaces: testRefusalsMatchTheSettingsRead, testTheUsersPermissionDecides, testUsersAreTheAllowlistedFieldsOnly, testRolesAreAReadOnlyList, testSecurityIsThePolicyOnly, testThePolicyIsTheSecuritySectionsReadableKeys, testExcludedKeysAreNeverInTheSecurityRead and testNoHashTokenOrSessionValueEverAppears are v4/test/http/users-api.spec.ts; testBrandingIsWhatTheSignInPageShows and testBrandingUrlsAreAbsoluteOnThePublicBase are v4/test/http/branding.spec.ts",
    "kind": "retired"
   },
   {

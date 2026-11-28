@@ -11,9 +11,9 @@
 //
 // The handlers are registered one route at a time as their slice lands: `/login`, `/logout`,
 // `/consent`, `/claim`, the Users & sign-in pages (S1.2, S1.3), the four `/api/v1` session routes
-// (S1.4), `/account` with its two POSTs (S1.5), and P2's `/api/v1/branding` read. Every other
-// controller arrives in P1/P2; until
-// then a request that survives the chain — a
+// (S1.4), `/account` with its two POSTs (S1.5), and P2's `/api/v1/branding` and the three read-only
+// `/api/v1/users|roles|security` reads. Every other controller arrives in P1/P2; until then a request
+// that survives the chain — a
 // route whose permission is `none` or `public`, on a safe method — gets 501 and nothing else. That is
 // what makes the fail-closed promise checkable: no route in the table answers 2xx except the ones a
 // slice has named here.
@@ -23,6 +23,7 @@ import { apiMe, apiSessionCreate, apiSessionDelete, apiSessionShow } from "../au
 import { resolveActor } from "../auth/permission";
 import { roleHandler, securityPageHandler, userHandler } from "../auth/security-routes";
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
+import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
 import { SessionRequest } from "../session/request";
@@ -104,6 +105,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2, D181: `/api/v1/branding` (public) — the name, the colours and the three icon URLs, absolute
 	// on the public base. v3's one caller of `PublicBase::absolute()`.
 	["\\Apotheke\\Settings\\Controllers\\Api\\BrandingController::show", apiBranding],
+	// P2, D191: the three read-only Users & sign-in reads (`users`) — accounts, roles and the sign-in
+	// policy. v3's `UsersController::listUsers|listRoles|policy`.
+	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
+	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
+	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],
 ]);
 
 const runAfter = (ctx: Ctx, response: Response, names: readonly string[]): Response => {
