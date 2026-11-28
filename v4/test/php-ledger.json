@@ -817,6 +817,7 @@
    "methods": 9,
    "dataProviders": 6,
    "state": "dropped",
+   "target": "",
    "note": "dropped (D109, D184): ConnectionExecutor is not a v4 object - v4 has Sql.all/Sql.batch over sqlite, rqlite and d1, and one batch is one unit. Re-homed: a failed statement leaving nothing behind is test/sqlite.spec.ts:120; the parameter bound is :89 with MAX_BOUND_PARAMS and TooManyBoundParams at src/db/d1.ts:11 (MAX_BOUND_PARAMS) and :19 (TooManyBoundParams), D117 - v4 refuses the 101st rather than splitting the list, so a caller with a long list chunks at the caller); the sqlite-version methods (:349, :369) have no subject because :154 asserts v4 never names or tunes its engine. LocalBatchExecutor (:141, :309) was a v3 test double for D1; the d1 job runs the real binding.",
    "kind": "retired"
   },
@@ -1050,6 +1051,7 @@
    "methods": 12,
    "dataProviders": 0,
    "state": "dropped",
+   "target": "",
    "note": "dropped (D109, D183): the migration lease is replaced by the object's single-writer boot. runMigrations (src/db/migration-runner.ts:135) has no owner, term, takeover or release, and it runs inside the Installation object's blockConcurrencyWhile (D12, src/readiness.ts:1-5), so two boots at once is not a state the runtime produces. Surviving subjects already green: test/migrations.spec.ts:66 the whole chain once, :77 a no-op on a second run, :110 atomic per migration, :96 the seed stamp's guarded insert. v3's :254 concurrent bootstraps becomes the object boot itself, which S0.9 already exercises. The P5 jobs lease stays P5's.",
    "kind": "retired"
   },
@@ -1381,9 +1383,9 @@
    "path": "tests/Unit/Ci4ApiUsersTest.php",
    "methods": 10,
    "dataProviders": 0,
-   "state": "ported",
-   "target": "v4/test/http/security.spec.ts",
-   "note": "the users POST surface",
+   "state": "scheduled",
+   "target": "P2",
+   "note": "D191: the users page is v4/test/http/security.spec.ts, but eight of the ten methods assert the API reads - /api/v1/users, /api/v1/roles and /api/v1/security, named in routes.generated.ts and absent from router.ts's HANDLERS, so an authorised request reaches notPorted and answers 501 until P2 builds them. Two of the ten do have evidence: testBrandingIsWhatTheSignInPageShows and testBrandingUrlsAreAbsoluteOnThePublicBase are carried by v4/test/http/branding.spec.ts",
    "kind": "retired"
   },
   {
