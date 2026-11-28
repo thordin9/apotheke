@@ -180,26 +180,6 @@ scripts/check-commits.sh --message "feat(stock): add low-stock alerts"
   exits 0 when it can't resolve or fetch an index, and the install then fails with *Unable to locate package*.
   After a failed attempt on a GitHub-hosted runner, the script removes `azure.archive.ubuntu.com` from
   `/etc/apt/apt-mirrors.txt`, so the retry goes to `archive.ubuntu.com`.
-* **Temporary outage workaround. Remove it once runner DNS is stable ([#278](https://github.com/thordin9/apotheke/issues/278)).**
-  Before every attempt, `ci-apt.sh` checks whichever of `azure.archive.ubuntu.com`, `archive.ubuntu.com` and
-  `security.ubuntu.com` apt is configured to use (its sources or the runner's mirror list) with `getent ahostsv4`. A host that resolves natively is left alone, and the log says
-  `ci-apt: dns <host>: native (<IPs>)`. When a host doesn't resolve natively, as on 11 Nov 2026 when the runners
-  couldn't resolve the Ubuntu mirrors, the script asks DNS-over-HTTPS at Google (`dns.google`), Cloudflare
-  (`cloudflare-dns.com`) and Quad9 (`dns.quad9.net:5053`, JSON). All three are queried in parallel for every host
-  that needs it. Each is reached by IP, alternating its two anycast addresses, with up to 6 tries (10 s cap each, 3 s
-  apart; at most about 75 s per attempt). Only final A records count, so a CNAME chain resolves to its end. The rule
-  is logged per host:
-  - **two-provider:** two or three providers answered. Pin the intersection of their answers, or their union if the
-    intersection is empty (the geo-steered Azure mirror can differ between resolvers).
-  - **single-provider:** only one provider answered after its retries. Pin its answer and emit
-    `::warning::single-provider pin <host> via <provider>: <ips>`.
-  - **none:** no provider answered. Print `::error::` and fail the attempt; after the last attempt the step fails,
-    so no install is skipped.
-
-  The pins go into `/etc/hosts` with a `# ci-apt DoH pin` comment, and the log (stderr) shows the rule and the IPs. apt
-  itself is unchanged: it fetches over http from the mirror, checks the Release signatures, and never runs with
-  `--allow-unauthenticated` or `[trusted=yes]`, so a wrong address can only make a fetch fail. This runs as root in
-  the Visual E2E container and through `sudo` on the host runners.
 
 ## Deploy workflows
 
