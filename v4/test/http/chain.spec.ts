@@ -71,9 +71,10 @@ describe("the filter chain a request runs", () => {
 	});
 
 	it("runs the globals-minus-except list, then apicsrf last, on an /api route", async () => {
-		// `/api/v1/branding` rather than `/api/v1/session`: this file has no database, and S1.4's
-		// session handler reads one (a detached session refuses). The chain is the same chain.
-		const routed = await routeRequest(request("/api/v1/branding"), CONFIG);
+		// `/api/v1/openapi.json` rather than `/api/v1/session` or `/api/v1/branding`: this file has no
+		// database, and both of those handlers read one (a detached session refuses). It is public and
+		// unported, so it answers 501 without a query. The chain is the same chain.
+		const routed = await routeRequest(request("/api/v1/openapi.json"), CONFIG);
 		expect(routed.trace).toEqual([
 			...REQUIRED,
 			// `sessioncsrf` is excepted for api and api/*, `formfields` too; `apicsrf` is the path rule.
@@ -97,8 +98,8 @@ describe("the filter chain a request runs", () => {
 	});
 
 	it("turns HEAD into GET in headasget, before routing", async () => {
-		const head = await routeRequest(request("/api/v1/branding", "HEAD"), CONFIG);
-		const get = await routeRequest(request("/api/v1/branding", "GET"), CONFIG);
+		const head = await routeRequest(request("/api/v1/openapi.json", "HEAD"), CONFIG);
+		const get = await routeRequest(request("/api/v1/openapi.json", "GET"), CONFIG);
 		expect(head.trace).toEqual(get.trace);
 		expect(head.response.status).toBe(get.response.status);
 	});

@@ -728,7 +728,7 @@ describe("the sign-in deadline against v3's", () => {
 
 describe("nothing else under /api starts answering 2xx", () => {
 	it("leaves every other /api route refused", async () => {
-		const own = new Set(["api/v1/session", "api/v1/me"]);
+		const own = new Set(["api/v1/session", "api/v1/me", "api/v1/branding"]);
 		const sql = fresh();
 		await seed(sql);
 		const config = await configFor(sql);

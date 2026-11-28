@@ -79,23 +79,25 @@ describe("every route in the table", () => {
 					expect(response.status).toBe(204);
 					continue;
 				}
-				// S1.1's one live page, and S1.4's four API routes — of which only the read answers
-				// 200 without a session (the writes are refused by cookie consent, `me` by permission).
+				// S1.1's one live page, S1.4's four API routes — of which only the read answers 200
+				// without a session (the writes are refused by cookie consent, `me` by permission) —
+				// and P2's branding read, which is public by design (D181).
 				// A route that starts answering 2xx without being in this list fails here, which is
 				// what "no route silently starts answering" means.
-				expect(["login", "api/v1/session"], label).toContain(route.name);
+				expect(["login", "api/v1/session", "api/v1/branding"], label).toContain(route.name);
 				expect(response.status).toBe(200);
 				continue;
 			}
 			// 303 joined the surface in S1.3: v3's redirect for a page that needs a session.
 			expect([303, 401, 403, 404, 405, 413, 421, 501], label).toContain(response.status);
 		}
-		// The page 2xx rows are exactly the login page, asked as GET and as HEAD.
-		// S1.4 added the one conditional 2xx: the session read answers 200 to a request with no
-		// session (its writes are refused by consent and its account by permission).
+		// The 2xx rows are exactly the login page (GET and HEAD), the session read — which answers 200
+		// to a request with no session, because its writes are refused by consent and `me` by
+		// permission — and P2's branding read, in the table's own order.
 		expect(twoHundreds.filter((row) => !row.startsWith("OPTIONS "))).toEqual([
 			"GET /login",
 			"GET /api/v1/session",
+			"GET /api/v1/branding",
 			"HEAD /login",
 		]);
 		// Every row is asked with its own verb, so no 405 appears here; the separate 405 test covers it.

@@ -11,7 +11,8 @@
 //
 // The handlers are registered one route at a time as their slice lands: `/login`, `/logout`,
 // `/consent`, `/claim`, the Users & sign-in pages (S1.2, S1.3), the four `/api/v1` session routes
-// (S1.4) and `/account` with its two POSTs (S1.5). Every other controller arrives in P1/P2; until
+// (S1.4), `/account` with its two POSTs (S1.5), and P2's `/api/v1/branding` read. Every other
+// controller arrives in P1/P2; until
 // then a request that survives the chain — a
 // route whose permission is `none` or `public`, on a safe method — gets 501 and nothing else. That is
 // what makes the fail-closed promise checkable: no route in the table answers 2xx except the ones a
@@ -22,6 +23,7 @@ import { apiMe, apiSessionCreate, apiSessionDelete, apiSessionShow } from "../au
 import { resolveActor } from "../auth/permission";
 import { roleHandler, securityPageHandler, userHandler } from "../auth/security-routes";
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
+import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
 import { SessionRequest } from "../session/request";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
@@ -99,6 +101,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// CSRF (`sessioncsrf`, 419), and v3's re-render with `#acct-err` for every refusal.
 	["\\Apotheke\\Auth\\Controllers\\AccountController::index", accountHandler],
 	["\\Apotheke\\Auth\\Controllers\\AccountController::signOutEverywhere", accountSignOutHandler],
+	// P2, D181: `/api/v1/branding` (public) — the name, the colours and the three icon URLs, absolute
+	// on the public base. v3's one caller of `PublicBase::absolute()`.
+	["\\Apotheke\\Settings\\Controllers\\Api\\BrandingController::show", apiBranding],
 ]);
 
 const runAfter = (ctx: Ctx, response: Response, names: readonly string[]): Response => {
