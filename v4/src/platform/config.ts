@@ -31,6 +31,8 @@ export interface AppConfig {
 		readonly maxMb: number;
 		readonly fullMax: number;
 		readonly thumbMax: number;
+		/** `uploads.restore_keep_backups`: the `keep` `GET /api/v1/backups` answers, clamped 1–50. */
+		readonly restoreKeepBackups: number;
 	};
 }
 
@@ -44,7 +46,7 @@ export const CONFIG_DEFAULTS = {
 	pageSize: 60,
 	expirySoonDays: 30,
 	consentRequired: true,
-	uploads: { maxMb: 20, fullMax: 1600, thumbMax: 480 },
+	uploads: { maxMb: 20, fullMax: 1600, thumbMax: 480, restoreKeepBackups: 5 },
 } as const;
 
 /** An empty or absent variable is not a value (`config_load()` skips it). */
@@ -98,6 +100,12 @@ export const loadConfig = (env: ConfigVars): AppConfig => ({
 		maxMb: positiveInt(env.MAX_UPLOAD_MB, CONFIG_DEFAULTS.uploads.maxMb),
 		fullMax: positiveInt(env.IMAGE_FULL_MAX, CONFIG_DEFAULTS.uploads.fullMax),
 		thumbMax: positiveInt(env.IMAGE_THUMB_MAX, CONFIG_DEFAULTS.uploads.thumbMax),
+		// `min(50, max(1, (int)$v))` — v3 clamps this one twice (`ApothekeConfig.php:105`), and the
+		// clamp is what keeps `keep` a number the API can print without a second thought.
+		restoreKeepBackups: Math.min(
+			50,
+			positiveInt(env.RESTORE_KEEP_BACKUPS, CONFIG_DEFAULTS.uploads.restoreKeepBackups),
+		),
 	},
 });
 /**

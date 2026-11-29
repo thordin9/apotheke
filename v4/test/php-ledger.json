@@ -332,7 +332,7 @@
    "dataProviders": 6,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep. S1 (D210) ports the read half - test/http/backups-api.spec.ts covers :69 (the manifest and its parts), :177 (a part list that does not describe its parts), :219's read half (parts read back whole) and :477 (the two reads need the backup permission); the row stays scheduled because :114, :146, :248 (prune), :267, :320, :344 (store) and :433, :461 and :477's page half (the /backup page) are S2-S6's",
    "kind": "retired"
   },
   {
@@ -2232,6 +2232,10 @@
   {
    "path": "v4/test/fixtures/php-schema-dump.php",
    "reason": "D36a capture side: dumps v3's applied schema for schema-parity, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/backups-fixture-store.php",
+   "reason": "D36a capture side: makes the backups the stored-backup fixture reads, and edits two of them for the read rules, run by hand, never in CI"
   },
   {
    "path": "v4/scripts/branding-fixture-png.php",

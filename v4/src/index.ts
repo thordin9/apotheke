@@ -164,6 +164,7 @@ export default {
 					https: config.publicUrl.toLowerCase().startsWith("https://"),
 					hosted: config.hosted,
 					maxUploadMb: config.uploads.maxMb,
+					restoreKeepBackups: config.uploads.restoreKeepBackups,
 					page: data.page,
 					login: { registrationOpen: data.registrationOpen, guestBrowsing: data.guestBrowsing },
 					signInEnabled: data.signInEnabled,

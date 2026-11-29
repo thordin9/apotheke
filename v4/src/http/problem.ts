@@ -28,6 +28,7 @@ const REASONS: Readonly<Record<number, string>> = {
 	401: "Unauthorized",
 	403: "Forbidden",
 	409: "Conflict",
+	410: "Gone",
 	404: "Not Found",
 	405: "Method Not Allowed",
 	413: "Payload Too Large",
@@ -60,6 +61,8 @@ export type ProblemCode =
 	| "not_found"
 	| "upload.too_large"
 	| "route.not_implemented"
+	/* `PlainHandler`'s own bucket for a status it has no name for: a UserError below 500. */
+	| "request.failed"
 	/* The 5xx the entrypoint answers outside the chain (`server-error.ts`): `PlainHandler`'s code. */
 	| "server_error";
 

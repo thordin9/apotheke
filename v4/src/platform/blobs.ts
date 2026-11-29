@@ -32,7 +32,12 @@ export interface Blobs {
 	get(key: string): Promise<ArrayBuffer | null>;
 	put(key: string, body: ArrayBuffer | Uint8Array | string, options?: BlobOptions): Promise<void>;
 	delete(key: string): Promise<void>;
-	/** Keys (without the installation prefix), for tests and housekeeping. */
+	/**
+	 * Every key under a prefix (without the installation prefix), for tests and housekeeping. The
+	 * whole listing: R2 answers at most 1,000 keys per call, so the adapter pages until the bucket
+	 * says there is nothing left. A caller who got a short list could not tell a small bucket from a
+	 * truncated one (D210).
+	 */
 	list(prefix?: string): Promise<string[]>;
 	/** Size and last change, or null when the key is not there. Added for the brand store's `?v=`. */
 	head(key: string): Promise<BlobHead | null>;
@@ -74,7 +79,22 @@ export class R2Blobs implements Blobs {
 
 	async list(prefix = ""): Promise<string[]> {
 		const full = this.full(prefix);
-		const listed = await this.bucket.list({ prefix: full });
-		return listed.objects.map((o) => o.key.slice(this.full("").length));
+		const base = this.full("").length;
+		const keys: string[] = [];
+		let cursor: string | undefined;
+		// `R2Objects.cursor` only means something while `truncated` is true, and R2 caps one page at
+		// 1,000 keys whatever the caller asks for — v3 pages the same way in `StoredBackups::ids()`
+		// and `::keysOf()`, and a listing that stopped at the first page would drop backups silently.
+		do {
+			const listed = await this.bucket.list({
+				prefix: full,
+				...(cursor === undefined ? {} : { cursor }),
+			});
+			for (const object of listed.objects) {
+				keys.push(object.key.slice(base));
+			}
+			cursor = listed.truncated ? listed.cursor : undefined;
+		} while (cursor !== undefined);
+		return keys;
 	}
 }

@@ -20,6 +20,8 @@ export interface ConfigVars {
 	readonly TZ?: string;
 	readonly PAGE_SIZE?: string;
 	readonly MAX_UPLOAD_MB?: string;
+	/** `uploads.restore_keep_backups`: how many pre-restore backups are kept, clamped 1–50. */
+	readonly RESTORE_KEEP_BACKUPS?: string;
 	readonly IMAGE_FULL_MAX?: string;
 	readonly IMAGE_THUMB_MAX?: string;
 	readonly EXPIRY_SOON_DAYS?: string;

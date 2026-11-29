@@ -89,6 +89,7 @@ Two consequences worth knowing:
 | A failure answering before a route runs (the boot gate, readiness, the session flush), page path | 503 `text/html`, the app's error page with the four page headers and `no-store`, v3's one sentence; `Layout\ErrorPage`'s plain page where the settings row was not read (D157) | — |
 | The same under `/api` | 503 problem+json, `no-store`, `Something went wrong on the server.` | `server_error` |
 | Controller not ported yet | 501 problem+json | `route.not_implemented` |
+| A stored backup whose part is gone (D210) | 410 problem+json | `request.failed` |
 | Page answer (S1.1) | 200 `text/html`, `no-store` | — |
 | Sign-in accepted, a sign-out, a consent answer (S1.2) | 303, `Location`, `no-store` | — |
 | Hosted operator console path (`/internal/…`) | 501 problem+json | `route.not_implemented` |
@@ -227,6 +228,7 @@ then:
 | `chain.spec.ts` | the chain a request runs is the one `Config/Filters.php` declares, asserted by *running* it (the trace), for the representative paths and for all 281 rows |
 | `filters.spec.ts` | each filter on its own, including the fail-closed branches, and that the deferred list is exactly the written-down one |
 | `router.spec.ts` | with nobody signed in, the 2xx rows are exactly the list it names from the table — `/login` (GET and HEAD), the CORS preflight, `GET /api/v1/session`, `GET /api/v1/openapi.json`, `GET /api/v1/branding` and the four branding assets with their `HEAD`s — so one that starts answering 200 unlisted fails there; every refusal is problem+json (or the two plain-text guards); the page 404/405 are v3's error page; the `/api` 404 and the `Allow` header are v3's |
+| `http/backups-api.spec.ts` | `GET /api/v1/backups` and `/api/v1/backups/{id}` replay v3's own answers byte for byte (the list, `keep`, the zip with its filename and `Content-Length`, the 404): a backup is its manifest and the parts it names, a manifest whose part list does not describe its parts is not read, and the two routes need the `backup` permission rather than `restore`. One delta is asserted rather than smoothed: a part that is gone is v3's 410, and v3 could only deliver it with the zip's bytes in the body |
 | `http/openapi.spec.ts` | `GET /api/v1/openapi.json` is `docs/api/openapi.yaml`'s own bytes — 200, `application/json; charset=utf-8`, the body's SHA-256 and length against the file — and the document's operations are exactly the table's, in both directions, so a document promising an operation nobody routed fails here rather than at a client |
 | `http/security.spec.ts` | the Users & sign-in page renders for `users` and is refused to a viewer; a users POST without the token is v3's 419; a create writes the row and redirects with v3's toast; a refusal re-renders the page at v3's status; a roles POST without the token is v3's 419 rather than reaching its handler; creating, saving and deleting a role writes the row and redirects to v3's anchor; a fetch gets `{ok, key}` and `{ok: false, error}` |
 | `html/security.spec.ts` | `SecurityView::page()` is byte-identical to the PHP app's output on a pinned state, in both its normal and its re-rendered form |

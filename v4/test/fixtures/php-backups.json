@@ -1,0 +1,287 @@
+{
+	"generatedBy": "v4/scripts/gen-backups-fixture.sh",
+	"php": "8.4.23",
+	"clock": "2026-11-12 09:30:00",
+	"note": "Raw answers of v3's two stored-backup reads — `GET /api/v1/backups` and `GET /api/v1/backups/{id}` — captured over HTTP from a migrated and seeded SQLite install whose backups v3's own `StoredBackups::store()` made. States: `empty` (nothing stored yet) and `stored` (a one-part pre-restore backup, a four-part export at 400-byte parts, plus two folders v3 must not list: one whose manifest's part list does not describe its parts, and one with a part and no manifest). Pinned: status, the headers the app sets, the body bytes and the manifest file, with nothing normalised — the ids are the ones `store()` drew and `created_at` is `APOTHEKE_CLOCK`. The stored bytes are frozen in `states.stored.backups` and laid back down by `lay` on every later capture, because `ZipArchive::addFile()` stamps a temp file's mtime into the zip and two `store()` calls a few seconds apart would otherwise produce different sizes and sha256s. The `download_incomplete` answer is v3's response for a backup whose third part was deleted after it was stored: v3 throws `UserError(410)` from inside a `StreamedResponse`, and what reached the client is recorded here as it came.",
+	"sources": {
+		"modules/Backup/StoredBackups.php": "4044162eace4543bec1b2780518ceb1ad7015dcda1cb1f338906231592bab2f1",
+		"modules/Backup/Backups.php": "739fcbab40f164e5ed4ca36818e3023738257d778236729b43b2b7bf0ea5617f",
+		"modules/Backup/Controllers/Api/BackupsController.php": "3c4db52fd103055726c537ac173bb7226afd7f023739fb9080d4ec9a4e927de3",
+		"modules/Auth/PermissionCheck.php": "a1c05d0434851eb936c0e5b9b052cb585f46c6b1217588c286ec26ff0fcd4d05",
+		"modules/Auth/Filters/PermissionFilter.php": "a2fba8ef175a6ed484c89068d438a731ffc453ea70b4b2011937a8a93d3657de",
+		"modules/Core/Exceptions/PlainHandler.php": "a705a55c5ac1b2f15c00d8577938a6cf4634a024cb92383f4f689acee6381555",
+		"modules/Core/Http/ApiResponse.php": "7876ed60ea917172758c6f7ae9893f81d7b2159acc590c200436e833d1397291",
+		"modules/Core/Http/ApiSecurityPolicy.php": "7f43e1ed7b268d0ff7d88d1a47406e56d633c5ed1b6c03a2a0be00c3053dc11a",
+		"modules/Core/Http/CsrfCheck.php": "a7d798f8fdf73cf31c485dd1ca23a6fd943f18a6ea40d602c79199a3fb3cca6f",
+		"modules/Core/Http/SameOrigin.php": "c78eb7ddc5c68d83246bfe3de03fb296bf7fc96992adc8848f50982c3ec94bc1",
+		"modules/Core/Filters/ApiCsrfFilter.php": "396b84bd3053fb7868afd8cc757604e612dd56aa21613f98949eb51fff23be5d",
+		"modules/Core/Filters/ConsentFilter.php": "2f01eaacb128f8102befc592d266ef3694fc81ef39c75a1b1b49b401af52b688",
+		"modules/Auth/CurrentUser.php": "1066ebaf9ae7ef5abdaccd9b036d46429a6c4ad69a79edfa32fc9fcc3dd62ee9",
+		"modules/Auth/RoleRepository.php": "0cc25142478703797ec209c5d7e11106b05e92a8ba1db95e2cb575affae990f7",
+		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec"
+	},
+	"states": {
+		"empty": {
+			"backups": []
+		},
+		"stored": {
+			"backups": [
+				{
+					"id": "20261112-093000-360a17",
+					"manifest": {
+						"id": "20261112-093000-360a17",
+						"created_at": "2026-11-12 09:30:00",
+						"kind": "pre-restore",
+						"size": 1551,
+						"sha256": "5a5facd883cf21738f9d0080455875e45d04cc562cc3c4e5d51ae38dabdf1a46",
+						"parts": 1,
+						"by": "ada",
+						"files": [
+							{
+								"key": "part-00001",
+								"size": 1551,
+								"sha256": "5a5facd883cf21738f9d0080455875e45d04cc562cc3c4e5d51ae38dabdf1a46"
+							}
+						]
+					},
+					"manifestText": "{\"id\":\"20261112-093000-360a17\",\"created_at\":\"2026-11-12 09:30:00\",\"kind\":\"pre-restore\",\"size\":1551,\"sha256\":\"5a5facd883cf21738f9d0080455875e45d04cc562cc3c4e5d51ae38dabdf1a46\",\"parts\":1,\"by\":\"ada\",\"files\":[{\"key\":\"part-00001\",\"size\":1551,\"sha256\":\"5a5facd883cf21738f9d0080455875e45d04cc562cc3c4e5d51ae38dabdf1a46\"}]}",
+					"parts": [
+						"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"
+					]
+				},
+				{
+					"id": "20261112-093001-b6b662",
+					"manifest": {
+						"id": "20261112-093001-b6b662",
+						"created_at": "2026-11-12 09:30:01",
+						"kind": "export",
+						"size": 1550,
+						"sha256": "fc4588f03e729ef54a24e67607c8f0293f18f5efe5e7eefcf10a5850c3ec8de9",
+						"parts": 4,
+						"by": "job:job-1",
+						"files": [
+							{
+								"key": "part-00001",
+								"size": 400,
+								"sha256": "6062aeb78c618a860755ad27f885538296380ee5af369a3457a642a0389c6d7c"
+							},
+							{
+								"key": "part-00002",
+								"size": 400,
+								"sha256": "8190d058b09e549a0b701cc07eee5dd92d72aebf938b80f8742d0aad59749cef"
+							},
+							{
+								"key": "part-00003",
+								"size": 400,
+								"sha256": "6449fcdbbdbdc2c00242e63afec6224fa92a5f7659a04c558a33f1d5e34b2dbf"
+							},
+							{
+								"key": "part-00004",
+								"size": 350,
+								"sha256": "424f585c3d8b095ef51bbed036991ff08e2c7ad7abca1dd9967fde1b4849dd64"
+							}
+						]
+					},
+					"manifestText": "{\"id\":\"20261112-093001-b6b662\",\"created_at\":\"2026-11-12 09:30:01\",\"kind\":\"export\",\"size\":1550,\"sha256\":\"fc4588f03e729ef54a24e67607c8f0293f18f5efe5e7eefcf10a5850c3ec8de9\",\"parts\":4,\"by\":\"job:job-1\",\"files\":[{\"key\":\"part-00001\",\"size\":400,\"sha256\":\"6062aeb78c618a860755ad27f885538296380ee5af369a3457a642a0389c6d7c\"},{\"key\":\"part-00002\",\"size\":400,\"sha256\":\"8190d058b09e549a0b701cc07eee5dd92d72aebf938b80f8742d0aad59749cef\"},{\"key\":\"part-00003\",\"size\":400,\"sha256\":\"6449fcdbbdbdc2c00242e63afec6224fa92a5f7659a04c558a33f1d5e34b2dbf\"},{\"key\":\"part-00004\",\"size\":350,\"sha256\":\"424f585c3d8b095ef51bbed036991ff08e2c7ad7abca1dd9967fde1b4849dd64\"}]}",
+					"parts": [
+						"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"
+					]
+				}
+			],
+			"crafted": [
+				{
+					"id": "20200101-000000-aaaaaa",
+					"why": "a manifest whose part list does not describe its parts (part-00002 named twice)"
+				},
+				{
+					"id": "20200101-000001-bbbbbb",
+					"why": "a part with no manifest: a store() that stopped before writing one"
+				}
+			]
+		}
+	},
+	"answers": [
+		{
+			"name": "list_empty",
+			"state": "empty",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups"
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"backups\":[],\"keep\":5}"
+			}
+		},
+		{
+			"name": "download_missing",
+			"state": "empty",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups/20200101-000000-000000"
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Backup not found.\",\"code\":\"not_found\"}"
+			}
+		},
+		{
+			"name": "list_guest",
+			"state": "empty",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups"
+			},
+			"response": {
+				"status": 401,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+			}
+		},
+		{
+			"name": "list_stored",
+			"state": "stored",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups"
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"backups\":[{\"id\":\"20261112-093001-b6b662\",\"kind\":\"export\",\"created_at\":\"2026-11-12 09:30:01\",\"size\":1550,\"sha256\":\"fc4588f03e729ef54a24e67607c8f0293f18f5efe5e7eefcf10a5850c3ec8de9\",\"by\":\"job:job-1\",\"download\":\"/api/v1/backups/20261112-093001-b6b662\"},{\"id\":\"20261112-093000-360a17\",\"kind\":\"pre-restore\",\"created_at\":\"2026-11-12 09:30:00\",\"size\":1551,\"sha256\":\"5a5facd883cf21738f9d0080455875e45d04cc562cc3c4e5d51ae38dabdf1a46\",\"by\":\"ada\",\"download\":\"/api/v1/backups/20261112-093000-360a17\"}],\"keep\":5}"
+			}
+		},
+		{
+			"name": "download_a",
+			"state": "stored",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups/20261112-093000-360a17"
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-disposition": "attachment; filename=\"apotheke-backup-20261112-093000-360a17.zip\"",
+					"content-length": "1551",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/zip",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"bodyBase64": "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"
+			}
+		},
+		{
+			"name": "download_b",
+			"state": "stored",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups/20261112-093001-b6b662"
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-disposition": "attachment; filename=\"apotheke-backup-20261112-093001-b6b662.zip\"",
+					"content-length": "1550",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/zip",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"bodyBase64": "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"
+			}
+		},
+		{
+			"name": "list_desk",
+			"state": "stored",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups"
+			},
+			"response": {
+				"status": 403,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"detail\":\"Your role (Desk) does not allow this – it needs the “Backup” permission. Ask an admin.\",\"code\":\"permission.denied\"}"
+			}
+		},
+		{
+			"name": "download_desk",
+			"state": "stored",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups/20261112-093000-360a17"
+			},
+			"response": {
+				"status": 403,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"detail\":\"Your role (Desk) does not allow this – it needs the “Backup” permission. Ask an admin.\",\"code\":\"permission.denied\"}"
+			}
+		},
+		{
+			"name": "download_incomplete",
+			"state": "stored",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/backups/20261112-093001-b6b662"
+			},
+			"response": {
+				"status": 410,
+				"headers": {
+					"cache-control": "no-store",
+					"content-disposition": "attachment; filename=\"apotheke-backup-20261112-093001-b6b662.zip\"",
+					"content-length": "1550",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"bodyBase64": "UEsDBBQAAgAIAEe5fV1C32LblgUAAN0PAAALAAAAYmFja3VwLmpzb26tV0tv4zYQ/iuGenVQSXms49tum90F2lMfhyJYELREW6wpUSEpJ95i/3u/4ehhZ6MgKOrLUMOZj8N50v8kW+tqGZJ1IlsbKrVXFxtZ7Ls2WSYH5by2TbLOlknhlAyqFFE0T/Obiyy7yPJFeru+TNdpBnHZtth738OAUToNCPD8g9GBOL6oVC2T9X2SplEHJGdyyeSKyTWTGybvmKyY3EaSpUwYJWOUjFEyRskYJWOUjFEyRskYJWeUnFFyRskZJWeUnFFyRskZJV8lX5ZJkBujfLL+JzG2kAG+ih+FNV1Ny/tElxBvZK16IvbqiKX2olRb2ZmQnLkWHrIu9EKtdKoJAhA4ytlHArxHKD7YpwXZu2EKzhCP/HaRZ+ssXUd30H46/SDadMZ8Wd7ny+RXfdDNbuGsrSFpTr/SObwzqR7qcpn8ogOi2kBgP6xmIUaJXv1qmXySTu7IPbt+Mas8CPS61/CE9KqGj+iy43JWfxLpEW6WyfsQdEG5y3RWt9+Pil++IWaI2M46rf6/gJ8H+ZNqlJOGrj2sZgM9SHBo/7DWeHAD09kr8T7H8M6oIjjb6II01enXrP6pFIfyv2QCB/JnW3QUGjq9nNaz2pMMh/Gz3WzIzRXTWT3eh867ZfKTQaNCQlNAxuWs5igC5dUy+b2yioz1TGfVeB86t1S3du9jXUY6n6dxHzpZSoW6qwJbacblKyXai8QkDXL3xvQ86TonyTllJKGhg9evwQ0tUETmQyeboAMhNjZEX+maC90r6YrqeR10bTl99OV1ZKwT6w7SdEoUfaq0HYBQ1YJUI7LTsWZq3YiHeLihFhrssIrocVV2pKGeWu2UF7aJDcIVtiT2Vh5s52hmfe8D0VY22Bc9EbfjaqsN4bTWa/LJ88sOkxUGlHrW2+KlAI5HYPN8NoxqaFayqLg+3mJlH8BaR+L1V/VaHmDMC68Cpdlz+B4oBum0nyEwqgRW3wIpdN/n7yUnrSwC5gxi96rlcdUfRxrRl6UKUsfed+Z7InR5cGUiOiJhYm91dDpibGFuayIsInRpdGxlIjoiR29uZSIsInN0YXR1cyI6NDEwLCJkZXRhaWwiOiJUaGlzIGJhY2t1cCBpcyBubyBsb25nZXIgY29tcGxldGUuIiwiY29kZSI6InJlcXVlc3QuZmFpbGVkIn0="
+			},
+			"curlExit": 18
+		}
+	]
+}

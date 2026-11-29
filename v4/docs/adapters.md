@@ -13,7 +13,7 @@ SQLite differ only inside the driver factory.
 | Adapter | File | Contract |
 |---|---|---|
 | `Sql` | `src/db/sql.ts` (+ `d1.ts`, `do-sql.ts`) | Reads via `all()`, writes as one `batch()`. No `begin`/`commit`: the unit of work is the batch, written for the weakest backend. |
-| `Blobs` | `src/platform/blobs.ts` | R2 (hosted) or the disk bucket (self-host) behind one key layout: `installations/<installation>/…`, so a bucket written by PHP reads here unchanged. |
+| `Blobs` | `src/platform/blobs.ts` | R2 (hosted) or the disk bucket (self-host) behind one key layout: `installations/<installation>/…`, so a bucket written by PHP reads here unchanged. `list()` is the whole listing — it pages while R2 says `truncated`, because the bucket answers at most 1,000 keys per call and a stored-backup listing has to see them all (D210). |
 | `Clock` | `src/platform/clock.ts` | `stamp()` is `gmdate('Y-m-d H:i:s')` in UTC. `APOTHEKE_CLOCK` pins it, which is how the fixtures are reproducible. |
 | `Secrets` | `src/platform/secrets.ts` | `enc:v1:` + base64(nonce24 ‖ secretbox), XSalsa20-Poly1305 — the bytes PHP's `sodium_crypto_secretbox` produces. No key means plaintext, as in PHP. |
 | Config | `src/platform/config.ts` | Env → `AppConfig` with PHP's defaults, precedence and normalisation. The single defaults source the settings seed reads. |

@@ -12,8 +12,8 @@
 // The handlers are registered one route at a time as their slice lands: `/login`, `/logout`,
 // `/consent`, `/claim`, the Users & sign-in pages (S1.2, S1.3), the four `/api/v1` session routes
 // (S1.4), `/account` with its two POSTs (S1.5), P2's `/api/v1/branding`, the three read-only
-// `/api/v1/users|roles|security` reads, the five public branding paths (D200) and the document itself
-// (D206). Every other
+// `/api/v1/users|roles|security` reads, the five public branding paths (D200), the document itself
+// (D206) and P5's two stored-backup reads (D210). Every other
 // controller arrives in P1/P2; until then a request
 // that survives the chain — a
 // route whose permission is `none` or `public`, on a safe method — gets 501 and nothing else. That is
@@ -26,6 +26,7 @@ import { resolveActor } from "../auth/permission";
 import { roleHandler, securityPageHandler, userHandler } from "../auth/security-routes";
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
 import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
+import { apiBackup, apiBackups } from "../backup/api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
@@ -59,6 +60,11 @@ export interface RouterConfig {
 	 * and the default is v3's, so production keeps the timing it had.
 	 */
 	readonly signInDeadlineMs?: number;
+	/**
+	 * `uploads.restore_keep_backups` — the `keep` `GET /api/v1/backups` answers (S1, D210). v3's
+	 * default of 5 applies when a caller does not pass it, so the number lives in one place.
+	 */
+	readonly restoreKeepBackups?: number;
 }
 
 /** A handler may be async: the ones that touch the database are (S1.2). */
@@ -124,6 +130,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::manifest", manifest],
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::favicon", favicon],
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::brand/$1", brand],
+	// P5 S1, D210: the two stored-backup reads (`backup`) — the list the install keeps and one
+	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
+	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],
+	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::show/$1", apiBackup],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],

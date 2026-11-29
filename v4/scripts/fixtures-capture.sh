@@ -1,5 +1,5 @@
 #!/bin/bash
-# Regenerate the eight v3 oracles (plan §5 S1.6, D36a). This is the one step of v4's proof that needs
+# Regenerate the nine v3 oracles (plan §5 S1.6, D36a). This is the one step of v4's proof that needs
 # PHP, and it never runs in CI.
 #
 #     npm run fixtures:capture      # rewrite test/fixtures/*.json from v3's own answers
@@ -33,9 +33,10 @@ done
   { echo "$PHP needs the intl, sqlite3 and gd extensions (gd draws the branding fixture's icons)" >&2; exit 1; }
 
 cd "$ROOT"
-# The same eight generators as `fixtures:check`, in the same order, without --check.
+# The same nine generators as `fixtures:check`, in the same order, without --check.
 for gen in gen-html-fixtures gen-session-fixture gen-claim-fixture gen-security-fixture \
-           gen-permissions-fixture gen-api-fixture gen-account-fixture gen-branding-fixture; do
+           gen-permissions-fixture gen-api-fixture gen-account-fixture gen-branding-fixture \
+           gen-backups-fixture; do
   echo "== $gen"
   bash "v4/scripts/$gen.sh"
 done

@@ -129,4 +129,34 @@ describe("blobs", () => {
 		await blobs.delete("media/full/abc.jpg");
 		expect(await blobs.get("media/full/abc.jpg")).toBeNull();
 	});
+
+	// D210: `list()` is what a stored-backup listing reads, and R2 answers at most 1,000 keys per
+	// call. A single call would drop the rest of a bucket holding more than that — silently, because
+	// a short list looks exactly like a bucket that only has that many keys.
+	it("lists every key past the bucket's 1,000-key page", async () => {
+		const blobs = new R2Blobs(env.BLOBS, "adapter-page-test");
+		const total = 1001;
+		const keys = Array.from(
+			{ length: total },
+			(_, i) => `backups/20261112-093000-000000/part-${String(i + 1).padStart(5, "0")}`,
+		);
+		for (const key of keys) {
+			await blobs.put(key, "x");
+		}
+
+		// The bucket really does page at 1,000: without this, the case would pass on a bucket that
+		// answered everything in one call and would prove nothing about the adapter.
+		const first = await env.BLOBS.list({ prefix: `installations/adapter-page-test/backups/` });
+		expect(first.objects.length).toBe(1000);
+		expect(first.truncated).toBe(true);
+
+		const listed = await blobs.list("backups/");
+		expect(listed.length).toBe(total);
+		expect(new Set(listed)).toEqual(new Set(keys));
+
+		for (const key of keys) {
+			await blobs.delete(key);
+		}
+		expect(await blobs.list("backups/")).toEqual([]);
+	}, 120_000);
 });

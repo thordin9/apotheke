@@ -46,7 +46,7 @@ a 5 s default is not the class, and a 60 s deadline there would be slack; the de
 the next commit. They were slow here (3.2 s, 1.6 s, 1.2 s), which is why the rule is the runner's
 number and not this box's.
 
-## Where the eight oracles come from (D36)
+## Where the nine oracles come from (D36)
 
 The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. `npm run fixtures:check` is
 the gate: it recomputes the SHA-256 of every source each fixture recorded and never boots v3, so it needs
@@ -68,7 +68,7 @@ a capture. Point `PHP` at the binary when `php` is not on PATH.
 The v3 PHPUnit suite left this branch at `5d65939e` (D36b, 231 `.php` files, 1,435 test methods); it stays
 on `main` until cutover, and nothing in this gate ever depended on it. What it asserted is not lost:
 `test/php-ledger.json` gives every retired path one destination, and names the 14 `.php` that survive
-under `tests/` plus the 8 capture-side ones under `v4/` (D37, below).
+under `tests/` plus the 9 capture-side ones under `v4/` (D37, below).
 
 ## The gate is PHP-free, and stays that way (D36)
 
@@ -87,7 +87,7 @@ the self-test.
 
 `5d65939e` removed 231 `.php` files carrying 1,435 `public function test*` methods and 379
 `#[DataProvider]` attributes. Fourteen `.php` still live under `tests/` (13 v3 tools, plus
-`tests/visual/ci4-fixtures.php`), and six under `v4/` are the only PHP the line keeps on purpose.
+`tests/visual/ci4-fixtures.php`), and nine under `v4/` are the only PHP the line keeps on purpose.
 `test/php-ledger.json` names all of them, so "no PHP in the v4 branch" is checkable rather than a
 claim.
 
@@ -99,9 +99,10 @@ claim.
 | `surviving`, `scheduled` | the PHP file is here until the harness slice replaces it | the file exists, and it is not one `5d65939e` deleted |
 | `surviving`, `dropped` | it serves v3 runs that stay on `main` | the same, plus a reason |
 
-The `exceptions` list is the other half: the eight capture-side files under `v4/` (`gen-*-fixture.php`,
-`api-fixture-state.php`, `php-schema-dump.php`, and branding's `branding-fixture-state.php` with
-`branding-fixture-png.php`), each with the reason it is allowed to be PHP — they run
+The `exceptions` list is the other half: the nine capture-side files under `v4/` (`gen-*-fixture.php`,
+`api-fixture-state.php`, `php-schema-dump.php`, branding's `branding-fixture-state.php` with
+`branding-fixture-png.php`, and the stored-backup capture's `backups-fixture-store.php`), each with the
+reason it is allowed to be PHP — they run
 by hand, never in CI, and `fixtures:capture` refuses under `CI`.
 
 `npm run ledger:check` is a step of `v4.yml`'s unit job. It runs a self-test first — seventeen synthetic

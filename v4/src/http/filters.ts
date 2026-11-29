@@ -69,6 +69,8 @@ export interface Ctx {
 		/** `SettingsService::signInEnabled()`: `/login` redirects rather than renders when it is off. */
 		readonly signInEnabled: boolean;
 		readonly signInDeadlineMs?: number;
+		/** `uploads.restore_keep_backups`: the `keep` `GET /api/v1/backups` answers (S1, D210). */
+		readonly restoreKeepBackups?: number;
 	};
 	/** Set by `publicbase`: the origin the app thinks it is served from. */
 	baseUrl: string;
