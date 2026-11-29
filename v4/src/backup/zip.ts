@@ -22,6 +22,16 @@
 // `ORIGINAL`×3 came back method 8 at 12). `add()`'s "auto" mode is that rule; a caller that hands
 // over bytes has them all, so measuring costs one compressed copy of one entry.
 //
+// **The compressed bytes are not libzip's, and that is a named delta, not an equality.** Same
+// entries, same order, same methods, same crc32s and same uncompressed sizes as the backup v3
+// makes of the same catalogue — but workerd's zlib and libzip 1.11.4 emit different deflate
+// streams for the same input, so the *zip* differs in its total: 3,314 bytes here against v3's
+// 3,193 for the seeded fixture, the 121 bytes sitting in `backup.json` and `originals/index.json`
+// (both method 8, both stored entries identical). `test/backup-writer.spec.ts` therefore compares
+// name, order, method, crc32 and uncompressed size and does **not** compare `compressed` — that
+// is deliberate. Do not "fix" the capture by making it compare compressed sizes: it would pin
+// this box's zlib version, fail on the next one, and tell a reader nothing about correctness.
+//
 // Not implemented, and named rather than half-done: no zip64. An entry or a whole zip past 4 GiB
 // would need it, and a pharmacy catalogue that large is not the target; the limit is stated here so a
 // later failure reads as this sentence rather than as corruption.
