@@ -94,11 +94,15 @@ Two consequences worth knowing:
 | Hosted operator console path (`/internal/…`) | 501 problem+json | `route.not_implemented` |
 
 The 2xx answers are the page routes — `/login` (GET and HEAD) and, on a hosted install, `/claim` —
-plus, since S1.3, `GET /settings/security` for a role that has the `users` permission, and the CORS
-preflight (204, which carries no data and needs no session), and since S1.4 `GET /api/v1/session`,
-which answers a visitor who has no session with `signed_in: false` and an empty token. That is the
-one conditional 2xx under `/api`: its writes are refused by the consent filter, and `/api/v1/me` by
-the `self` permission. `test/http/router.spec.ts` turns **every row** of the table into a request and
+plus, since S1.3, `GET /settings/security` for a role that has the `users` permission, the CORS
+preflight (204, which carries no data and needs no session), since S1.4 `GET /api/v1/session`,
+which answers a visitor who has no session with `signed_in: false` and an empty token, since D200
+the four public branding assets (`/theme.css`, `/labels.css`, `/manifest.webmanifest` and
+`/favicon.ico`, GET and HEAD), and `GET /api/v1/branding` (D181) and `GET /api/v1/openapi.json`
+(D206, the document in the bundle), which answer a visitor too because their route rows say
+`public`. What is special about the session read is not that it is the only 2xx under `/api` — it
+is not — but that its own writes are refused: by the consent filter, and `/api/v1/me` by the `self`
+permission. `test/http/router.spec.ts` turns **every row** of the table into a request and
 asserts both: the answer is one of the above, and the 2xx rows of that sweep are exactly that list —
 a route that starts answering 200 without being in it fails the test. The sweep signs nobody in, so
 `/settings/security` and `/account` answer their 303 there and their 200s are proved by
@@ -222,7 +226,8 @@ then:
 | `routes-parity.spec.ts` | every row exists once, with the PHP app's method, path, handler, permission and filter list — and nothing extra. Removing a row, adding one or changing a permission fails it |
 | `chain.spec.ts` | the chain a request runs is the one `Config/Filters.php` declares, asserted by *running* it (the trace), for the representative paths and for all 281 rows |
 | `filters.spec.ts` | each filter on its own, including the fail-closed branches, and that the deferred list is exactly the written-down one |
-| `router.spec.ts` | with nobody signed in, no row answers 2xx except `/login` and the preflight; every refusal is problem+json (or the two plain-text guards); the page 404/405 are v3's error page; the `/api` 404 and the `Allow` header are v3's |
+| `router.spec.ts` | with nobody signed in, the 2xx rows are exactly the list it names from the table — `/login` (GET and HEAD), the CORS preflight, `GET /api/v1/session`, `GET /api/v1/openapi.json`, `GET /api/v1/branding` and the four branding assets with their `HEAD`s — so one that starts answering 200 unlisted fails there; every refusal is problem+json (or the two plain-text guards); the page 404/405 are v3's error page; the `/api` 404 and the `Allow` header are v3's |
+| `http/openapi.spec.ts` | `GET /api/v1/openapi.json` is `docs/api/openapi.yaml`'s own bytes — 200, `application/json; charset=utf-8`, the body's SHA-256 and length against the file — and the document's operations are exactly the table's, in both directions, so a document promising an operation nobody routed fails here rather than at a client |
 | `http/security.spec.ts` | the Users & sign-in page renders for `users` and is refused to a viewer; a users POST without the token is v3's 419; a create writes the row and redirects with v3's toast; a refusal re-renders the page at v3's status; a roles POST without the token is v3's 419 rather than reaching its handler; creating, saving and deleting a role writes the row and redirects to v3's anchor; a fetch gets `{ok, key}` and `{ok: false, error}` |
 | `html/security.spec.ts` | `SecurityView::page()` is byte-identical to the PHP app's output on a pinned state, in both its normal and its re-rendered form |
 | `html/account.spec.ts` | `/account`, its password POST and its sign-out replay v3's 35 captured answers (status, pinned headers, bytes): the page for a viewer and an admin, both toasts, every re-render with `#acct-err`, both 419s, both 303s; `keepSignIn` keeps the sign-in time, the other session stops, the old password stops working, and the eleventh wrong current password is v4's 429 with `Retry-After` |

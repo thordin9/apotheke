@@ -43,7 +43,10 @@ anything   503 until boot succeeded, then the router (S0.5): 401/403/404/405/419
            otherwise — `401` is a wrong username or password, the commonest answer a client sees;
            `/api/v1/me` as 200 for a session and 401/403 otherwise. Its CSRF refusal is 403
            `csrf.invalid`, not the pages' 419.
-           With the CORS preflight (204) those are the 2xx answers here; `router.md` lists them
+           With the CORS preflight (204) and the reads ported since — `/api/v1/branding`,
+           `/api/v1/users|roles|security` for a role with `users`, `/api/v1/openapi.json` and the
+           five public branding paths (D181–D206) — those are the 2xx answers here; `router.md`
+           lists them
 ```
 
 Two rules follow, and both are in the code rather than in a habit:
