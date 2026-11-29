@@ -11,8 +11,9 @@
 //
 // The handlers are registered one route at a time as their slice lands: `/login`, `/logout`,
 // `/consent`, `/claim`, the Users & sign-in pages (S1.2, S1.3), the four `/api/v1` session routes
-// (S1.4), `/account` with its two POSTs (S1.5), and P2's `/api/v1/branding`, the three read-only
-// `/api/v1/users|roles|security` reads and the five public branding paths (D200). Every other
+// (S1.4), `/account` with its two POSTs (S1.5), P2's `/api/v1/branding`, the three read-only
+// `/api/v1/users|roles|security` reads, the five public branding paths (D200) and the document itself
+// (D206). Every other
 // controller arrives in P1/P2; until then a request
 // that survives the chain — a
 // route whose permission is `none` or `public`, on a safe method — gets 501 and nothing else. That is
@@ -28,6 +29,7 @@ import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
+import { openapi } from "../openapi";
 import { SessionRequest } from "../session/request";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
@@ -83,6 +85,9 @@ const NO_PERMISSION_NEEDS: readonly string[] = ["none", "public"];
 
 const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Core\\Controllers\\ApiController::notFound", apiNotFound],
+	// P2, D206: `/api/v1/openapi.json` (`public`, no session, no query) — the document itself, served
+	// byte for byte, which is what v3's `ApiController::openapi()` does.
+	["\\Apotheke\\Core\\Controllers\\ApiController::openapi", openapi],
 	["\\Apotheke\\Core\\Controllers\\ConsentController::accept", consentHandler],
 	["\\Apotheke\\Auth\\Controllers\\SignInController::login", signInHandler],
 	["\\Apotheke\\Auth\\Controllers\\SignInController::logout", logoutHandler],

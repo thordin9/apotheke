@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# D30's six gates and D172's seventh, then D105's core scan as a REPORT rather than a gate.
+# D30's six gates, D172's seventh and D206's eighth, then D105's core scan as a REPORT rather than a
+# gate.
 #
 # The driver lives in the repo beside the checker it drives (D107): resolve the tree from this
 # script's own path, so it runs from a fresh clone instead of from one box's home directory.
@@ -65,6 +66,10 @@ gate tsc npx tsc --noEmit
 gate biome npx biome check .
 gate depcruise npx depcruise src
 gate routes npm run routes:check
+# D206: the API document is embedded in the bundle and served byte for byte; this fails when the
+# embedded copy and docs/api/openapi.yaml disagree. It sits beside `routes` because it is the same
+# kind of gate: a generated artifact that a hand edit would silently invalidate.
+gate openapi npm run openapi:check
 gate fixtures npm run fixtures:check
 # D172: a comment that cites a path 5d65939e deleted names the commit that still holds it. It sits after
 # the generators and before the tests: it reads text, and a red here is a comment to fix, not a port.

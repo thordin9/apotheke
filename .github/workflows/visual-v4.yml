@@ -166,7 +166,7 @@ jobs:
       - name: The comparator is reachable - planted baselines go red, unplanted stays green
         run: node v4/scripts/check-visual-flip.mjs --control
       # The paths are the ones the harness writes, not Playwright's default `test-results`: package
-      # `outputDir` is tests/visual/results (playwright.config.ts:22), so the old path here matched no
+      # `outputDir` is tests/visual/results (playwright.config.ts:17), so the old path here matched no
       # file and `if-no-files-found: warn` swallowed that - which is how 9340f514's failing invocation
       # lost its trace, its screenshot and its error context. flip-control/ holds the control's four
       # invocations, each with its own `--output` directory so one cannot wipe another's artifacts.

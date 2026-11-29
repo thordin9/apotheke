@@ -73,7 +73,8 @@ describe("the filter chain a request runs", () => {
 	it("runs the globals-minus-except list, then apicsrf last, on an /api route", async () => {
 		// `/api/v1/openapi.json` rather than `/api/v1/session` or `/api/v1/branding`: this file has no
 		// database, and both of those handlers read one (a detached session refuses). It is public and
-		// unported, so it answers 501 without a query. The chain is the same chain.
+		// answers 200 from the document in the bundle (D206), so it is still no query — the chain is
+		// the same chain, and the answer is the 2xx of every other `/api` request.
 		const routed = await routeRequest(request("/api/v1/openapi.json"), CONFIG);
 		expect(routed.trace).toEqual([
 			...REQUIRED,

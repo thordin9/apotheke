@@ -71,6 +71,10 @@ jobs:
       # source, so neither can pass against something that drifted. The fixture check hashes the PHP
       # files rather than rendering them: CI carries no PHP toolchain, and the script says so.
       - run: npm run assets:check
+      # D206: `/api/v1/openapi.json` serves docs/api/openapi.yaml byte for byte, and the bytes travel
+      # in the bundle (a Worker has no filesystem). This fails when the embedded copy and the file
+      # disagree, the way assets:check does for public/assets/.
+      - run: npm run openapi:check
       - run: npm run fixtures:check
       # S1.6 (D36): the gate may not need PHP. This fails if a workflow that can run for this branch
       # gains a PHP setup step, a composer command or a PHP test runner - a check, not a promise. It runs

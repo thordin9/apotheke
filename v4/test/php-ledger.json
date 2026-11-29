@@ -681,9 +681,9 @@
    "path": "tests/Modules/Core/OpenApiTest.php",
    "methods": 2,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "openapi.yaml covers every route",
+   "state": "ported",
+   "target": "v4/test/http/openapi.spec.ts",
+   "note": "D206: both methods ported against `GET /api/v1/openapi.json` (one route, one handler, the document already in the tree). `:16 testTheDocumentIsValidOpenApi` becomes \"is a valid OpenAPI 3.0 document\". Its v3 body runs cebe/openapi's `Reader::validate()`, a JSON-Schema validation v4 carries no equivalent of, so what replaces it is named as a delta rather than dressed as a port: the document parses, declares `3.0.x`, every path key is a verb, every operation has a unique operationId and at least one response with a real status, every `$ref` in the document resolves, and every `{placeholder}` is a declared path parameter with a schema type. `:23 testEveryRouteIsDocumentedAndEveryOperationRouted` keeps v3's both-directions assertion (documented operations == routed operations, `api/…` minus the `api/(.*)` catch-all, plus `consent`, `{id}` -> `([0-9]+)` unless the parameter's schema says string), not softened to \"every route is documented\": 34 operations on each side at this commit. The answer itself is asserted too: 200, `application/json; charset=utf-8`, `no-store` and the API header set from `after:api`, and the body's sha256 and byte count against `docs/api/openapi.yaml`'s own, with `scripts/gen-openapi.mjs` (npm run openapi:check, CI) proving the embedded literal equals that file.",
    "kind": "retired"
   },
   {

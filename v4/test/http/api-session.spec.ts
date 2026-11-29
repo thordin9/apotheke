@@ -847,11 +847,13 @@ describe("nothing else under /api starts answering 2xx", () => {
 	it("leaves every other /api route refused", async () => {
 		// The routes that answer something other than a refusal. `/users`, `/roles` and `/security` are
 		// here since D198: the probe below carries no session, so they answer 401 here, but a route that
-		// answers an admin is not one this sweep can call refused.
+		// answers an admin is not one this sweep can call refused. `/api/v1/openapi.json` is here since
+		// D206: `public`, no session, and its whole answer is the document in the bundle.
 		const own = new Set([
 			"api/v1/session",
 			"api/v1/me",
 			"api/v1/branding",
+			"api/v1/openapi.json",
 			"api/v1/users",
 			"api/v1/roles",
 			"api/v1/security",
