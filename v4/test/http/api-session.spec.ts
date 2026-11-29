@@ -1,19 +1,23 @@
-// `/api/v1/session` and `/api/v1/me` (plan §5 S1.4): v3's answers, replayed against v4.
+// `/api/v1/session` and `/api/v1/me` (plan §5 S1.4), and the three permission-gated reads that
+// Control Panel -> Users & sign-in shows (Phase 2, D198): v3's answers, replayed against v4.
 //
-// The oracle is `test/fixtures/php-api.json`: 28 real HTTP answers captured from the PHP app by
+// The oracle is `test/fixtures/php-api.json`: 36 real HTTP answers captured from the PHP app by
 // `scripts/gen-api-fixture.sh`, each with the request that produced it and the state it was asked
 // from. This file does not restate any of them — it boots the same starting state, sends the same
 // request through the real session load, filter chain, handler and flush, and compares status, the
 // pinned headers and the body *bytes*. So the six keys of `state()`, the four of `account()`, every
 // refusal's status and sentence, and the API header set are all asserted without being typed here.
 //
-// Three things are normalised, mirroring the writer for the same reason: the CSRF token, the session
-// cookie's value, and the cookie's expiry date. Everything else is compared as sent.
+// Four things are normalised, mirroring the writer for the same reason: the CSRF token, the session
+// cookie's value, the cookie's expiry date, and an account's `created_at`/`last_login_at`. Everything
+// else is compared as sent — including a `last_login_at: null`, which says the account never signed in.
 //
 // The steps run in the fixture's order because they are one session's life: a guest reads, a visitor
 // makes every mistake, a viewer signs in and out, the admin signs in, the switches move, and the
-// eleventh wrong password is refused. So the cases share one database and one cookie jar, built once
-// in `beforeAll`; each `it` sends its own step and names the contract it broke.
+// eleventh wrong password is refused. The capture then signs the admin in again and asks the three
+// reads, which is why they come last: a sign-in moves `last_login_at`. So the cases share one database
+// and one cookie jar, built once in `beforeAll`; each `it` sends its own step and names the contract it
+// broke.
 
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -110,7 +114,27 @@ const APP_CONFIG: AppConfig = {
  * ---------------------------------------------------------------------------------------------- */
 
 /** A field-by-field reading of a schema; returns one line per problem, so a failure says which. */
-const validate = (value: unknown, schema: JsonSchema, path: string, problems: string[]): void => {
+/**
+ * A `$ref` resolved against the components the fixture copied. `Users.data.items`, `Role.permissions`
+ * and `Session.permissions` are the three the document uses, and a pointer with no target is a
+ * finding rather than a silently skipped subtree — a validator that skips what it cannot read passes
+ * everything.
+ */
+const resolve = (schema: JsonSchema): JsonSchema => {
+	const ref = (schema as { readonly $ref?: string }).$ref;
+	if (ref === undefined) {
+		return schema;
+	}
+	const name = ref.replace("#/components/schemas/", "");
+	const target = fixture.contract.schemas[name];
+	if (target === undefined) {
+		throw new Error(`the fixture's contract has no schema ${name} (from ${ref})`);
+	}
+	return target;
+};
+
+const validate = (value: unknown, rawSchema: JsonSchema, path: string, problems: string[]): void => {
+	const schema = resolve(rawSchema);
 	if (value === null) {
 		if (schema.nullable === true || schema.type === undefined) {
 			return;
@@ -194,13 +218,17 @@ const validate = (value: unknown, schema: JsonSchema, path: string, problems: st
 	}
 };
 
+/** Every schema the fixture's contract carries; the `$ref`s inside them are resolved by `validate`. */
+type SchemaName = "Session" | "Me" | "Problem" | "Users" | "Roles" | "Security";
+
 /**
- * The document's own schema, with its one `$ref` resolved: `Session.permissions` and
- * `Me.permissions` point at `components.schemas.Permissions`.
+ * The document's own schema for an answer. `Session.permissions` and `Me.permissions` are injected
+ * from `components.schemas.Permissions` because the writer copied the two properties without their
+ * target's name; `Users.data.items` and `Role.permissions` are `$ref`s that `validate` resolves.
  */
-const conformsTo = (value: unknown, name: "Session" | "Me" | "Problem"): string[] => {
+const conformsTo = (value: unknown, name: SchemaName): string[] => {
 	const schema = { ...(fixture.contract.schemas[name] as JsonSchema) };
-	if (name !== "Problem") {
+	if (name === "Session" || name === "Me") {
 		schema.properties = {
 			...(schema.properties ?? {}),
 			permissions: fixture.contract.schemas.Permissions as JsonSchema,
@@ -312,9 +340,11 @@ const EXPIRES = /expires=[^;]+/i;
 const normaliseCookie = (line: string): string =>
 	line.replace(SESSION_VALUE, "$1=<id>").replace(EXPIRES, "expires=<date>");
 
-/** The same three substitutions the fixture writer made, and nothing more. */
+/** The same four substitutions the fixture writer made, and nothing more. */
 const normaliseBody = (body: string): string =>
-	body.replace(/"csrf_token":"([0-9a-f]{64})"/, '"csrf_token":"<csrf>"');
+	body
+		.replace(/"csrf_token":"([0-9a-f]{64})"/, '"csrf_token":"<csrf>"')
+		.replace(/"(created_at|last_login_at)":"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"/g, '"$1":"<datetime>"');
 
 const pinned = (response: Response, body: string): Answer => {
 	const headers: Record<string, string | readonly string[]> = {};
@@ -439,6 +469,14 @@ const send = async (sql: Sql, jar: Jar, step: FixtureStep): Promise<Sent> => {
 	};
 };
 
+/** The document's schema per path; a session route that is not listed answers `Session`. */
+const SCHEMA_BY_PATH: Readonly<Record<string, SchemaName>> = {
+	"/api/v1/me": "Me",
+	"/api/v1/users": "Users",
+	"/api/v1/roles": "Roles",
+	"/api/v1/security": "Security",
+};
+
 const byName = (name: string): FixtureStep => {
 	const step = fixture.steps.find((entry) => entry.name === name);
 	if (step === undefined) {
@@ -447,7 +485,7 @@ const byName = (name: string): FixtureStep => {
 	return step;
 };
 
-describe("the four /api/v1 session routes against v3's answers", () => {
+describe("the /api/v1 answers v3 captured, replayed", () => {
 	let sql: Sql;
 	let jar: Jar;
 
@@ -470,7 +508,7 @@ describe("the four /api/v1 session routes against v3's answers", () => {
 		expect(answer, name).toEqual(step.response);
 		const parsed = safeJson(raw);
 		if (step.response.status === 200) {
-			const schema = step.request.path === "/api/v1/me" ? "Me" : "Session";
+			const schema = SCHEMA_BY_PATH[step.request.path] ?? "Session";
 			expect(conformsTo(parsed, schema), `${name} (${schema})`).toEqual([]);
 		} else if (parsed !== null) {
 			expect(conformsTo(parsed, "Problem"), `${name} (Problem)`).toEqual([]);
@@ -700,6 +738,85 @@ describe("the four /api/v1 session routes against v3's answers", () => {
 		expect(answer.status).toBe(204);
 		expect(jar.session).toBeNull();
 	});
+
+	/* ------------------------------------------------------------------------------------------------
+	 * K. the three permission-gated reads (D198). The capture asks them last, after signing the admin
+	 * in again, because a sign-in moves `last_login_at` — the one field these answers carry that the
+	 * fixture cannot pin to a second.
+	 * ---------------------------------------------------------------------------------------------- */
+
+	it("session_afterDeleteForUsers: the next read starts a session for the next sign-in", async () => {
+		await expectStep("session_afterDeleteForUsers");
+		expect(jar.session).not.toBeNull();
+	});
+
+	it("session_signInForUsers: the admin signs in again", async () => {
+		const answer = await expectStep("session_signInForUsers");
+		expect(JSON.parse(answer.body).user).toEqual({ id: 1, username: "admin", role: "admin" });
+	});
+
+	it("users_admin: every account, sorted by name, in v3's six fields", async () => {
+		const answer = await expectStep("users_admin");
+		const rows = JSON.parse(answer.body).data as Record<string, unknown>[];
+		expect(rows.map((row) => row.name)).toEqual(["admin", "viewer", "waiting"]);
+		expect(rows.map((row) => row.id)).toEqual([1, 3, 2]);
+		expect(Object.keys(rows[0] ?? {})).toEqual([
+			"id",
+			"name",
+			"role",
+			"status",
+			"created_at",
+			"last_login_at",
+		]);
+		// Never signed in: the answer says so with a null, which the normaliser leaves alone.
+		expect(rows[2]?.last_login_at).toBeNull();
+		expect(rows[0]?.last_login_at).toBe("<datetime>");
+	});
+
+	it("roles_admin: built-in first, each with its permissions and its account count", async () => {
+		const answer = await expectStep("roles_admin");
+		const rows = JSON.parse(answer.body).data as Record<string, unknown>[];
+		expect(rows.map((row) => row.key)).toEqual(["admin", "editor", "viewer", "guest"]);
+		expect(rows.every((row) => row.builtin === true)).toBe(true);
+		expect(rows.map((row) => row.users)).toEqual([1, 0, 2, 0]);
+	});
+
+	it("security_admin: sign-in on, and the six policy keys in the controller's order", async () => {
+		const answer = await expectStep("security_admin");
+		const body = JSON.parse(answer.body);
+		expect(Object.keys(body)).toEqual(["sign_in_enabled", "policy"]);
+		expect(Object.keys(body.policy)).toEqual([
+			"auth_guest_disabled",
+			"auth_register_disabled",
+			"auth_register_role",
+			"auth_register_approval",
+			"session_days",
+			"session_idle_hours",
+		]);
+		// `trust_proxy` is readable and is not policy: v3's NOT_POLICY, and it is not in the answer.
+		expect("trust_proxy" in body.policy).toBe(false);
+	});
+
+	it("session_signInViewerForUsers: the viewer signs in over the admin's session", async () => {
+		// v3 rotates the id on every sign-in, so the admin's session is gone and the jar holds the
+		// viewer's — which is what makes the next step a refusal rather than another 200.
+		const answer = await expectStep("session_signInViewerForUsers");
+		expect(JSON.parse(answer.body).user).toEqual({ id: 3, username: "viewer", role: "viewer" });
+	});
+
+	it("users_viewer: 403 permission.denied, and the sentence names the permission", async () => {
+		const answer = await expectStep("users_viewer");
+		expect(answer.status).toBe(403);
+		expect(JSON.parse(answer.body).detail).toBe(
+			"Your role (Viewer) does not allow this \u2013 it needs the \u201cUsers\u201d permission. Ask an admin.",
+		);
+	});
+
+	it("session_deleteForUsers: 204, and the capture's session is gone", async () => {
+		const answer = await expectStep("session_deleteForUsers");
+		expect(answer.status).toBe(204);
+		expect(jar.session).toBeNull();
+	});
 });
 
 describe("the sign-in deadline against v3's", () => {
@@ -728,7 +845,17 @@ describe("the sign-in deadline against v3's", () => {
 
 describe("nothing else under /api starts answering 2xx", () => {
 	it("leaves every other /api route refused", async () => {
-		const own = new Set(["api/v1/session", "api/v1/me", "api/v1/branding"]);
+		// The routes that answer something other than a refusal. `/users`, `/roles` and `/security` are
+		// here since D198: the probe below carries no session, so they answer 401 here, but a route that
+		// answers an admin is not one this sweep can call refused.
+		const own = new Set([
+			"api/v1/session",
+			"api/v1/me",
+			"api/v1/branding",
+			"api/v1/users",
+			"api/v1/roles",
+			"api/v1/security",
+		]);
 		const sql = fresh();
 		await seed(sql);
 		const config = await configFor(sql);

@@ -154,6 +154,12 @@ then:
   `CORS_ALLOWED_ORIGINS` is not in the Worker's environment contract (§11), so only the app's own
   origin and `PUBLIC_URL`'s are accepted; and the Worker sends no `Expires`/`Pragma` headers, which
   PHP sends because `session_start()` runs.
+- **The three permission-gated reads answer (Phase 2, D191/D198).** `GET /api/v1/users`,
+  `/api/v1/roles` and `/api/v1/security` are `UsersController`'s, for the `users` permission: the
+  accounts sorted by name, the roles built-in first with their permissions and account counts, and
+  the sign-in policy (`POLICY`'s six keys, `trust_proxy` left out). The same `php-api.json` carries
+  v3's answers to them, and `test/http/api-session.spec.ts` replays them byte for byte, including a
+  viewer's 403 — so the refusal is v3's sentence, not v4's idea of one.
 - **`/account` answers, with its header and menu (S1.5).** `GET /account` renders `AuthViews::account()`
   — the shell, `Page::simpleHeader()` with `Page::menu()`, the account card. `POST /account` changes
   the signed-in account's own password after checking the current one, and `POST /account/signout`

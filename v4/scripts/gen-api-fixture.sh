@@ -1,5 +1,8 @@
 #!/bin/bash
-# The /api/v1 session fixture (plan §5 S1.4): what v3's own four routes answer, captured over HTTP.
+# The /api/v1 fixture (plan §5 S1.4, S1.7, Phase 2): what v3's own routes answer, captured over HTTP.
+# Twenty-eight answers are the four session routes; four more are the three permission-gated reads that
+# Control Panel -> Users & sign-in shows (`/api/v1/users`, `/api/v1/roles`, `/api/v1/security` and a
+# viewer's refusal), added by D198's capture increment.
 #
 #     v4/scripts/gen-api-fixture.sh          # regenerate test/fixtures/php-api.json
 #     v4/scripts/gen-api-fixture.sh --check  # hash check only (no PHP needed; this is what CI runs)
@@ -17,9 +20,10 @@
 # this slice does not own.
 #
 # Nothing is pinned that is not the API's contract: PHP's own `Expires`/`Pragma` (sent because
-# `session_start()` runs) are dropped, and the two values the app cannot repeat — the CSRF token and
-# the session id — are normalised to `<csrf>` and `<id>`, with the cookie expiry to `<date>`. The
-# writer (`gen-api-fixture.mjs`) does that and records the SHA-256 of every source it read.
+# `session_start()` runs) are dropped, and the values the app cannot repeat — the CSRF token, the
+# session id, the cookie's expiry, and an account's `created_at`/`last_login_at` — are normalised to
+# `<csrf>`, `<id>`, `<date>` and `<datetime>`. The writer (`gen-api-fixture.mjs`) does that and records
+# the SHA-256 of every source it read.
 #
 # Requirements: PHP 8.4 CLI with `intl` and `sqlite3` (v3's own driver), `curl`, `jq`.
 # Point `PHP` at the binary when `php` is not on PATH.
@@ -46,6 +50,7 @@ done
 # `--check` is what notices.
 SOURCES=(
   "modules/Auth/Controllers/Api/SessionController.php"
+  "modules/Auth/Controllers/Api/UsersController.php"
   "modules/Auth/Controllers/AuthPages.php"
   "modules/Auth/Controllers/SignInController.php"
   "modules/Auth/Accounts.php"
@@ -54,7 +59,10 @@ SOURCES=(
   "modules/Auth/Permissions.php"
   "modules/Auth/RateLimiter.php"
   "modules/Auth/SessionEpoch.php"
+  "modules/Auth/RoleAdmin.php"
+  "modules/Auth/RoleRepository.php"
   "modules/Auth/SignInPace.php"
+  "modules/Auth/UserAdmin.php"
   "modules/Auth/UserRepository.php"
   "modules/Core/Filters/ApiCsrfFilter.php"
   "modules/Core/Filters/ApiFilter.php"
@@ -250,6 +258,21 @@ step session_rateLimited session POST /api/v1/session --csrf --ct application/js
   --setup '[{"op":"set","name":"auth_enabled","value":"true"}]' \
   --body '{"username":"lockme","password":"wrong-one"}'
 step session_delete session DELETE /api/v1/session --csrf
+
+# --- K. the three permission-gated reads: what Control Panel -> Users & sign-in shows -----------
+# These come last because they need a signed-in admin, and signing in again moves `last_login_at`.
+# The order is the fixture's own: the admin's three reads, then a viewer's refusal of the same route,
+# which is v3's `Ci4ApiUsersTest::testTheUsersPermissionDecides`.
+step session_afterDeleteForUsers session GET /api/v1/session
+step session_signInForUsers session POST /api/v1/session --csrf --ct application/json \
+  --body '{"username":"admin","password":"'"$PASSWORD"'"}'
+step users_admin session GET /api/v1/users
+step roles_admin session GET /api/v1/roles
+step security_admin session GET /api/v1/security
+step session_signInViewerForUsers session POST /api/v1/session --csrf --ct application/json \
+  --body '{"username":"viewer","password":"'"$PASSWORD"'"}'
+step users_viewer session GET /api/v1/users
+step session_deleteForUsers session DELETE /api/v1/session --csrf
 
 # The capture must leave the settings where it found them, or the next `setup` list would be a lie.
 if [ "$(state settings | jq -S .)" != "$(echo "$SETTINGS_BEFORE" | jq -S .)" ]; then

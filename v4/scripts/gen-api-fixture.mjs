@@ -12,15 +12,21 @@
 //   * the session cookie's value — 32 random bytes; it becomes `<id>`. The cookie's name, flags and
 //     `Max-Age` are *not* touched (S1.2's fixture already pins the shape), and neither is
 //     `Expires`, whose value becomes `<date>` because it is `now + 30 days`.
+//   * an account's `created_at` and `last_login_at` — the seed's clock and the sign-in's — which
+//     become `<datetime>`. Their *shape* is the contract and is checked against the document's own
+//     `User` schema; a specific second is not, and pinning one would make the capture a diff between
+//     two runs' clocks rather than a fixture. `last_login_at: null` stays literal: never signed in.
 //
 // Everything else is stored as the bytes PHP sent, including the key order of every JSON body: the
 // six keys of `state()` and the four of `account()` are the slice's DoD, and a comparison of parsed
 // objects would pass on a body that spells them in another order.
 //
-// The OpenAPI document is read here too, and its four components are copied into the fixture: the
-// contract test then compares v3's answers *and* v4's against the same schema without either side
-// hand-typing it. `docs/api/openapi.yaml` is in the fixture's `sources`, so editing the document
-// without regenerating fails `npm run fixtures:check`.
+// The OpenAPI document is read here too, and the schemas that describe these answers are copied into
+// the fixture: the contract test then compares v3's answers *and* v4's against the same schema without
+// either side hand-typing it. Six for the session answers, then `Users`, `Roles` and `Security` for the
+// three permission-gated reads, with `User` and `Role` beside them because the two `$ref`s need their
+// targets present to resolve. `docs/api/openapi.yaml` is in the fixture's `sources`, so editing the
+// document without regenerating fails `npm run fixtures:check`.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -46,8 +52,15 @@ const CSRF = /([0-9a-f]{64})/;
 const SESSION_VALUE = /((?:__Host-)?apothekesid)=[^;]+/;
 const EXPIRES = /expires=[^;]+/i;
 
-/** The session id and the token out, a placeholder in. */
-const normaliseBody = (body) => body.replace(/"csrf_token":"([0-9a-f]{64})"/, '"csrf_token":"<csrf>"');
+/**
+ * The values the app cannot repeat: the CSRF token, and the two account timestamps
+ * `/api/v1/users` answers with (`created_at` is the seed's clock, `last_login_at` the sign-in's). A
+ * `null` last_login_at is a fact about the account — never signed in — and stays as it was sent.
+ */
+const normaliseBody = (body) =>
+	body
+		.replace(/"csrf_token":"([0-9a-f]{64})"/, '"csrf_token":"<csrf>"')
+		.replace(/"(created_at|last_login_at)":"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"/g, '"$1":"<datetime>"');
 
 const normaliseCookie = (line) =>
 	line.replace(SESSION_VALUE, "$1=<id>").replace(EXPIRES, "expires=<date>");
@@ -105,6 +118,14 @@ const write = ([dir, out, root, php, settingsJson, pacingJson, password, ...sour
 			Me: components.schemas?.Me,
 			Problem: components.schemas?.Problem,
 			Permissions: components.schemas?.Permissions,
+			// The three permission-gated reads (D198). `User` and `Role` are here because `Users.data.items`
+			// and `Role.permissions` are `$ref`s: resolving one needs its target copied, not just the
+			// pointer, and the contract test resolves them rather than skipping a schema it cannot read.
+			User: components.schemas?.User,
+			Users: components.schemas?.Users,
+			Role: components.schemas?.Role,
+			Roles: components.schemas?.Roles,
+			Security: components.schemas?.Security,
 		},
 		parameters: { CsrfToken: components.parameters?.CsrfToken },
 	};
@@ -121,12 +142,14 @@ const write = ([dir, out, root, php, settingsJson, pacingJson, password, ...sour
 		generatedBy: "v4/scripts/gen-api-fixture.sh",
 		php,
 		note:
-			"Raw answers of v3's four /api/v1 session routes, captured over HTTP from a migrated and seeded SQLite install. " +
-			"Pinned: status, the API's own headers (content-type, cache-control, retry-after, set-cookie, the security set) " +
-			"and the body bytes. Normalised, and only these: csrf_token -> <csrf>, the session cookie's value -> <id>, " +
-			"expires -> <date>. PHP's own Expires/Pragma, sent because session_start() runs, are not part of the API " +
-			"contract and are not pinned. `setup` is what the capture changed first: a settings row written the way the " +
-			"settings page writes it, or an account whose password is `password`.",
+			"Raw answers of v3's /api/v1 routes, captured over HTTP from a migrated and seeded SQLite install: " +
+			"the four session routes, then the three permission-gated reads (`/users`, `/roles`, `/security`) and " +
+			"a viewer's refusal of `/users`. Pinned: status, the API's own headers (content-type, cache-control, " +
+			"retry-after, set-cookie, the security set) and the body bytes. Normalised, and only these: " +
+			"csrf_token -> <csrf>, the session cookie's value -> <id>, expires -> <date>, an account's created_at " +
+			"and last_login_at -> <datetime>. PHP's own Expires/Pragma, sent because session_start() runs, are not " +
+			"part of the API contract and are not pinned. `setup` is what the capture changed first: a settings row " +
+			"written the way the settings page writes it, or an account whose password is `password`.",
 		appPassword: password,
 		sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 		settings: JSON.parse(settingsJson),

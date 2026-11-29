@@ -8,7 +8,7 @@
    "dataProviders": 0,
    "state": "dropped",
    "target": "",
-   "note": "the API contract is v4/test/fixtures/php-api.json (28 captured steps) + routes:check; a PHP class cannot be v4's contract",
+   "note": "the API contract is v4/test/fixtures/php-api.json (36 captured steps) + routes:check; a PHP class cannot be v4's contract",
    "kind": "retired"
   },
   {
