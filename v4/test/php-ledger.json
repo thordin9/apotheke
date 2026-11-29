@@ -1,2245 +1,2245 @@
 {
-	"schema": 2,
-	"deletedBy": "5d65939e",
-	"rows": [
-		{
-			"path": "tests/ApiContract.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "the API contract is v4/test/fixtures/php-api.json (36 captured steps) + routes:check; a PHP class cannot be v4's contract",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/AccountActionsTest.php",
-			"methods": 7,
-			"dataProviders": 6,
-			"state": "ported",
-			"target": "v4/test/html/account.spec.ts",
-			"note": "sign-out-everywhere (leaves this device) and password change ending other sessions; 0028's row in migrations.spec.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/AppPasswordProblemTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/seed.spec.ts",
-			"note": "the legacy app-password rule is pinned by 'appPasswordProblem matches Accounts::appPasswordProblem'; the sensitive-parameter redaction has no v4 analogue (workers log no parameters)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/AuthStatusD1Test.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/settings.spec.ts",
-			"note": "the boot's sign-in table ported from SettingsService::signInEnabled(): hosted always on, else auth_enabled, else APP_PASSWORD before the account count (the count is shown unread). v3's exit codes are the CLI's: 4 refuses the seed (test/seed.spec.ts), 1 is readiness' database problem (test/readiness.spec.ts)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/ClaimFormTest.php",
-			"methods": 3,
-			"dataProviders": 3,
-			"state": "ported",
-			"target": "v4/test/auth/claim.spec.ts",
-			"note": "404 off a hosted install, one claim, and right/wrong tokens answered alike",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/FirstAdminClaimTest.php",
-			"methods": 17,
-			"dataProviders": 14,
-			"state": "ported",
-			"target": "v4/test/auth/claim.spec.ts",
-			"note": "claim lifecycle ported; the six Postgres-parallel methods are dropped with Postgres (D1)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/HostedAdminResetTest.php",
-			"methods": 9,
-			"dataProviders": 7,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "the hosted admin-reset command and its claim/session cleanup; the ops surface is P6 and answers 501 today",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/HostedDisabledUsersTest.php",
-			"methods": 5,
-			"dataProviders": 5,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "hosted disable/enable of one account: the flag row, session removal by uid, and the last-admin refusal. The ops surface answers 501 today, so the behaviour is P6's to build",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/OpsAccountsDisableHttpTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "ops account disable/enable endpoint; not ported (501)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/OpsAccountsHttpTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "ops reset/claim endpoint with its signature check; not ported (501)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/PermissionFilterTest.php",
-			"methods": 20,
-			"dataProviders": 4,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "the filter's answers (fail-closed, form target, HEAD, redirect) are pinned here; the 281-route permission matrix by routes-parity.spec.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/RegisterFormTest.php",
-			"methods": 1,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/auth/users.spec.ts",
-			"note": "the rule ported where it lives: validName() refuses a NUL as sent, before the trim (PHP's trim strips NUL, JS's does not). The POST /register page itself answers 501 and stays P6",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/RestorePermissionTest.php",
-			"methods": 9,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "the backup/restore permission split and role defaults; restore is P5",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/RoleRepositoryTest.php",
-			"methods": 3,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/auth/roles.spec.ts",
-			"note": "built-in roles when the read is empty, and has(). Two cases dropped, with a reason: the DB-error catch (a failed read is an outage, not an old schema, so it fails loudly, pinned by the third case) and the no-connection case (no such state in v4)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/SessionUidMatchTest.php",
-			"methods": 3,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/session/store.spec.ts",
-			"note": "the uid binding is anchored the same way; a session whose account is gone stops authenticating",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/SignInAccountsTest.php",
-			"methods": 28,
-			"dataProviders": 21,
-			"state": "ported",
-			"target": "v4/test/session/signin.spec.ts",
-			"note": "sign-in, timing-safe refusal and pace ported (S1.4); the rate-limit buckets by v4/test/session/throttle.spec.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/TurnOnPaceTest.php",
-			"methods": 1,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/session/signin.spec.ts",
-			"note": "every refusal spends a password check and waits for the deadline",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Auth/UserAdminTest.php",
-			"methods": 9,
-			"dataProviders": 8,
-			"state": "ported",
-			"target": "v4/test/auth/guards.spec.ts",
-			"note": "last-admin and last-manager guards, pending admin, non-admin refusal; the users POST surface by http/security.spec.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Autofill/AutofillTest.php",
-			"methods": 37,
-			"dataProviders": 2,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "autofill client, cache and token policy",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/BackupHelpersTest.php",
-			"methods": 18,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/BackupSnapshotTest.php",
-			"methods": 1,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/BackupStorageTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/D1BackupCreateTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/D1RestoreTest.php",
-			"methods": 14,
-			"dataProviders": 2,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/DataDirOwnerGroupsTest.php",
-			"methods": 1,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/JsonReaderTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/OpsBackupHttpTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/OpsBackupsTest.php",
-			"methods": 12,
-			"dataProviders": 7,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestoreConfirmJobTest.php",
-			"methods": 15,
-			"dataProviders": 4,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestoreFenceTest.php",
-			"methods": 5,
-			"dataProviders": 2,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestoreStageTest.php",
-			"methods": 15,
-			"dataProviders": 15,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestoreStorageLeaseTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestoreUploadsTest.php",
-			"methods": 29,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestorerFatalCleanupTest.php",
-			"methods": 3,
-			"dataProviders": 3,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/RestorerWorkerModeTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/StagedRestoreTest.php",
-			"methods": 9,
-			"dataProviders": 9,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/StoredBackupsTest.php",
-			"methods": 13,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup/restore: ZIP, staged restore, fence and sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Backup/restore-fence-worker.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP worker script for the restore-fence test",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Catalog/CatalogTest.php",
-			"methods": 9,
-			"dataProviders": 7,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "read-only catalog: list, filters, detail",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Catalog/ItemDeleteControllerTest.php",
-			"methods": 3,
-			"dataProviders": 3,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "item delete is a catalog write, not phase 2",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Catalog/PhotoRepositoryTest.php",
-			"methods": 7,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "photo metadata is the media slice",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/ControlPanel/AutofillViewTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "the autofill panel view",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/ControlPanel/LogoInstallerTest.php",
-			"methods": 4,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "branding/logo install rides the settings and page surface",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/ApiCsrfTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "403 csrf.invalid and 415 for a non-JSON body",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/ApiResponseTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/problem.spec.ts",
-			"note": "S1.7: all six ported to v4/test/http/problem.spec.ts, one test per method. The units are v4/src/http/problem.ts: `json()` (:149) is `ApiResponse::json()` — UTF-8, `no-store`, slashes and non-ASCII unescaped; `problem()` (:101) is `::problem()` — type/title/status/detail/code in PHP's order, `no-store`, `errors` only for a non-empty map, `Retry-After` as a header; `isApi()` (:17) is `::isApi()` over v3's nine paths; `apiHeaders()` (:71) is `ApiSecurityPolicy::headers()` — the six headers, HSTS only over https. Three deltas recorded, none a shape change: `isApi()` accepts a path with or without its leading slash (v3 compared `'/api'` and the `'/api/'` prefix; every routed path starts with the slash, so the chain sees the same answer); `json()` carries the whole `/api` header set where v3 set `Content-Type` and `Cache-Control` and left the rest to `ApiSecurityPolicy`; and `Retry-After` is `problem()`'s `extra` header rather than v3's sixth positional integer. What the chain makes of these answers is `router.spec.ts`'s and `refusal-cache.spec.ts`'s subject, not this row's.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/ApothekeDbServiceTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "CI4's shared DB service wiring",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/AppBaseUrlTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "S1.7: SEC-M3: the base URL never uses a host outside the allow-list. Both methods' subjects are asserted in filters.spec.ts — \"accepts PUBLIC_URL's host, and only that host\" and \"derives the base URL from PUBLIC_URL, or from the request when it is not set\". `testBaseUrlUsesOnlyAnAllowedHost`'s `ALLOWED_HOSTS` half and the `allowedHostnames` assertion are dropped with the replaced code: `ALLOWED_HOSTS` is not in v4's sixteen-name contract (D18), so the list is IP literals, localhost, `*.localhost` and PUBLIC_URL's host, and `Config\\App::allowedHostnames` has no v4 home.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/BootMigrationTest.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/migrations.spec.ts",
-			"note": "migration on open, refuse-if-newer, atomic per step",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/CatalogStorageSelectionTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "storage mode selection for the catalog",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/ClientAddressTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D141). `ClientAddress` (modules/Core/Http/ClientAddress.php:44-69) was a trust layer, and five of the six methods are its machinery: the `APOTHEKE_EDGE_CLIENT_IP` flag (`:25-33`, which `testTheWorkerClientIpHeaderNeedsTheEdgeFlag` :45 and `testEdgeClientIpFlagIsTheProcessEnvironment` :60 both read), `X-Apotheke-Client-IP` behind a shared secret (`:54-59`, `testTheEdgeHeaderNeedsTheSharedSecret` :32), `REAL_IP_HEADER` from a listed proxy (`:60-66`, `testTheRealIpHeaderNeedsATrustedPeer` :93), and `ProxyList` CIDR matching over the forwarded hops (`:72-95`, `testForwardedForCountsOnlyFromConfiguredProxies` :14). v4 replaces that by running on the platform: one address, read from headers the edge sets. The sixth, `testBlocksAndAddresses` (:106), is a subject rather than a mechanism — on a self-host box those rules decide whose throttle bucket an attempt spends — and v4 has not built it: it is P6 in plan §5. The surviving subject was an ABSENT test, not a moved one (D119): `clientAddress` (v4/src/auth/sign-in.ts:53-60) is what keys the sign-in and registration throttles (sign-in.ts:129, throttle.ts), and at the time nothing in v4/test exercised it. Paid, three tests in v4/test/session/signin.spec.ts (the file that exists, D142), one per outcome: \"takes Cloudflare's header, even when a forwarded value disagrees\", \"takes the first forwarded hop when the edge header is absent\", \"gives an empty string when neither header is sent\". Two deltas recorded, not changed: v3's `from()` picks the rightmost hop that is not a listed proxy (`:89-94`) while v4 takes the first, the edge header being authoritative on the platform; and v3 answers `cli` for an empty address (`:75-77`) where v4 answers `\"\"` — the same property, one bucket for \"no address\".",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/CompiledRoutesTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/routes-parity.spec.ts",
-			"note": "the generated table: 281 routes, 3 chains",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/ConsentFilterTest.php",
-			"methods": 13,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/session/signin.spec.ts",
-			"note": "the consent gate (D20): no session without consent",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/CorsTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "S1.7",
-			"note": "CORS_ALLOWED_ORIGINS is not honoured yet (revision 33 records it)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/CsrfFilterTest.php",
-			"methods": 9,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "419 sessioncsrf for a form write, safe methods pass",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1DriverBridgeTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "the v3 bridge against a real D1 object: a refused statement keeping its SQLite class as the cause, exact ids and counts through the real handler, and compare-and-swap races. v4 has no bridge (v4/src/db/d1.ts is the binding) and exposes no per-statement count a caller may read (D26). Two subjects survive: `testACommittedTransactionIsAllOrNothingOnTheObject` (:81) as the unit-of-work property at v4/test/sqlite.spec.ts:97, and `testACommentedWriteIsQueuedAndCountedOnTheObject` (:144) as the v4-native 'no handler statement starts with a comment' in v4/test/session/store.spec.ts.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1DriverTest.php",
-			"methods": 19,
-			"dataProviders": 2,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's query builder and HTTP bridge: `$db->table()->insert()`, `insertID()`, `affectedRows()`, `transBegin`/`transRollback`/`transDepth`, and a `Writes::transaction` that queues until commit (`assertSame([], $this->bridge->calls)`), plus the bridge's host allowlist and comment classifier. v4 has none of it: callers compose `statement()` SQL (v4/src/db/sql.ts:5-7) and v4/src/db/d1.ts hands it to the binding in-process, so there is no bridge and no transaction to queue. Two subjects survive in v4's terms: `testAFailingStatementInTheBatchKeepsNothing` is v4/test/sqlite.spec.ts:97, and `testRacingGuardedWritesOnlyOneWins` survives only as D116's once-only guard, because v4's unit of work is one batch.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1HostedBulkTest.php",
-			"methods": 7,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "bulk actions on the hosted database: one batch per action, a failed bulk writes nothing and the same request resumes, racing deletes log each item once, the bulk page and its undo, and the oversized/near-limit refusals. App behaviour, so it moves to the slice that builds catalog writes (D115), not a drop.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1HostedImportTest.php",
-			"methods": 7,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "import on the hosted database: a failed commit resumes without importing a line twice, preview writes nothing, skip-vs-refuse, a line another run imported is skipped untouched, a line lends in its batch, racing commits import each line once, and the page and API stop answering 501. App behaviour for the import slice (D115).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1HostedRefusalsTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P7",
-			"note": "the default install keeps its hosted actions, and the hosted pages keep theirs — a parity assertion for the cutover, not a driver mechanism (D115).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1HostedWritesTest.php",
-			"methods": 17,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "app behaviour on the hosted database: 9 of the 17 methods — one batch each (:191), an account in one atomic step (:224), the form refusing an inline location (:239), a duplicate with photos (:267), undo of a delete (:300) and of an edit (:317), concurrent undos (:331), prune (:358), search-index rebuild (:402). P3 owes those 9; the 6 unit-of-work/wiring methods (:105, :121, :145, :177, :183, :209) and the 2 transitional ones (:434, :451) are v3-only and are dropped when it is ported (D115).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1HttpExecutorTest.php",
-			"methods": 13,
-			"dataProviders": 1,
-			"state": "dropped",
-			"target": "",
-			"note": "the hosted bridge's HTTP executor: `/query`, `/exec`, `/batch` over `fetch`, a 100 KB body cap, guard-marker mapping and the comment classifier. v4's binding is in-process (v4/src/db/d1.ts), so there is no transport to assert. One method outlives its row and is why D117 is a guard rather than a port: `testRefuseBeforeTransportOnTooManyParams` (:26), now v4/test/d1.spec.ts. Two more name subjects with no v4 home: `testRefuseStatementLongerThan100kb` (:43) caps an HTTP body v4 never sends, and `testPlainFailureDoesNotLeakDatabaseText` (:83) is a property v4 has no test for yet, recorded here so it is not assumed covered.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1IntegrationTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "workerd's guard mapping, the single-statement refusal before transport, and a seven-step replay cost: three properties of the HTTP path v4 does not have. `testRefusalsForTheSingleStatementD1AndDOShapeAreBeforeTransport` (:47) is the one whose subject survives, as D117's refusal before `prepare` in v4/test/d1.spec.ts.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/D1SelectionTest.php",
-			"methods": 6,
-			"dataProviders": 3,
-			"state": "dropped",
-			"target": "",
-			"note": "S1.7 citations (D168/D170): every `tests/`, `modules/` and `app/Config` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D109). All six methods are v3's D1-bridge selection, which v4 replaced with one discriminated union and the platform's bindings. testD1NeedsR2Storage (:28) and testR2StorageNeedsD1 (:44) assert config_db_driver()'s coupling of DB_DRIVER=d1 to STORAGE_BACKEND=r2 in both directions (modules/Core/Config/config-functions.php:172-177); v4 has no STORAGE_BACKEND at all — files live in R2 hosted and in the disk bucket self-host (v4/src/platform/blobs.ts:1-4) for every mode — so \"r2 without d1\" is allowed by design rather than refused. testD1TranslatesToTheFixedBridge (:66) and testAD1DsnNeverSelectsTheBridgeForAnotherDriver (:76) assert DsnTranslator's fixed bridge host (modules/Core/Config/DsnTranslator.php:16-19, :42-51) and config_dsn()/config_migrate_where() (config-functions.php:186, :199); v4 has no DSN string and DatabaseConfig's d1 arm carries no host field (v4/src/platform/config.ts:106-115), so an operator cannot point d1 elsewhere at all. testStorageModeServesTheBatchOnlyBridgeExecutor (:82) asserts Services::sqlExecutor() handing out $db->batch() for a d1 connection and ConnectionExecutor otherwise (app/Config/Services.php:319-332) — a CI4 service-container fact; v4 picks the driver in requestSql() (v4/src/db/request-sql.ts:15-24) and each driver's unit is one call in its own spec (v4/src/db/d1.ts:50, v4/test/rqlite.spec.ts:104). testDefaultsStayLocal (:57) asserts the storage block's local/104857600/http://r2.internal defaults (config-functions.php:72-75), bridge-era keys with no v4 counterpart. The surviving subjects are already native, not owed: the driver is inferred from what is configured and refused when it is not one of the three (v4/src/platform/config.ts:175-200; asserted for the inference at v4/test/rqlite.spec.ts:301-311 and for the refusal at :329-342), an unset variable is a default and an empty one is not a value (config.ts:48-53; v4/test/platform.spec.ts:15-21). The one sliver with no spec is requestSql()'s switch, judged not worth a test: DatabaseConfig is a discriminated union, so no runtime path can hand the d1 arm another driver's Sql, and a test over an 8-line switch would restate its source. Deltas recorded, not changed: v4 allows R2 storage without d1 (v3 refused it), and DB_DRIVER accepts rqlite where config_db_driver() allowed only sqlite/pgsql/d1 (config-functions.php:169) — the self-host driver is v4's addition, not a lost rule.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/DatabaseSessionHandlerTest.php",
-			"methods": 26,
-			"dataProviders": 23,
-			"state": "dropped",
-			"target": "",
-			"note": "v4's store has no lock: 16 of the 26 methods assert v3's stale-lock takeover, claim protocol or lock_token/locked_until, and v4 loads the row once and writes one batch instead (v4/src/session/store.ts:7-9); the 10 asserting row read/write/expiry/epoch are re-homed as v4-native assertions in v4/test/session/store.spec.ts (D109)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/DatabaseStateTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "guards PHP static state; a Worker request has no module state to leak",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/FilterStateTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "guards PHP static properties in filters/services; not a v4 hazard",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/FormFieldsTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/formfields.spec.ts",
-			"note": "Both methods ported: the rule (`invalidListField` / `listFieldMessage`, src/http/form.ts, with v3's `LISTS` = ids, perms, col, photos, files and its 422) and the filter that applies it to writes only. The filter was DEFERRED until S1.7 and decides for real now, and `routeRequest` parses the body for it — the spec's last case proves that through the chain on /consent, which nothing else reads the body of.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/HostAllowListTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "421 for an unknown host, PUBLIC_URL's host accepted",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/HostedLimitsTest.php",
-			"methods": 16,
-			"dataProviders": 9,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "re-targeted to P6 (D182, D185): no ceiling is read anywhere in v4/src - config.hosted (src/platform/config.ts:19-20,87) only gates sign-in, registration and the first-admin claim. Phase 6 names the quota obligation and G6 asserts where the ceilings are supplied and that a hosted install refuses the add that exceeds one. The three Postgres parallel-add methods (:230, :248, :265) are dropped inside the row: v4 never speaks Postgres.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/JobQueueTest.php",
-			"methods": 14,
-			"dataProviders": 12,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "jobs table replaced by DO alarms (P5)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/JobRunnerTest.php",
-			"methods": 8,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "jobs table replaced by DO alarms (P5)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/JobsCliTest.php",
-			"methods": 5,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "jobs table replaced by DO alarms (P5)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/LegacyPathRouterTest.php",
-			"methods": 3,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/http/router.spec.ts",
-			"note": "barcode path routing and the exact-path rule",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/LocalStorageTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "the local-disk blob store",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/NativeSessionTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP's native session handler; v4 has its own store",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/OpenApiTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "openapi.yaml covers every route",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/PlainHandlerTest.php",
-			"methods": 7,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/readiness.spec.ts",
-			"note": "S1.7 (opened at 22 rows / 153 methods): `PlainHandler` has no v4 counterpart: the 5xx answer is v4/src/http/server-error.ts (one fixed sentence, the page under a page path and RFC 9457 under /api), the /api envelope is v4/src/http/problem.ts, and the four page headers are PAGE_HEADERS plus the `securityheaders` after-filter (v4/src/http/filters.ts). Both of `beforeAnswer`'s lines are asserted at `bf65914a`: a 500 that is not a `UserError` logs the class and the stripped message (`modules/Core/Exceptions/PlainHandler.php:96-97`, read at `5d65939e^`) through `handlerFailure` (v4/src/http/server-error.ts:72-80, read at `bf65914a`), asserted verbatim in v4/test/readiness.spec.ts. Also live: page-vs-/api and the four page headers by hand plus the absent HSTS by name (v4/test/readiness.spec.ts, D151/D167), a stricter route CSP kept (v4/test/http/filters.spec.ts), the /api codes (v4/test/http/problem.spec.ts, v4/test/http/router.spec.ts), the strip itself (v4/test/log/redact.spec.ts), and the PUBLIC_URL HSTS input (`httpsOf`, v4/test/http/problem.spec.ts). Retired with the mechanism: the text/plain body (v4 answers an HTML page or problem+json), the throwing PUBLIC_URL lookup (`tests/Modules/Core/PlainHandlerTest.php:165-167`, read at `5d65939e^`: v4 passes a loaded string where v3 passed a closure that could throw), and the FrankenPHP worker-exit flag (a Workers handler always returns). The first line of `beforeAnswer` - a cleanup failure logged by the class alone, because its message can hold a path (`:83-84`, the cleanup log at `:91-94`) - is not this row's remainder: it waits for the upload cleanup it belongs to and rides `tests/Modules/Media/MediaTest.php`'s note (P4, D166). The earlier note's 'no write path until P2' was false: `session.flush()` writes at v4/src/index.ts:170 (read at `bf65914a`).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/PostTooLargeTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "413 past MAX_UPLOAD_MB",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/PublicBaseTest.php",
-			"methods": 9,
-			"dataProviders": 8,
-			"state": "dropped",
-			"target": "",
-			"note": "D109/D181: v4 replaced the base-URL layer, so six of the nine have no subject (PublicBase::absolute, base_url, site_url and current_url are absent from src; a host failing the allow-list is refused 421 rather than replaced by localhost; an unreadable settings row is 5xx by D157); absolute()'s eight data rows are asserted in v4/test/http/branding.spec.ts, the spec of the P2 endpoint that calls the function, and the publicUrl fallback is re-homed in v4/test/settings.spec.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/ReadCacheTest.php",
-			"methods": 9,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "D109, read at 5d65939e^: the nine methods assert one memo in front of a per-read network hop on v3's D1 bridge (ReadCache, WriteClock, RequestReads::prefetch, Writes::rowsMany), and v4 has no such layer - grep scoped to v4/src finds none of the four, because a request reads what it needs once (requestSql, src/db/request-sql.ts) and a write unit is one batch (src/db/sql.ts). What survives is asserted where the behaviour lives: a row written earlier in a request is read back through the same Sql (test/settings.spec.ts, 'is the stored row once there is one'; test/session/store.spec.ts, 'replaces the row on a rewrite instead of growing a second one')",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/RedactingFileHandlerTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/log/redact.spec.ts",
-			"note": "S1.7 (opened at 22 rows / 153 methods): `RedactingFileHandler::strip()` (`modules/Core/Log/RedactingFileHandler.php:25-31`, read at `5d65939e^`) is policy about the data, not plumbing, so it survives the file transport it was written for (D165): ported as v4/src/log/redact.ts and applied at the one write, `logServerError` (v4/src/http/server-error.ts:63, read at `bf65914a`), so a constraint failure's `DETAIL:` never reaches console.error. v3's two methods' cases are at v4/test/log/redact.spec.ts string for string: the row detail dropped to the last driver line, a value that itself holds the driver line, a lower-case `detail:`, a localised `DÉTAIL :` label (#101 N-75), a query error with no detail keeping its driver line, and a message with no detail untouched. The file transport is gone, so the first method's 'the shipped log uses it' `Config\\Logger` assertion retires with CI4's Logger config and is replaced by the line the deployed path writes. Ported at `bf65914a` on D165's condition - every case it names exists in the tree.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/RefusalCacheControlTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/refusal-cache.spec.ts",
-			"note": "S1.7: all four methods ported to v4/test/http/refusal-cache.spec.ts, in v3's own split after D136. `testCsrf419` keeps both v3 shapes (the error page, then `{\"ok\":false,\"error\":\"Your session expired.\"}` with exactly `no-store`); `testSameOrigin403` and `testPostTooLarge413` render the app's error page on a page path (cache-control containing `no-store`, as v3's own assertion read it) and legacy JSON for a fetch (exactly `no-store`), with `posttoolarge` keeping problem+json under `/api`; `testErrorPages`' page half is the 404 error page with CI4's spelling, `no-store, max-age=0, no-cache`. S1.5's narrowing still holds for handler answers (exactly `no-store`). `testErrorPages`' JSON 500 half is dropped: `src/http/` has no top-level exception renderer, so an unhandled throw is the runtime's own 500; the 503 that v4 does answer carries `no-store` since D136, asserted in v4/test/readiness.spec.ts.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/RowsManyTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "Dropped with the replaced code cited: `Writes::rowsMany` was the D1 bridge's read batch. v4's `Sql` has one read (`v4/src/db/sql.ts:31`) and one unit of work whose result carries counts, not rows (`sql.ts:36`); `v4/src/db/d1.ts:41` is `all()`, `d1.ts:50` is `batch()`, and `grep -rn rowsMany v4/src` returns nothing (scoped to the source tree, D138: an unscoped `v4/src v4/test` search matches this note itself, at v4/test/php-ledger.json). `testTheD1DriverSendsTheReadsAsOneBatch` (:46) and `testTheD1DriverReadsOneByOneWhenABatchWouldNotDo` (:64) assert the `/batch` vs `/query` call shape of a v3 transport (D115's class), and `testSqliteAndPostgresqlReadOneAfterAnother` (:100) is a cross-backend loop with no v4 counterpart — three drivers behind one interface, each with its own spec. The surviving subject is `testAFailingStatementFailsAsRowsDoes` (:90): a failing statement in a unit surfaces as the single read does and the unit keeps nothing — asserted at `v4/test/sqlite.spec.ts:120` (\"leaves nothing behind when a statement in the unit fails, DDL included\") and `v4/test/rqlite.spec.ts:143`. v4 has no `WriteFailed` class, so what surfaces is the driver's own message, not a typed one.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SameOriginTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "cross-site write 403, same-origin/safe/no-signal pass",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SecretBoxTest.php",
-			"methods": 8,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/platform.spec.ts",
-			"note": "enc:v1: secrets open and re-seal byte for byte",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SessionCookieDatabaseTest.php",
-			"methods": 5,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/session/cookie.spec.ts",
-			"note": "name, Secure derivation and the one-release fallback",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SessionCookieWorkerTest.php",
-			"methods": 5,
-			"dataProviders": 4,
-			"state": "ported",
-			"target": "v4/test/session/cookie.spec.ts",
-			"note": "the __Host- name and no Domain",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SessionGateTest.php",
-			"methods": 12,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/session/store.spec.ts",
-			"note": "expiry shapes and the destruct-on-copy rule",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SessionIdleTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/session/store.spec.ts",
-			"note": "v3's idle limit",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SessionLifetimeTest.php",
-			"methods": 4,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/session/store.spec.ts",
-			"note": "v3's absolute limit",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/SqlExecutorTest.php",
-			"methods": 9,
-			"dataProviders": 6,
-			"state": "dropped",
-			"target": "",
-			"note": "dropped (D109, D184): ConnectionExecutor is not a v4 object - v4 has Sql.all/Sql.batch over sqlite, rqlite and d1, and one batch is one unit. Re-homed: a failed statement leaving nothing behind is test/sqlite.spec.ts:120; the parameter bound is :89 with MAX_BOUND_PARAMS and TooManyBoundParams at src/db/d1.ts:11 (MAX_BOUND_PARAMS) and :19 (TooManyBoundParams), D117 - v4 refuses the 101st rather than splitting the list, so a caller with a long list chunks at the caller); the sqlite-version methods (:349, :369) have no subject because :154 asserts v4 never names or tunes its engine. LocalBatchExecutor (:141, :309) was a v3 test double for D1; the d1 job runs the real binding.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/StoragePreflightTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "disk directory preflight",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/StreamedResponseTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "streamed responses (ZIP/exports)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/TrustProxyOnceTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/session/cookie.spec.ts",
-			"note": "S1.7: `testTheSecureFlagFollowsTheRequestSettings` is asserted there, driven by the 8 `secureCookie` rows php-session.json captures out of `RequestScheme::secureCookie()`. `testNothingOpensASeparateSettingsConnection` is dropped as v3 mechanism — a source scan for `pg_connect` / `new PDO` / `TrustProxyReader` — with no v4 counterpart: one `Sql` interface, and no per-request settings connection to open. Not covered by the fixture, and recorded rather than hand-typed: a trusted proxy whose X-Forwarded-Proto is `http` (v3 answers not-Secure; the fixture has trusted+https, untrusted+https and untrusted+none).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkHistorySitesTest.php",
-			"methods": 8,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "D135: re-targeted to P3 — history rows are written once by one unit of work, and v4 has no history site yet. Subjects: `testDeletingADeletedItemWritesOneHistoryRow` and `testABatchDeleteRacingAnotherWritesOneHistoryRow` (one row, not two, when two deletes race), `testTheAttachmentLimitIsCheckedInTheUnit` (the limit is a unit decision), and `testQueuedHistoryTakesARefAndFailsWithItsUnit` (a queued row belongs to its unit). The two Postgres race cases (`testParallelBatchAddsOnPostgres…`, `testParallelBatchDeletesOnPostgres…`) and `testTheHistorySitesInEachMode`'s mode half are v3-only and drop with the port.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkLockTest.php",
-			"methods": 9,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's write lock inside the unit of work: v4 has neither - no UnitOfWork in v4/src, and the session store drops the lock deliberately (v4/src/session/store.ts:7-9) - so all 9 methods go with the mechanism (D109)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkRemainingSites2Test.php",
-			"methods": 6,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "D135: re-targeted to P3 — the second half of the same family: `testPhotoAddReorderAndDeleteInEachMode`, `testPhotoLimitIsCheckedInTheUnit`, `testTaxonomyDefaultDeleteAndMoveInEachMode`, `testStocktakeTickAndFinishInEachMode`, `testSettingsRewriteInEachMode` and `testMergeInEachMode`. Every subject is a write site v4 has not built; the 'in each mode' halves are v3-only and drop with the port.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkRemainingSitesRaceTest.php",
-			"methods": 21,
-			"dataProviders": 20,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "D135: re-targeted to P3 — the race table across those same sites: one default left after parallel `setDefault`, one admin left after parallel demotions and deletes, no cycle and a depth cap on parallel `setParent`, one history row when a delete races a delete, a merge that conserves quantity against parallel adjusts, distinct photo positions for parallel adds, and stocktake ticks that succeed unexpectedly. Each asserts a property of a site v4 has not built (router.ts:79, 18 handlers at 31d4777b), so the race table moves with the sites rather than being dropped: D109 drops mechanisms, never subjects.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkRemainingSitesTest.php",
-			"methods": 5,
-			"dataProviders": 5,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "D135: re-targeted to P3 — the four remaining write sites, each asserted to be one unit: `testItemSaveWithTagsInEachMode`, `testTaxonomyCreateInEachMode`, `testQuantityAdjustInEachMode` and `testLendingInEachMode`, plus `testItemSaveBothModesLeaveTheSameRows`. P3 is the phase §5 gives taxonomy writes, lending and stocktake, so the subject lands there; v4 serves none of those routes at 31d4777b (router.ts:79, 18 handlers).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkSitesTest.php",
-			"methods": 8,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "D135: re-targeted to P3 — a subject v4 has not built, so neither a port nor a drop. The file's subject is `testTheConvertedSitesInEachMode` / `testBothModesLeaveTheSameRowsAndIds`: each converted site's write is one unit, and the app leaves the same rows whichever way the unit runs. Measured at 31d4777b: `v4/src/http/router.ts:79` holds 18 handler entries and none serves items, taxonomy, quantity or lending, and v4 has one unit mode, so 'each mode' has no v4 counterpart yet. The wiring cases in the file (`testASiteRefusesUnitsOfWorkOnAnotherConnection`, the recent-views lock and prune cases) are D115's class and drop when P3 ports the subjects; `testTheSavedFilterGuardsCatchAConcurrentSave` and `testConcurrentSavesOnAConnectionGetTheSameAnswers` go with the guard mechanisms they assert.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/UnitOfWorkTest.php",
-			"methods": 26,
-			"dataProviders": 22,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's callback-scoped unit of work: grep -E 'UnitOfWork|savepoint' over v4/src matches 0 files, because v4's write unit is a flat batch (v4/src/db/sql.ts:5-7), so all 26 methods assert a mechanism v4 replaced by design (D109)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/WiredCommandsTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "jobs table replaced by DO alarms (P5)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/WorkerRecycleTest.php",
-			"methods": 6,
-			"dataProviders": 1,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP worker recycling cap; workerd isolates per request",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/WritesTransactionTest.php",
-			"methods": 3,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/rqlite.spec.ts",
-			"note": "a refused commit keeps nothing",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/WritesTypedRowsTest.php",
-			"methods": 1,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/sqlite.spec.ts",
-			"note": "S1.7: `testRowsAreTypedAsLegacyPdoReturnsThem`: a row stored as JSON (an undo snapshot) reads back as it was written. The mechanism has no v4 counterpart and is dropped — `Writes::typedRows` normalised PDO's answers (pgsql types integers, floats and booleans, `numeric` stays a string; mysqli answers `1`) and v4 has no PDO and one storage family. The property is asserted at v4/test/sqlite.spec.ts, \"returns typed values, so a row survives a JSON round trip unchanged\".",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/_d1-driver-race-client.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP race-test client script",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Core/_d1-hosted-worker.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP worker script for the hosted-limit tests",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/ImportExport/CsvExportTest.php",
-			"methods": 4,
-			"dataProviders": 3,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "CSV import and export",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/ImportExport/ImportJobTest.php",
-			"methods": 6,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "CSV import and export",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/ImportExport/ImportPreviewTest.php",
-			"methods": 3,
-			"dataProviders": 2,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "CSV import and export",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/ImportExport/ImportsTest.php",
-			"methods": 6,
-			"dataProviders": 5,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "CSV import and export",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Labels/QrJitTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "label/QR rendering",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Layout/LayoutTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/html/layout.spec.ts",
-			"note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Five of the six methods' subjects are v4's, asserted in v4/test/html/layout.spec.ts. `testEveryValueIsEscapedAndNoSessionIsStartedForAnErrorPage`: every shell value escaped from hostile settings, the message escaped, no inline script or style, and the 404 error page answers no Set-Cookie. `testABrokenUserReadGivesNoRoleClass`: nobody and an admin get no role class, a real role gets role-<key> plus a no- for each permission it lacks plus is-guest. `testTheMenuShowsTheLinksTheRoleMayUseAndReadsTheUserOnce`: the link table for an admin and for a users-only manager, whose Settings link is /settings/security. `testSafeBackRefusesControlCharacters`: six control characters refused, four paths kept, //host and /\\\\host refused. The icon half of `testThemeCookie` (an unknown name is an empty icon) too; its theme half is v4/test/settings.spec.ts (theme_default auto|light|dark, anything else auto). Dropped as v3 mechanism, subject named: `testTheErrorPageFallsBackToThePlainPageAndLogsOnlyTheClass` guarded a lazy page closure that could throw while the shell was drawn (modules/Layout/ErrorPage.php:29-46: `html()` calls the closure at `:32` inside its `try`, the catch at `:39` logs the class at `:42` and answers `FALLBACK_PREFIX` at `:44`); v4's error page is a pure function of the settings read before routing (src/html/views.ts:104), so the guarded failure cannot occur inside it. Also dropped: the throwing-read half of the role class (Viewer.php:66-69 catches a closure's throw; v4 passes a resolved viewer or null, src/html/menu.ts:43) and 'the user is read once' (v3's closure cache, no v4 shape). The theme cookie is read now (D152): the `theme` cookie when it is one of `auto|light|dark`, compared exactly as `Theme::pref()` compares it, else `theme_default` — `POST /theme` stays P2, so the client still writes the cookie and the server only reads it. The two gaps this row reported are closed at other sites: the 5xx that carried the exception's text is D151 (v4/src/http/server-error.ts answers one fixed sentence, and the log carries the class plus the stripped text at the site that caught it, D161/D165), and nothing describes the theme as the setting's alone.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Lending/LoansTest.php",
-			"methods": 2,
-			"dataProviders": 2,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "lending is a catalog write",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Media/MediaTest.php",
-			"methods": 21,
-			"dataProviders": 2,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "upload, thumbnails, originals (D2). P4 builds the media pipeline, and with it the cleanup half of v3's `PlainHandler::beforeAnswer` (`modules/Core/Exceptions/PlainHandler.php:86-99`, read at `5d65939e^`): a cleanup failure logs the class alone - `[apotheke] request cleanup failed (<Class>)`, `:91-94` - because its message can hold a path (`:83-84`). Recorded here rather than in `PlainHandlerTest`'s state: revision 134 corrected the owner from P2 to P4 (D166).",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Media/fixtures/fatal-on-thumb.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "Imagick fatal-error fixture; no Imagick in v4 (D2)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Migrations/D1BootstrapTest.php",
-			"methods": 12,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "dropped (D109, D183): the migration lease is replaced by the object's single-writer boot. runMigrations (src/db/migration-runner.ts:135) has no owner, term, takeover or release, and it runs inside the Installation object's blockConcurrencyWhile (D12, src/readiness.ts:1-5), so two boots at once is not a state the runtime produces. Surviving subjects already green: test/migrations.spec.ts:66 the whole chain once, :77 a no-op on a second run, :110 atomic per migration, :96 the seed stamp's guarded insert. v3's :254 concurrent bootstraps becomes the object boot itself, which S0.9 already exercises. The P5 jobs lease stays P5's.",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Migrations/D1FreshInstallRolesTest.php",
-			"methods": 3,
-			"dataProviders": 1,
-			"state": "ported",
-			"target": "v4/test/seed.spec.ts",
-			"note": "a fresh install seeds the four roles and the first admin",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Migrations/D1MigrationRunnerTest.php",
-			"methods": 28,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/migrations.spec.ts",
-			"note": "the chain, per-migration atomicity, refuse-if-newer and the version rows",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Migrations/D1SchemaDumpTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/schema-parity.spec.ts",
-			"note": "the applied schema matches the PHP dump",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Migrations/D1SqliteStandIn.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP SQLite stand-in for the D1 bootstrap test",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Migrations/_d1-bootstrap-race-client.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP race-test client script",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Notes/MarkdownRendererTest.php",
-			"methods": 6,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "markdown notes are a catalog write",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Settings/BrandingControllerTest.php",
-			"methods": 7,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/branding-web.spec.ts",
-			"note": "the five public branding paths, method for method (:54 :68 :76 :87 :95 :107 :122) — `v4/test/http/branding-web.spec.ts`, which replays v3's own answers from `test/fixtures/php-branding.json`",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Settings/LocalBrandStoreTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "the settings values page and service; S1.3 shipped users & roles only",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Settings/SettingsCliTest.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "the settings values page and service; S1.3 shipped users & roles only",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Settings/SettingsServiceTest.php",
-			"methods": 26,
-			"dataProviders": 23,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "the settings values page and service; S1.3 shipped users & roles only",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Settings/SettingsWriteFailureTest.php",
-			"methods": 2,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "the settings values page and service; S1.3 shipped users & roles only",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Stocktake/StocktakesTest.php",
-			"methods": 6,
-			"dataProviders": 6,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "stocktake is a catalog write",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Taxonomy/TaxonomyTest.php",
-			"methods": 6,
-			"dataProviders": 4,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "taxonomy pages and API",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/Taxonomy/WriteFailureTest.php",
-			"methods": 8,
-			"dataProviders": 8,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "taxonomy write refusals ride the taxonomy slice",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/D1UowSchema.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/MemoryR2.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/TestDatabase.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/UowSchema.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/full-disk-write.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/hold-transaction.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/lock-snapshot.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/session-lock-worker.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/_support/uow-race-worker.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Modules/bootstrap.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHPUnit bootstrap for the module suite",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ApothekeConfigTest.php",
-			"methods": 14,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/platform.spec.ts",
-			"note": "config loader: PHP defaults, empty variable, value normalisation",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Backup/RestoreObjectStoreTest.php",
-			"methods": 11,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "restore object store",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/BackupMemoryTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup memory ceiling",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4AccountsCliTest.php",
-			"methods": 9,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "accounts CLI becomes the ops surface",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiCookieTest.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/api-session.spec.ts",
-			"note": "the cookie the API sets and clears",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiHttpTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "the API's P1 envelope: an unknown /api path is problem+json not_found with the API header set, an uncaught error under /api stays problem+json, HSTS only when PUBLIC_URL is https, and /api/v1/openapi.json is served. The 404, its headers, HSTS and the error path are asserted today (test/http/router.spec.ts, test/http/filters.spec.ts); openapi.json is not in HANDLERS and answers 501, and its CORS method has no v4 subject at all, since CORS_ALLOWED_ORIGINS is not in v4's environment contract (src/http/filters.ts:276); the file is P2 for the rest",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiImportsTest.php",
-			"methods": 7,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "import API",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiJobsTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "jobs API",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiRestoreJobTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "restore job",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiRestoresTest.php",
-			"methods": 11,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "restore API",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiSessionTest.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/api-session.spec.ts",
-			"note": "GET/POST/DELETE /api/v1/session state",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiSettingsTest.php",
-			"methods": 6,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "GET /api/v1/settings and its ten sections: SettingsController::index is in the route table but not in HANDLERS, so it answers 501 route.not_implemented until P2. The pinned per-section key lists (L-1240), the ETag/If-None-Match cases and the never-read-back token are P2's spec",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ApiUsersTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/users-api.spec.ts",
-			"note": "the three read-only API surfaces: testRefusalsMatchTheSettingsRead, testTheUsersPermissionDecides, testUsersAreTheAllowlistedFieldsOnly, testRolesAreAReadOnlyList, testSecurityIsThePolicyOnly, testThePolicyIsTheSecuritySectionsReadableKeys, testExcludedKeysAreNeverInTheSecurityRead and testNoHashTokenOrSessionValueEverAppears are v4/test/http/users-api.spec.ts; testBrandingIsWhatTheSignInPageShows and testBrandingUrlsAreAbsoluteOnThePublicBase are v4/test/http/branding.spec.ts",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4AuthParityTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/routes-parity.spec.ts",
-			"note": "route permissions match v3",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BackupCliTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup CLI",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BackupFailureTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup failure paths",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BackupParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup parity",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BackupRaceTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "backup race",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BackupRestoreChecksTest.php",
-			"methods": 31,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "31 restore preflight checks",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BranchCiTest.php",
-			"methods": 15,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 branch/CI conventions; v4's guard is workflows:check plus main-freeze",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BrandingHttpTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/branding-web.spec.ts",
-			"note": "the same surface byte for byte in v3's three states (:428) — the 43 captured answers are replayed by `v4/test/http/branding-web.spec.ts`",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4BulkMergeParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "bulk merge",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ConnectFailureLeakTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "its subject is a forced PostgreSQL connect failure leaking through CI4's writable/logs and the PDO path; v4 has no PHP, no PDO and no CI4 logger, and PostgreSQL is not a driver on this line",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4CookieConsentTest.php",
-			"methods": 20,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/session/signin.spec.ts",
-			"note": "the consent gate (D20)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4DiRuleTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 DI-container rules; v4 enforces boundaries with dependency-cruiser",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4DsnCredentialsTest.php",
-			"methods": 8,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 DSN parsing; v4 takes the sixteen env names (D18)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4E2eSkipListTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/scripts/check-visual-skip-list.mjs",
-			"note": "both assertions, against a map that is no longer empty: every key names a test that exists and a page docs/HANDOFF.md lists, and the page list there is generated from the map (`--write-handoff`, checked for drift). 31 self-test cases, and a planted stale key exits 1 while the same key restored exits 0 (reproduced at e47543c4); 112 keys, every one of which skipped a test in harvest run 45697085355",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4HttpTest.php",
-			"methods": 8,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/router.spec.ts",
-			"note": "the HTTP surface through the router",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ImportExportParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "import/export parity",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ImportHtmlScopeTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "import HTML scope",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ImportRaceTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "import race",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ImportSweepTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "import sweep",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ItemPhotosParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "photo metadata parity",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4JobsWorkTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "jobs",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4LabelsLendingParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "labels/QR is P2; the lending half is P3",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4MigrateTest.php",
-			"methods": 9,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/migrations.spec.ts",
-			"note": "the migrate command's chain",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4ModuleSuiteTest.php",
-			"methods": 2,
-			"dataProviders": 1,
-			"state": "dropped",
-			"target": "",
-			"note": "PHPUnit module-suite wiring",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4OneConnectionTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's single SQLite connection; v4 runs on D1 or the DO's storage",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4PageHttpTest.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "its subject is CodeIgniter's own session starting beside the native one (#76 L-1) on a test-only page; v4 has one session store and no CI4, so a second session cannot exist. The public_url-not-the-Host rule that L-2 also pins is a separate behaviour, tracked by the AppBaseUrlTest row",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4PagesGoldenTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/html/golden.spec.ts",
-			"note": "the page output",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4PhotoRacesTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "photo races",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4RequestHardeningHttpTest.php",
-			"methods": 7,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/security.spec.ts",
-			"note": "security headers and hardening",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4RequestValidationTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "write-endpoint validation",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4RouteMethodTest.php",
-			"methods": 7,
-			"dataProviders": 5,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "405 with Allow, 404 problem+json",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4SchemaTest.php",
-			"methods": 10,
-			"dataProviders": 2,
-			"state": "ported",
-			"target": "v4/test/schema-parity.spec.ts",
-			"note": "the applied schema",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4SeedCliTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/seed.spec.ts",
-			"note": "the seed phase",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4SessionEndTest.php",
-			"methods": 5,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/session/store.spec.ts",
-			"note": "ending a session by its cookie",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4SettingsCliTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "settings CLI",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4StocktakeParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P3",
-			"note": "stocktake parity",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4UnparsablePathTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/router.spec.ts",
-			"note": "unparsable paths 404 like v3",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Ci4UsersRolesParityTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/auth/guards.spec.ts",
-			"note": "user and role writes match v3",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ConfigFunctionsTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's config()/env() helpers",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ConfigMigrateWhereTest.php",
-			"methods": 17,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "the migrate CLI's sanitised DSN output",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ConfigTest.php",
-			"methods": 16,
-			"dataProviders": 1,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's config.php array; v4's configuration is env.ts (D18)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/ObjectLeaseTest.php",
-			"methods": 10,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "object leases on upload",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/R2StorageTest.php",
-			"methods": 34,
-			"dataProviders": 4,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "the R2 blob store; v4's Blobs is built and has one layout test",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/R2TransportTest.php",
-			"methods": 7,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "the R2 transport",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/StorageFactoryTest.php",
-			"methods": 11,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "storage mode selection",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/StorageModeWriteTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "storage-mode writes",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/VersionedStorageTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P4",
-			"note": "versioned blobs",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/_conditional-race.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP race fixture",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/Core/Storage/_r2-race-client.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHP race client",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/CoverageReadmeTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's coverage doc sync",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DatabaseFactoryTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's SQLite3 factory opens a local file and tunes it (WAL, foreign_keys, synchronous, busy_timeout); v4 opens no SQLite file of its own - the database is a D1 binding or rqlite over HTTP - so there is no factory and no pragma it sets",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DbConnectErrorTest.php",
-			"methods": 8,
-			"dataProviders": 4,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's refused PDO/pgsql connect on bin/migrate.php and bin/seed.php, its exit codes and one sanitised line; v4 has no PDO, no pgsql and no CLI, and a database that cannot be reached is /readyz's 503 problem (test/readiness.spec.ts)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DeployWorkflowsTest.php",
-			"methods": 14,
-			"dataProviders": 9,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's edge/frontend deploy workflows, excluded from this line by D36",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DevServerRouterTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/http/filters.spec.ts",
-			"note": "the /originals/ guard, any spelling",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DockerfileTest.php",
-			"methods": 17,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "the v3 PHP Dockerfile; v4 ships its own image at P6",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DsnBootErrorTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "the boot error line for a bad DSN",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/DsnTranslatorTest.php",
-			"methods": 11,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 DSNs; v4 config is the env names of §11 (D18)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ExportMemoryTest.php",
-			"methods": 1,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P5",
-			"note": "export memory ceiling",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ImagickPolicyCheckTest.php",
-			"methods": 3,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's Imagick policy; no Imagick in v4 (D2)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/LinkCheckTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 docs link check; the docs moved",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/MigrateDsnTest.php",
-			"methods": 5,
-			"dataProviders": 1,
-			"state": "scheduled",
-			"target": "P6",
-			"note": "the migrate CLI's allowlisted DSN fields",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ParityRecorderTest.php",
-			"methods": 6,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P7",
-			"note": "the parity recorder's allowlist and diffing (G7)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/ReleaseTest.php",
-			"methods": 17,
-			"dataProviders": 1,
-			"state": "dropped",
-			"target": "",
-			"note": "v3's release/CHANGELOG procedure",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/RequestSchemeTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "ported",
-			"target": "v4/test/session/cookie.spec.ts",
-			"note": "Secure derives from the request the same way",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/RoundTripBudgetTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P7",
-			"note": "the per-request statement budget, counted through the PHP bridge's /query, /batch and /exec and CodeIgniter's DBQuery event; v4 has neither seam, so these numbers do not transfer and this is not a port. The concern does not shrink with the bridge: on rqlite every query is an HTTP round trip (D1's reversal) and on D1 rows read are billed, so an N+1 page costs latency and money here more visibly than on PHP. Revision 50: owes statement counts per request on v4's Sql wrapper for the list, detail, search and session pages, then a budget declared at measured + margin - the runner's number, never v3's (D34 applied to a budget). Rides G7's performance sanity beside p95: p95 states the cost in milliseconds, a budget states it in queries",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/SharedTokensTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P2",
-			"note": "CSS design tokens and the default accent (visual parity)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/SkipsOutsideCi.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHPUnit skip helper",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/SkipsOutsideCiTest.php",
-			"methods": 2,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "it tests the v3 suite's own SkipsOutsideCi trait (fail in CI, skip elsewhere), which went with the suite D36 retired; v4 has no PHPUnit and no such trait",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/Unit/StorageModeBootErrorTest.php",
-			"methods": 4,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "STORAGE_BACKEND=r2 with DB_DRIVER=d1 is the v3 container's switch: refuse to serve rather than fall back to SQLite on the container's disk. v4's Worker has no such fallback to disable - it is D1-only - and an install that cannot serve answers /readyz's 503",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/ci4-migrate-worker.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 CI4 entry point for PHPUnit's migrate tests",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/ci4-router.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 CI4 router used by PHPUnit's HTTP tests",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/ci4-session-on-demand.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 CI4 session bootstrap for PHPUnit",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/coverage/merge.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 coverage-merge tooling; coverage runs live on main"
-		},
-		{
-			"path": "tests/coverage/prepend.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 coverage bootstrap; coverage runs live on main"
-		},
-		{
-			"path": "tests/coverage/router.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 coverage router; coverage runs live on main"
-		},
-		{
-			"path": "tests/e2e/seed.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 e2e seed; the e2e runs live on main"
-		},
-		{
-			"path": "tests/heic_image_check.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "probes v3's Imagick/HEIC extensions; v4 uses the Workers Images binding (D2)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/imagick_color_check.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "probes v3's Imagick colour handling; no Imagick in v4 (D2)",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/lib.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHPUnit helpers",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/parity/recorder.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "P7",
-			"note": "v3's parity recorder; v4's recorder is the G7 parity gate"
-		},
-		{
-			"path": "tests/phpunit-bootstrap.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "PHPUnit bootstrap",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/round-trip-router.php",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 CI4 router for the round-trip test",
-			"kind": "retired"
-		},
-		{
-			"path": "tests/stubs/autofill-stub.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "G1",
-			"note": "serves the autofill client until D36c removes the harness's PHP seeding"
-		},
-		{
-			"path": "tests/upgrade/ci4-only.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/upgrade/compare.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/upgrade/lib.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/upgrade/mutate.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/upgrade/seed-extra.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/upgrade/snapshot.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/upgrade/staged-restore.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "dropped",
-			"target": "",
-			"note": "v3 upgrade harness; upgrade runs live on main"
-		},
-		{
-			"path": "tests/visual/ci4-fixtures.php",
-			"kind": "surviving",
-			"methods": 0,
-			"dataProviders": 0,
-			"state": "scheduled",
-			"target": "G1",
-			"note": "the PHP seeder the browser harness uses today; D36c replaces it with v4's own seed"
-		}
-	],
-	"exceptions": [
-		{
-			"path": "v4/scripts/api-fixture-state.php",
-			"reason": "D36a capture side: boots v3's state for the API fixture, run by hand, never in CI"
-		},
-		{
-			"path": "v4/scripts/gen-claim-fixture.php",
-			"reason": "D36a capture side: boots v3 to capture the claim fixture, run by hand, never in CI"
-		},
-		{
-			"path": "v4/scripts/gen-permissions-fixture.php",
-			"reason": "D36a capture side: captures the permissions matrix, run by hand, never in CI"
-		},
-		{
-			"path": "v4/scripts/gen-security-fixture.php",
-			"reason": "D36a capture side: captures the security pages, run by hand, never in CI"
-		},
-		{
-			"path": "v4/scripts/gen-session-fixture.php",
-			"reason": "D36a capture side: captures the session/API answers, run by hand, never in CI"
-		},
-		{
-			"path": "v4/test/fixtures/php-schema-dump.php",
-			"reason": "D36a capture side: dumps v3's applied schema for schema-parity, run by hand, never in CI"
-		},
-		{
-			"path": "v4/scripts/branding-fixture-png.php",
-			"reason": "D36a capture side: draws the six icons the branding fixture's png-logo state needs, run by hand, never in CI"
-		},
-		{
-			"path": "v4/scripts/branding-fixture-state.php",
-			"reason": "D36a capture side: writes the settings rows and file times the branding capture asks its answers from, run by hand, never in CI"
-		}
-	]
+ "schema": 2,
+ "deletedBy": "5d65939e",
+ "rows": [
+  {
+   "path": "tests/ApiContract.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "the API contract is v4/test/fixtures/php-api.json (36 captured steps) + routes:check; a PHP class cannot be v4's contract",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/AccountActionsTest.php",
+   "methods": 7,
+   "dataProviders": 6,
+   "state": "ported",
+   "target": "v4/test/html/account.spec.ts",
+   "note": "sign-out-everywhere (leaves this device) and password change ending other sessions; 0028's row in migrations.spec.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/AppPasswordProblemTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/seed.spec.ts",
+   "note": "the legacy app-password rule is pinned by 'appPasswordProblem matches Accounts::appPasswordProblem'; the sensitive-parameter redaction has no v4 analogue (workers log no parameters)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/AuthStatusD1Test.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/settings.spec.ts",
+   "note": "the boot's sign-in table ported from SettingsService::signInEnabled(): hosted always on, else auth_enabled, else APP_PASSWORD before the account count (the count is shown unread). v3's exit codes are the CLI's: 4 refuses the seed (test/seed.spec.ts), 1 is readiness' database problem (test/readiness.spec.ts)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/ClaimFormTest.php",
+   "methods": 3,
+   "dataProviders": 3,
+   "state": "ported",
+   "target": "v4/test/auth/claim.spec.ts",
+   "note": "404 off a hosted install, one claim, and right/wrong tokens answered alike",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/FirstAdminClaimTest.php",
+   "methods": 17,
+   "dataProviders": 14,
+   "state": "ported",
+   "target": "v4/test/auth/claim.spec.ts",
+   "note": "claim lifecycle ported; the six Postgres-parallel methods are dropped with Postgres (D1)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/HostedAdminResetTest.php",
+   "methods": 9,
+   "dataProviders": 7,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "the hosted admin-reset command and its claim/session cleanup; the ops surface is P6 and answers 501 today",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/HostedDisabledUsersTest.php",
+   "methods": 5,
+   "dataProviders": 5,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "hosted disable/enable of one account: the flag row, session removal by uid, and the last-admin refusal. The ops surface answers 501 today, so the behaviour is P6's to build",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/OpsAccountsDisableHttpTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "ops account disable/enable endpoint; not ported (501)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/OpsAccountsHttpTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "ops reset/claim endpoint with its signature check; not ported (501)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/PermissionFilterTest.php",
+   "methods": 20,
+   "dataProviders": 4,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "the filter's answers (fail-closed, form target, HEAD, redirect) are pinned here; the 281-route permission matrix by routes-parity.spec.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/RegisterFormTest.php",
+   "methods": 1,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/auth/users.spec.ts",
+   "note": "the rule ported where it lives: validName() refuses a NUL as sent, before the trim (PHP's trim strips NUL, JS's does not). The POST /register page itself answers 501 and stays P6",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/RestorePermissionTest.php",
+   "methods": 9,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "the backup/restore permission split and role defaults; restore is P5",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/RoleRepositoryTest.php",
+   "methods": 3,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/auth/roles.spec.ts",
+   "note": "built-in roles when the read is empty, and has(). Two cases dropped, with a reason: the DB-error catch (a failed read is an outage, not an old schema, so it fails loudly, pinned by the third case) and the no-connection case (no such state in v4)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/SessionUidMatchTest.php",
+   "methods": 3,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/session/store.spec.ts",
+   "note": "the uid binding is anchored the same way; a session whose account is gone stops authenticating",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/SignInAccountsTest.php",
+   "methods": 28,
+   "dataProviders": 21,
+   "state": "ported",
+   "target": "v4/test/session/signin.spec.ts",
+   "note": "sign-in, timing-safe refusal and pace ported (S1.4); the rate-limit buckets by v4/test/session/throttle.spec.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/TurnOnPaceTest.php",
+   "methods": 1,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/session/signin.spec.ts",
+   "note": "every refusal spends a password check and waits for the deadline",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Auth/UserAdminTest.php",
+   "methods": 9,
+   "dataProviders": 8,
+   "state": "ported",
+   "target": "v4/test/auth/guards.spec.ts",
+   "note": "last-admin and last-manager guards, pending admin, non-admin refusal; the users POST surface by http/security.spec.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Autofill/AutofillTest.php",
+   "methods": 37,
+   "dataProviders": 2,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "autofill client, cache and token policy",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/BackupHelpersTest.php",
+   "methods": 18,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/BackupSnapshotTest.php",
+   "methods": 1,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/BackupStorageTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/D1BackupCreateTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/D1RestoreTest.php",
+   "methods": 14,
+   "dataProviders": 2,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/DataDirOwnerGroupsTest.php",
+   "methods": 1,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/JsonReaderTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/OpsBackupHttpTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/OpsBackupsTest.php",
+   "methods": 12,
+   "dataProviders": 7,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestoreConfirmJobTest.php",
+   "methods": 15,
+   "dataProviders": 4,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestoreFenceTest.php",
+   "methods": 5,
+   "dataProviders": 2,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestoreStageTest.php",
+   "methods": 15,
+   "dataProviders": 15,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestoreStorageLeaseTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestoreUploadsTest.php",
+   "methods": 29,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestorerFatalCleanupTest.php",
+   "methods": 3,
+   "dataProviders": 3,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/RestorerWorkerModeTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/StagedRestoreTest.php",
+   "methods": 9,
+   "dataProviders": 9,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/StoredBackupsTest.php",
+   "methods": 13,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Backup/restore-fence-worker.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP worker script for the restore-fence test",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Catalog/CatalogTest.php",
+   "methods": 9,
+   "dataProviders": 7,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "read-only catalog: list, filters, detail",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Catalog/ItemDeleteControllerTest.php",
+   "methods": 3,
+   "dataProviders": 3,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "item delete is a catalog write, not phase 2",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Catalog/PhotoRepositoryTest.php",
+   "methods": 7,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "photo metadata is the media slice",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/ControlPanel/AutofillViewTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "the autofill panel view",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/ControlPanel/LogoInstallerTest.php",
+   "methods": 4,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "branding/logo install rides the settings and page surface",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/ApiCsrfTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "403 csrf.invalid and 415 for a non-JSON body",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/ApiResponseTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/problem.spec.ts",
+   "note": "S1.7: all six ported to v4/test/http/problem.spec.ts, one test per method. The units are v4/src/http/problem.ts: `json()` (:149) is `ApiResponse::json()` \u2014 UTF-8, `no-store`, slashes and non-ASCII unescaped; `problem()` (:101) is `::problem()` \u2014 type/title/status/detail/code in PHP's order, `no-store`, `errors` only for a non-empty map, `Retry-After` as a header; `isApi()` (:17) is `::isApi()` over v3's nine paths; `apiHeaders()` (:71) is `ApiSecurityPolicy::headers()` \u2014 the six headers, HSTS only over https. Three deltas recorded, none a shape change: `isApi()` accepts a path with or without its leading slash (v3 compared `'/api'` and the `'/api/'` prefix; every routed path starts with the slash, so the chain sees the same answer); `json()` carries the whole `/api` header set where v3 set `Content-Type` and `Cache-Control` and left the rest to `ApiSecurityPolicy`; and `Retry-After` is `problem()`'s `extra` header rather than v3's sixth positional integer. What the chain makes of these answers is `router.spec.ts`'s and `refusal-cache.spec.ts`'s subject, not this row's.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/ApothekeDbServiceTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "CI4's shared DB service wiring",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/AppBaseUrlTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "S1.7: SEC-M3: the base URL never uses a host outside the allow-list. Both methods' subjects are asserted in filters.spec.ts — \"accepts PUBLIC_URL's host, and only that host\" and \"derives the base URL from PUBLIC_URL, or from the request when it is not set\". `testBaseUrlUsesOnlyAnAllowedHost`'s `ALLOWED_HOSTS` half and the `allowedHostnames` assertion are dropped with the replaced code: `ALLOWED_HOSTS` is not in v4's sixteen-name contract (D18), so the list is IP literals, localhost, `*.localhost` and PUBLIC_URL's host, and `Config\\App::allowedHostnames` has no v4 home.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/BootMigrationTest.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/migrations.spec.ts",
+   "note": "migration on open, refuse-if-newer, atomic per step",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/CatalogStorageSelectionTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "storage mode selection for the catalog",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/ClientAddressTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D141). `ClientAddress` (modules/Core/Http/ClientAddress.php:44-69) was a trust layer, and five of the six methods are its machinery: the `APOTHEKE_EDGE_CLIENT_IP` flag (`:25-33`, which `testTheWorkerClientIpHeaderNeedsTheEdgeFlag` :45 and `testEdgeClientIpFlagIsTheProcessEnvironment` :60 both read), `X-Apotheke-Client-IP` behind a shared secret (`:54-59`, `testTheEdgeHeaderNeedsTheSharedSecret` :32), `REAL_IP_HEADER` from a listed proxy (`:60-66`, `testTheRealIpHeaderNeedsATrustedPeer` :93), and `ProxyList` CIDR matching over the forwarded hops (`:72-95`, `testForwardedForCountsOnlyFromConfiguredProxies` :14). v4 replaces that by running on the platform: one address, read from headers the edge sets. The sixth, `testBlocksAndAddresses` (:106), is a subject rather than a mechanism — on a self-host box those rules decide whose throttle bucket an attempt spends — and v4 has not built it: it is P6 in plan §5. The surviving subject was an ABSENT test, not a moved one (D119): `clientAddress` (v4/src/auth/sign-in.ts:53-60) is what keys the sign-in and registration throttles (sign-in.ts:129, throttle.ts), and at the time nothing in v4/test exercised it. Paid, three tests in v4/test/session/signin.spec.ts (the file that exists, D142), one per outcome: \"takes Cloudflare's header, even when a forwarded value disagrees\", \"takes the first forwarded hop when the edge header is absent\", \"gives an empty string when neither header is sent\". Two deltas recorded, not changed: v3's `from()` picks the rightmost hop that is not a listed proxy (`:89-94`) while v4 takes the first, the edge header being authoritative on the platform; and v3 answers `cli` for an empty address (`:75-77`) where v4 answers `\"\"` — the same property, one bucket for \"no address\".",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/CompiledRoutesTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/routes-parity.spec.ts",
+   "note": "the generated table: 281 routes, 3 chains",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/ConsentFilterTest.php",
+   "methods": 13,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/session/signin.spec.ts",
+   "note": "the consent gate (D20): no session without consent",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/CorsTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "S1.7",
+   "note": "CORS_ALLOWED_ORIGINS is not honoured yet (revision 33 records it)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/CsrfFilterTest.php",
+   "methods": 9,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "419 sessioncsrf for a form write, safe methods pass",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1DriverBridgeTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "the v3 bridge against a real D1 object: a refused statement keeping its SQLite class as the cause, exact ids and counts through the real handler, and compare-and-swap races. v4 has no bridge (v4/src/db/d1.ts is the binding) and exposes no per-statement count a caller may read (D26). Two subjects survive: `testACommittedTransactionIsAllOrNothingOnTheObject` (:81) as the unit-of-work property at v4/test/sqlite.spec.ts:97, and `testACommentedWriteIsQueuedAndCountedOnTheObject` (:144) as the v4-native 'no handler statement starts with a comment' in v4/test/session/store.spec.ts.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1DriverTest.php",
+   "methods": 19,
+   "dataProviders": 2,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's query builder and HTTP bridge: `$db->table()->insert()`, `insertID()`, `affectedRows()`, `transBegin`/`transRollback`/`transDepth`, and a `Writes::transaction` that queues until commit (`assertSame([], $this->bridge->calls)`), plus the bridge's host allowlist and comment classifier. v4 has none of it: callers compose `statement()` SQL (v4/src/db/sql.ts:5-7) and v4/src/db/d1.ts hands it to the binding in-process, so there is no bridge and no transaction to queue. Two subjects survive in v4's terms: `testAFailingStatementInTheBatchKeepsNothing` is v4/test/sqlite.spec.ts:97, and `testRacingGuardedWritesOnlyOneWins` survives only as D116's once-only guard, because v4's unit of work is one batch.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1HostedBulkTest.php",
+   "methods": 7,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "bulk actions on the hosted database: one batch per action, a failed bulk writes nothing and the same request resumes, racing deletes log each item once, the bulk page and its undo, and the oversized/near-limit refusals. App behaviour, so it moves to the slice that builds catalog writes (D115), not a drop.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1HostedImportTest.php",
+   "methods": 7,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "import on the hosted database: a failed commit resumes without importing a line twice, preview writes nothing, skip-vs-refuse, a line another run imported is skipped untouched, a line lends in its batch, racing commits import each line once, and the page and API stop answering 501. App behaviour for the import slice (D115).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1HostedRefusalsTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P7",
+   "note": "the default install keeps its hosted actions, and the hosted pages keep theirs — a parity assertion for the cutover, not a driver mechanism (D115).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1HostedWritesTest.php",
+   "methods": 17,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "app behaviour on the hosted database: 9 of the 17 methods — one batch each (:191), an account in one atomic step (:224), the form refusing an inline location (:239), a duplicate with photos (:267), undo of a delete (:300) and of an edit (:317), concurrent undos (:331), prune (:358), search-index rebuild (:402). P3 owes those 9; the 6 unit-of-work/wiring methods (:105, :121, :145, :177, :183, :209) and the 2 transitional ones (:434, :451) are v3-only and are dropped when it is ported (D115).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1HttpExecutorTest.php",
+   "methods": 13,
+   "dataProviders": 1,
+   "state": "dropped",
+   "target": "",
+   "note": "the hosted bridge's HTTP executor: `/query`, `/exec`, `/batch` over `fetch`, a 100 KB body cap, guard-marker mapping and the comment classifier. v4's binding is in-process (v4/src/db/d1.ts), so there is no transport to assert. One method outlives its row and is why D117 is a guard rather than a port: `testRefuseBeforeTransportOnTooManyParams` (:26), now v4/test/d1.spec.ts. Two more name subjects with no v4 home: `testRefuseStatementLongerThan100kb` (:43) caps an HTTP body v4 never sends, and `testPlainFailureDoesNotLeakDatabaseText` (:83) is a property v4 has no test for yet, recorded here so it is not assumed covered.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1IntegrationTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "workerd's guard mapping, the single-statement refusal before transport, and a seven-step replay cost: three properties of the HTTP path v4 does not have. `testRefusalsForTheSingleStatementD1AndDOShapeAreBeforeTransport` (:47) is the one whose subject survives, as D117's refusal before `prepare` in v4/test/d1.spec.ts.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/D1SelectionTest.php",
+   "methods": 6,
+   "dataProviders": 3,
+   "state": "dropped",
+   "target": "",
+   "note": "S1.7 citations (D168/D170): every `tests/`, `modules/` and `app/Config` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D109). All six methods are v3's D1-bridge selection, which v4 replaced with one discriminated union and the platform's bindings. testD1NeedsR2Storage (:28) and testR2StorageNeedsD1 (:44) assert config_db_driver()'s coupling of DB_DRIVER=d1 to STORAGE_BACKEND=r2 in both directions (modules/Core/Config/config-functions.php:172-177); v4 has no STORAGE_BACKEND at all \u2014 files live in R2 hosted and in the disk bucket self-host (v4/src/platform/blobs.ts:1-4) for every mode \u2014 so \"r2 without d1\" is allowed by design rather than refused. testD1TranslatesToTheFixedBridge (:66) and testAD1DsnNeverSelectsTheBridgeForAnotherDriver (:76) assert DsnTranslator's fixed bridge host (modules/Core/Config/DsnTranslator.php:16-19, :42-51) and config_dsn()/config_migrate_where() (config-functions.php:186, :199); v4 has no DSN string and DatabaseConfig's d1 arm carries no host field (v4/src/platform/config.ts:106-115), so an operator cannot point d1 elsewhere at all. testStorageModeServesTheBatchOnlyBridgeExecutor (:82) asserts Services::sqlExecutor() handing out $db->batch() for a d1 connection and ConnectionExecutor otherwise (app/Config/Services.php:319-332) \u2014 a CI4 service-container fact; v4 picks the driver in requestSql() (v4/src/db/request-sql.ts:15-24) and each driver's unit is one call in its own spec (v4/src/db/d1.ts:50, v4/test/rqlite.spec.ts:104). testDefaultsStayLocal (:57) asserts the storage block's local/104857600/http://r2.internal defaults (config-functions.php:72-75), bridge-era keys with no v4 counterpart. The surviving subjects are already native, not owed: the driver is inferred from what is configured and refused when it is not one of the three (v4/src/platform/config.ts:175-200; asserted for the inference at v4/test/rqlite.spec.ts:301-311 and for the refusal at :329-342), an unset variable is a default and an empty one is not a value (config.ts:48-53; v4/test/platform.spec.ts:15-21). The one sliver with no spec is requestSql()'s switch, judged not worth a test: DatabaseConfig is a discriminated union, so no runtime path can hand the d1 arm another driver's Sql, and a test over an 8-line switch would restate its source. Deltas recorded, not changed: v4 allows R2 storage without d1 (v3 refused it), and DB_DRIVER accepts rqlite where config_db_driver() allowed only sqlite/pgsql/d1 (config-functions.php:169) \u2014 the self-host driver is v4's addition, not a lost rule.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/DatabaseSessionHandlerTest.php",
+   "methods": 26,
+   "dataProviders": 23,
+   "state": "dropped",
+   "target": "",
+   "note": "v4's store has no lock: 16 of the 26 methods assert v3's stale-lock takeover, claim protocol or lock_token/locked_until, and v4 loads the row once and writes one batch instead (v4/src/session/store.ts:7-9); the 10 asserting row read/write/expiry/epoch are re-homed as v4-native assertions in v4/test/session/store.spec.ts (D109)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/DatabaseStateTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "guards PHP static state; a Worker request has no module state to leak",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/FilterStateTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "guards PHP static properties in filters/services; not a v4 hazard",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/FormFieldsTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/formfields.spec.ts",
+   "note": "Both methods ported: the rule (`invalidListField` / `listFieldMessage`, src/http/form.ts, with v3's `LISTS` = ids, perms, col, photos, files and its 422) and the filter that applies it to writes only. The filter was DEFERRED until S1.7 and decides for real now, and `routeRequest` parses the body for it — the spec's last case proves that through the chain on /consent, which nothing else reads the body of.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/HostAllowListTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "421 for an unknown host, PUBLIC_URL's host accepted",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/HostedLimitsTest.php",
+   "methods": 16,
+   "dataProviders": 9,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "re-targeted to P6 (D182, D185): no ceiling is read anywhere in v4/src - config.hosted (src/platform/config.ts:19-20,87) only gates sign-in, registration and the first-admin claim. Phase 6 names the quota obligation and G6 asserts where the ceilings are supplied and that a hosted install refuses the add that exceeds one. The three Postgres parallel-add methods (:230, :248, :265) are dropped inside the row: v4 never speaks Postgres.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/JobQueueTest.php",
+   "methods": 14,
+   "dataProviders": 12,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "jobs table replaced by DO alarms (P5)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/JobRunnerTest.php",
+   "methods": 8,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "jobs table replaced by DO alarms (P5)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/JobsCliTest.php",
+   "methods": 5,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "jobs table replaced by DO alarms (P5)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/LegacyPathRouterTest.php",
+   "methods": 3,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/http/router.spec.ts",
+   "note": "barcode path routing and the exact-path rule",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/LocalStorageTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "the local-disk blob store",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/NativeSessionTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP's native session handler; v4 has its own store",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/OpenApiTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "openapi.yaml covers every route",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/PlainHandlerTest.php",
+   "methods": 7,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/readiness.spec.ts",
+   "note": "S1.7 (opened at 22 rows / 153 methods): `PlainHandler` has no v4 counterpart: the 5xx answer is v4/src/http/server-error.ts (one fixed sentence, the page under a page path and RFC 9457 under /api), the /api envelope is v4/src/http/problem.ts, and the four page headers are PAGE_HEADERS plus the `securityheaders` after-filter (v4/src/http/filters.ts). Both of `beforeAnswer`'s lines are asserted at `bf65914a`: a 500 that is not a `UserError` logs the class and the stripped message (`modules/Core/Exceptions/PlainHandler.php:96-97`, read at `5d65939e^`) through `handlerFailure` (v4/src/http/server-error.ts:72-80, read at `bf65914a`), asserted verbatim in v4/test/readiness.spec.ts. Also live: page-vs-/api and the four page headers by hand plus the absent HSTS by name (v4/test/readiness.spec.ts, D151/D167), a stricter route CSP kept (v4/test/http/filters.spec.ts), the /api codes (v4/test/http/problem.spec.ts, v4/test/http/router.spec.ts), the strip itself (v4/test/log/redact.spec.ts), and the PUBLIC_URL HSTS input (`httpsOf`, v4/test/http/problem.spec.ts). Retired with the mechanism: the text/plain body (v4 answers an HTML page or problem+json), the throwing PUBLIC_URL lookup (`tests/Modules/Core/PlainHandlerTest.php:165-167`, read at `5d65939e^`: v4 passes a loaded string where v3 passed a closure that could throw), and the FrankenPHP worker-exit flag (a Workers handler always returns). The first line of `beforeAnswer` - a cleanup failure logged by the class alone, because its message can hold a path (`:83-84`, the cleanup log at `:91-94`) - is not this row's remainder: it waits for the upload cleanup it belongs to and rides `tests/Modules/Media/MediaTest.php`'s note (P4, D166). The earlier note's 'no write path until P2' was false: `session.flush()` writes at v4/src/index.ts:170 (read at `bf65914a`).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/PostTooLargeTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "413 past MAX_UPLOAD_MB",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/PublicBaseTest.php",
+   "methods": 9,
+   "dataProviders": 8,
+   "state": "dropped",
+   "target": "",
+   "note": "D109/D181: v4 replaced the base-URL layer, so six of the nine have no subject (PublicBase::absolute, base_url, site_url and current_url are absent from src; a host failing the allow-list is refused 421 rather than replaced by localhost; an unreadable settings row is 5xx by D157); absolute()'s eight data rows are asserted in v4/test/http/branding.spec.ts, the spec of the P2 endpoint that calls the function, and the publicUrl fallback is re-homed in v4/test/settings.spec.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/ReadCacheTest.php",
+   "methods": 9,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "D109, read at 5d65939e^: the nine methods assert one memo in front of a per-read network hop on v3's D1 bridge (ReadCache, WriteClock, RequestReads::prefetch, Writes::rowsMany), and v4 has no such layer - grep scoped to v4/src finds none of the four, because a request reads what it needs once (requestSql, src/db/request-sql.ts) and a write unit is one batch (src/db/sql.ts). What survives is asserted where the behaviour lives: a row written earlier in a request is read back through the same Sql (test/settings.spec.ts, 'is the stored row once there is one'; test/session/store.spec.ts, 'replaces the row on a rewrite instead of growing a second one')",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/RedactingFileHandlerTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/log/redact.spec.ts",
+   "note": "S1.7 (opened at 22 rows / 153 methods): `RedactingFileHandler::strip()` (`modules/Core/Log/RedactingFileHandler.php:25-31`, read at `5d65939e^`) is policy about the data, not plumbing, so it survives the file transport it was written for (D165): ported as v4/src/log/redact.ts and applied at the one write, `logServerError` (v4/src/http/server-error.ts:63, read at `bf65914a`), so a constraint failure's `DETAIL:` never reaches console.error. v3's two methods' cases are at v4/test/log/redact.spec.ts string for string: the row detail dropped to the last driver line, a value that itself holds the driver line, a lower-case `detail:`, a localised `D\u00c9TAIL :` label (#101 N-75), a query error with no detail keeping its driver line, and a message with no detail untouched. The file transport is gone, so the first method's 'the shipped log uses it' `Config\\Logger` assertion retires with CI4's Logger config and is replaced by the line the deployed path writes. Ported at `bf65914a` on D165's condition - every case it names exists in the tree.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/RefusalCacheControlTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/refusal-cache.spec.ts",
+   "note": "S1.7: all four methods ported to v4/test/http/refusal-cache.spec.ts, in v3's own split after D136. `testCsrf419` keeps both v3 shapes (the error page, then `{\"ok\":false,\"error\":\"Your session expired.\"}` with exactly `no-store`); `testSameOrigin403` and `testPostTooLarge413` render the app's error page on a page path (cache-control containing `no-store`, as v3's own assertion read it) and legacy JSON for a fetch (exactly `no-store`), with `posttoolarge` keeping problem+json under `/api`; `testErrorPages`' page half is the 404 error page with CI4's spelling, `no-store, max-age=0, no-cache`. S1.5's narrowing still holds for handler answers (exactly `no-store`). `testErrorPages`' JSON 500 half is dropped: `src/http/` has no top-level exception renderer, so an unhandled throw is the runtime's own 500; the 503 that v4 does answer carries `no-store` since D136, asserted in v4/test/readiness.spec.ts.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/RowsManyTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "Dropped with the replaced code cited: `Writes::rowsMany` was the D1 bridge's read batch. v4's `Sql` has one read (`v4/src/db/sql.ts:31`) and one unit of work whose result carries counts, not rows (`sql.ts:36`); `v4/src/db/d1.ts:41` is `all()`, `d1.ts:50` is `batch()`, and `grep -rn rowsMany v4/src` returns nothing (scoped to the source tree, D138: an unscoped `v4/src v4/test` search matches this note itself, at v4/test/php-ledger.json). `testTheD1DriverSendsTheReadsAsOneBatch` (:46) and `testTheD1DriverReadsOneByOneWhenABatchWouldNotDo` (:64) assert the `/batch` vs `/query` call shape of a v3 transport (D115's class), and `testSqliteAndPostgresqlReadOneAfterAnother` (:100) is a cross-backend loop with no v4 counterpart — three drivers behind one interface, each with its own spec. The surviving subject is `testAFailingStatementFailsAsRowsDoes` (:90): a failing statement in a unit surfaces as the single read does and the unit keeps nothing — asserted at `v4/test/sqlite.spec.ts:120` (\"leaves nothing behind when a statement in the unit fails, DDL included\") and `v4/test/rqlite.spec.ts:143`. v4 has no `WriteFailed` class, so what surfaces is the driver's own message, not a typed one.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SameOriginTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "cross-site write 403, same-origin/safe/no-signal pass",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SecretBoxTest.php",
+   "methods": 8,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/platform.spec.ts",
+   "note": "enc:v1: secrets open and re-seal byte for byte",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SessionCookieDatabaseTest.php",
+   "methods": 5,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/session/cookie.spec.ts",
+   "note": "name, Secure derivation and the one-release fallback",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SessionCookieWorkerTest.php",
+   "methods": 5,
+   "dataProviders": 4,
+   "state": "ported",
+   "target": "v4/test/session/cookie.spec.ts",
+   "note": "the __Host- name and no Domain",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SessionGateTest.php",
+   "methods": 12,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/session/store.spec.ts",
+   "note": "expiry shapes and the destruct-on-copy rule",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SessionIdleTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/session/store.spec.ts",
+   "note": "v3's idle limit",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SessionLifetimeTest.php",
+   "methods": 4,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/session/store.spec.ts",
+   "note": "v3's absolute limit",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/SqlExecutorTest.php",
+   "methods": 9,
+   "dataProviders": 6,
+   "state": "dropped",
+   "target": "",
+   "note": "dropped (D109, D184): ConnectionExecutor is not a v4 object - v4 has Sql.all/Sql.batch over sqlite, rqlite and d1, and one batch is one unit. Re-homed: a failed statement leaving nothing behind is test/sqlite.spec.ts:120; the parameter bound is :89 with MAX_BOUND_PARAMS and TooManyBoundParams at src/db/d1.ts:11 (MAX_BOUND_PARAMS) and :19 (TooManyBoundParams), D117 - v4 refuses the 101st rather than splitting the list, so a caller with a long list chunks at the caller); the sqlite-version methods (:349, :369) have no subject because :154 asserts v4 never names or tunes its engine. LocalBatchExecutor (:141, :309) was a v3 test double for D1; the d1 job runs the real binding.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/StoragePreflightTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "disk directory preflight",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/StreamedResponseTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "streamed responses (ZIP/exports)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/TrustProxyOnceTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/session/cookie.spec.ts",
+   "note": "S1.7: `testTheSecureFlagFollowsTheRequestSettings` is asserted there, driven by the 8 `secureCookie` rows php-session.json captures out of `RequestScheme::secureCookie()`. `testNothingOpensASeparateSettingsConnection` is dropped as v3 mechanism — a source scan for `pg_connect` / `new PDO` / `TrustProxyReader` — with no v4 counterpart: one `Sql` interface, and no per-request settings connection to open. Not covered by the fixture, and recorded rather than hand-typed: a trusted proxy whose X-Forwarded-Proto is `http` (v3 answers not-Secure; the fixture has trusted+https, untrusted+https and untrusted+none).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkHistorySitesTest.php",
+   "methods": 8,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "D135: re-targeted to P3 — history rows are written once by one unit of work, and v4 has no history site yet. Subjects: `testDeletingADeletedItemWritesOneHistoryRow` and `testABatchDeleteRacingAnotherWritesOneHistoryRow` (one row, not two, when two deletes race), `testTheAttachmentLimitIsCheckedInTheUnit` (the limit is a unit decision), and `testQueuedHistoryTakesARefAndFailsWithItsUnit` (a queued row belongs to its unit). The two Postgres race cases (`testParallelBatchAddsOnPostgres…`, `testParallelBatchDeletesOnPostgres…`) and `testTheHistorySitesInEachMode`'s mode half are v3-only and drop with the port.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkLockTest.php",
+   "methods": 9,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's write lock inside the unit of work: v4 has neither - no UnitOfWork in v4/src, and the session store drops the lock deliberately (v4/src/session/store.ts:7-9) - so all 9 methods go with the mechanism (D109)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkRemainingSites2Test.php",
+   "methods": 6,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "D135: re-targeted to P3 — the second half of the same family: `testPhotoAddReorderAndDeleteInEachMode`, `testPhotoLimitIsCheckedInTheUnit`, `testTaxonomyDefaultDeleteAndMoveInEachMode`, `testStocktakeTickAndFinishInEachMode`, `testSettingsRewriteInEachMode` and `testMergeInEachMode`. Every subject is a write site v4 has not built; the 'in each mode' halves are v3-only and drop with the port.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkRemainingSitesRaceTest.php",
+   "methods": 21,
+   "dataProviders": 20,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "D135: re-targeted to P3 — the race table across those same sites: one default left after parallel `setDefault`, one admin left after parallel demotions and deletes, no cycle and a depth cap on parallel `setParent`, one history row when a delete races a delete, a merge that conserves quantity against parallel adjusts, distinct photo positions for parallel adds, and stocktake ticks that succeed unexpectedly. Each asserts a property of a site v4 has not built (router.ts:79, 18 handlers at 31d4777b), so the race table moves with the sites rather than being dropped: D109 drops mechanisms, never subjects.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkRemainingSitesTest.php",
+   "methods": 5,
+   "dataProviders": 5,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "D135: re-targeted to P3 — the four remaining write sites, each asserted to be one unit: `testItemSaveWithTagsInEachMode`, `testTaxonomyCreateInEachMode`, `testQuantityAdjustInEachMode` and `testLendingInEachMode`, plus `testItemSaveBothModesLeaveTheSameRows`. P3 is the phase §5 gives taxonomy writes, lending and stocktake, so the subject lands there; v4 serves none of those routes at 31d4777b (router.ts:79, 18 handlers).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkSitesTest.php",
+   "methods": 8,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "D135: re-targeted to P3 — a subject v4 has not built, so neither a port nor a drop. The file's subject is `testTheConvertedSitesInEachMode` / `testBothModesLeaveTheSameRowsAndIds`: each converted site's write is one unit, and the app leaves the same rows whichever way the unit runs. Measured at 31d4777b: `v4/src/http/router.ts:79` holds 18 handler entries and none serves items, taxonomy, quantity or lending, and v4 has one unit mode, so 'each mode' has no v4 counterpart yet. The wiring cases in the file (`testASiteRefusesUnitsOfWorkOnAnotherConnection`, the recent-views lock and prune cases) are D115's class and drop when P3 ports the subjects; `testTheSavedFilterGuardsCatchAConcurrentSave` and `testConcurrentSavesOnAConnectionGetTheSameAnswers` go with the guard mechanisms they assert.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/UnitOfWorkTest.php",
+   "methods": 26,
+   "dataProviders": 22,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's callback-scoped unit of work: grep -E 'UnitOfWork|savepoint' over v4/src matches 0 files, because v4's write unit is a flat batch (v4/src/db/sql.ts:5-7), so all 26 methods assert a mechanism v4 replaced by design (D109)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/WiredCommandsTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "jobs table replaced by DO alarms (P5)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/WorkerRecycleTest.php",
+   "methods": 6,
+   "dataProviders": 1,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP worker recycling cap; workerd isolates per request",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/WritesTransactionTest.php",
+   "methods": 3,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/rqlite.spec.ts",
+   "note": "a refused commit keeps nothing",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/WritesTypedRowsTest.php",
+   "methods": 1,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/sqlite.spec.ts",
+   "note": "S1.7: `testRowsAreTypedAsLegacyPdoReturnsThem`: a row stored as JSON (an undo snapshot) reads back as it was written. The mechanism has no v4 counterpart and is dropped — `Writes::typedRows` normalised PDO's answers (pgsql types integers, floats and booleans, `numeric` stays a string; mysqli answers `1`) and v4 has no PDO and one storage family. The property is asserted at v4/test/sqlite.spec.ts, \"returns typed values, so a row survives a JSON round trip unchanged\".",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/_d1-driver-race-client.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP race-test client script",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Core/_d1-hosted-worker.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP worker script for the hosted-limit tests",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/ImportExport/CsvExportTest.php",
+   "methods": 4,
+   "dataProviders": 3,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "CSV import and export",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/ImportExport/ImportJobTest.php",
+   "methods": 6,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "CSV import and export",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/ImportExport/ImportPreviewTest.php",
+   "methods": 3,
+   "dataProviders": 2,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "CSV import and export",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/ImportExport/ImportsTest.php",
+   "methods": 6,
+   "dataProviders": 5,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "CSV import and export",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Labels/QrJitTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "label/QR rendering",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Layout/LayoutTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/html/layout.spec.ts",
+   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Five of the six methods' subjects are v4's, asserted in v4/test/html/layout.spec.ts. `testEveryValueIsEscapedAndNoSessionIsStartedForAnErrorPage`: every shell value escaped from hostile settings, the message escaped, no inline script or style, and the 404 error page answers no Set-Cookie. `testABrokenUserReadGivesNoRoleClass`: nobody and an admin get no role class, a real role gets role-<key> plus a no- for each permission it lacks plus is-guest. `testTheMenuShowsTheLinksTheRoleMayUseAndReadsTheUserOnce`: the link table for an admin and for a users-only manager, whose Settings link is /settings/security. `testSafeBackRefusesControlCharacters`: six control characters refused, four paths kept, //host and /\\\\host refused. The icon half of `testThemeCookie` (an unknown name is an empty icon) too; its theme half is v4/test/settings.spec.ts (theme_default auto|light|dark, anything else auto). Dropped as v3 mechanism, subject named: `testTheErrorPageFallsBackToThePlainPageAndLogsOnlyTheClass` guarded a lazy page closure that could throw while the shell was drawn (modules/Layout/ErrorPage.php:29-46: `html()` calls the closure at `:32` inside its `try`, the catch at `:39` logs the class at `:42` and answers `FALLBACK_PREFIX` at `:44`); v4's error page is a pure function of the settings read before routing (src/html/views.ts:104), so the guarded failure cannot occur inside it. Also dropped: the throwing-read half of the role class (Viewer.php:66-69 catches a closure's throw; v4 passes a resolved viewer or null, src/html/menu.ts:43) and 'the user is read once' (v3's closure cache, no v4 shape). The theme cookie is read now (D152): the `theme` cookie when it is one of `auto|light|dark`, compared exactly as `Theme::pref()` compares it, else `theme_default` \u2014 `POST /theme` stays P2, so the client still writes the cookie and the server only reads it. The two gaps this row reported are closed at other sites: the 5xx that carried the exception's text is D151 (v4/src/http/server-error.ts answers one fixed sentence, and the log carries the class plus the stripped text at the site that caught it, D161/D165), and nothing describes the theme as the setting's alone.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Lending/LoansTest.php",
+   "methods": 2,
+   "dataProviders": 2,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "lending is a catalog write",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Media/MediaTest.php",
+   "methods": 21,
+   "dataProviders": 2,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "upload, thumbnails, originals (D2). P4 builds the media pipeline, and with it the cleanup half of v3's `PlainHandler::beforeAnswer` (`modules/Core/Exceptions/PlainHandler.php:86-99`, read at `5d65939e^`): a cleanup failure logs the class alone - `[apotheke] request cleanup failed (<Class>)`, `:91-94` - because its message can hold a path (`:83-84`). Recorded here rather than in `PlainHandlerTest`'s state: revision 134 corrected the owner from P2 to P4 (D166).",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Media/fixtures/fatal-on-thumb.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "Imagick fatal-error fixture; no Imagick in v4 (D2)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Migrations/D1BootstrapTest.php",
+   "methods": 12,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "dropped (D109, D183): the migration lease is replaced by the object's single-writer boot. runMigrations (src/db/migration-runner.ts:135) has no owner, term, takeover or release, and it runs inside the Installation object's blockConcurrencyWhile (D12, src/readiness.ts:1-5), so two boots at once is not a state the runtime produces. Surviving subjects already green: test/migrations.spec.ts:66 the whole chain once, :77 a no-op on a second run, :110 atomic per migration, :96 the seed stamp's guarded insert. v3's :254 concurrent bootstraps becomes the object boot itself, which S0.9 already exercises. The P5 jobs lease stays P5's.",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Migrations/D1FreshInstallRolesTest.php",
+   "methods": 3,
+   "dataProviders": 1,
+   "state": "ported",
+   "target": "v4/test/seed.spec.ts",
+   "note": "a fresh install seeds the four roles and the first admin",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Migrations/D1MigrationRunnerTest.php",
+   "methods": 28,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/migrations.spec.ts",
+   "note": "the chain, per-migration atomicity, refuse-if-newer and the version rows",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Migrations/D1SchemaDumpTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/schema-parity.spec.ts",
+   "note": "the applied schema matches the PHP dump",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Migrations/D1SqliteStandIn.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP SQLite stand-in for the D1 bootstrap test",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Migrations/_d1-bootstrap-race-client.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP race-test client script",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Notes/MarkdownRendererTest.php",
+   "methods": 6,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "markdown notes are a catalog write",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Settings/BrandingControllerTest.php",
+   "methods": 7,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/branding-web.spec.ts",
+   "note": "the five public branding paths, method for method (:54 :68 :76 :87 :95 :107 :122) \u2014 `v4/test/http/branding-web.spec.ts`, which replays v3's own answers from `test/fixtures/php-branding.json`",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Settings/LocalBrandStoreTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Settings/SettingsCliTest.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Settings/SettingsServiceTest.php",
+   "methods": 26,
+   "dataProviders": 23,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Settings/SettingsWriteFailureTest.php",
+   "methods": 2,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Stocktake/StocktakesTest.php",
+   "methods": 6,
+   "dataProviders": 6,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "stocktake is a catalog write",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Taxonomy/TaxonomyTest.php",
+   "methods": 6,
+   "dataProviders": 4,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "taxonomy pages and API",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/Taxonomy/WriteFailureTest.php",
+   "methods": 8,
+   "dataProviders": 8,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "taxonomy write refusals ride the taxonomy slice",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/D1UowSchema.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/MemoryR2.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/TestDatabase.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/UowSchema.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/full-disk-write.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/hold-transaction.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/lock-snapshot.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/session-lock-worker.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/_support/uow-race-worker.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP test-harness support (schema stand-in, memory R2, worker scripts); v4's equivalents are v4/test/helpers/*.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Modules/bootstrap.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHPUnit bootstrap for the module suite",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ApothekeConfigTest.php",
+   "methods": 14,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/platform.spec.ts",
+   "note": "config loader: PHP defaults, empty variable, value normalisation",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Backup/RestoreObjectStoreTest.php",
+   "methods": 11,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "restore object store",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/BackupMemoryTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup memory ceiling",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4AccountsCliTest.php",
+   "methods": 9,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "accounts CLI becomes the ops surface",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiCookieTest.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/api-session.spec.ts",
+   "note": "the cookie the API sets and clears",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiHttpTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "the API's P1 envelope: an unknown /api path is problem+json not_found with the API header set, an uncaught error under /api stays problem+json, HSTS only when PUBLIC_URL is https, and /api/v1/openapi.json is served. The 404, its headers, HSTS and the error path are asserted today (test/http/router.spec.ts, test/http/filters.spec.ts); openapi.json is not in HANDLERS and answers 501, and its CORS method has no v4 subject at all, since CORS_ALLOWED_ORIGINS is not in v4's environment contract (src/http/filters.ts:276); the file is P2 for the rest",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiImportsTest.php",
+   "methods": 7,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "import API",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiJobsTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "jobs API",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiRestoreJobTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "restore job",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiRestoresTest.php",
+   "methods": 11,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "restore API",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiSessionTest.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/api-session.spec.ts",
+   "note": "GET/POST/DELETE /api/v1/session state",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiSettingsTest.php",
+   "methods": 6,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "GET /api/v1/settings and its ten sections: SettingsController::index is in the route table but not in HANDLERS, so it answers 501 route.not_implemented until P2. The pinned per-section key lists (L-1240), the ETag/If-None-Match cases and the never-read-back token are P2's spec",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ApiUsersTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/users-api.spec.ts",
+   "note": "the three read-only API surfaces: testRefusalsMatchTheSettingsRead, testTheUsersPermissionDecides, testUsersAreTheAllowlistedFieldsOnly, testRolesAreAReadOnlyList, testSecurityIsThePolicyOnly, testThePolicyIsTheSecuritySectionsReadableKeys, testExcludedKeysAreNeverInTheSecurityRead and testNoHashTokenOrSessionValueEverAppears are v4/test/http/users-api.spec.ts; testBrandingIsWhatTheSignInPageShows and testBrandingUrlsAreAbsoluteOnThePublicBase are v4/test/http/branding.spec.ts",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4AuthParityTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/routes-parity.spec.ts",
+   "note": "route permissions match v3",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BackupCliTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup CLI",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BackupFailureTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup failure paths",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BackupParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup parity",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BackupRaceTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "backup race",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BackupRestoreChecksTest.php",
+   "methods": 31,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "31 restore preflight checks",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BranchCiTest.php",
+   "methods": 15,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 branch/CI conventions; v4's guard is workflows:check plus main-freeze",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BrandingHttpTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/branding-web.spec.ts",
+   "note": "the same surface byte for byte in v3's three states (:428) \u2014 the 43 captured answers are replayed by `v4/test/http/branding-web.spec.ts`",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4BulkMergeParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "bulk merge",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ConnectFailureLeakTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "its subject is a forced PostgreSQL connect failure leaking through CI4's writable/logs and the PDO path; v4 has no PHP, no PDO and no CI4 logger, and PostgreSQL is not a driver on this line",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4CookieConsentTest.php",
+   "methods": 20,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/session/signin.spec.ts",
+   "note": "the consent gate (D20)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4DiRuleTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 DI-container rules; v4 enforces boundaries with dependency-cruiser",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4DsnCredentialsTest.php",
+   "methods": 8,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 DSN parsing; v4 takes the sixteen env names (D18)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4E2eSkipListTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/scripts/check-visual-skip-list.mjs",
+   "note": "both assertions, against a map that is no longer empty: every key names a test that exists and a page docs/HANDOFF.md lists, and the page list there is generated from the map (`--write-handoff`, checked for drift). 31 self-test cases, and a planted stale key exits 1 while the same key restored exits 0 (reproduced at e47543c4); 112 keys, every one of which skipped a test in harvest run 45697085355",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4HttpTest.php",
+   "methods": 8,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/router.spec.ts",
+   "note": "the HTTP surface through the router",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ImportExportParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "import/export parity",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ImportHtmlScopeTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "import HTML scope",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ImportRaceTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "import race",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ImportSweepTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "import sweep",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ItemPhotosParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "photo metadata parity",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4JobsWorkTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "jobs",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4LabelsLendingParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "labels/QR is P2; the lending half is P3",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4MigrateTest.php",
+   "methods": 9,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/migrations.spec.ts",
+   "note": "the migrate command's chain",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4ModuleSuiteTest.php",
+   "methods": 2,
+   "dataProviders": 1,
+   "state": "dropped",
+   "target": "",
+   "note": "PHPUnit module-suite wiring",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4OneConnectionTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's single SQLite connection; v4 runs on D1 or the DO's storage",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4PageHttpTest.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "its subject is CodeIgniter's own session starting beside the native one (#76 L-1) on a test-only page; v4 has one session store and no CI4, so a second session cannot exist. The public_url-not-the-Host rule that L-2 also pins is a separate behaviour, tracked by the AppBaseUrlTest row",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4PagesGoldenTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/html/golden.spec.ts",
+   "note": "the page output",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4PhotoRacesTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "photo races",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4RequestHardeningHttpTest.php",
+   "methods": 7,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/security.spec.ts",
+   "note": "security headers and hardening",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4RequestValidationTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "write-endpoint validation",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4RouteMethodTest.php",
+   "methods": 7,
+   "dataProviders": 5,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "405 with Allow, 404 problem+json",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4SchemaTest.php",
+   "methods": 10,
+   "dataProviders": 2,
+   "state": "ported",
+   "target": "v4/test/schema-parity.spec.ts",
+   "note": "the applied schema",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4SeedCliTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/seed.spec.ts",
+   "note": "the seed phase",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4SessionEndTest.php",
+   "methods": 5,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/session/store.spec.ts",
+   "note": "ending a session by its cookie",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4SettingsCliTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "settings CLI",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4StocktakeParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P3",
+   "note": "stocktake parity",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4UnparsablePathTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/router.spec.ts",
+   "note": "unparsable paths 404 like v3",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Ci4UsersRolesParityTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/auth/guards.spec.ts",
+   "note": "user and role writes match v3",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ConfigFunctionsTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's config()/env() helpers",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ConfigMigrateWhereTest.php",
+   "methods": 17,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "the migrate CLI's sanitised DSN output",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ConfigTest.php",
+   "methods": 16,
+   "dataProviders": 1,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's config.php array; v4's configuration is env.ts (D18)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/ObjectLeaseTest.php",
+   "methods": 10,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "object leases on upload",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/R2StorageTest.php",
+   "methods": 34,
+   "dataProviders": 4,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "the R2 blob store; v4's Blobs is built and has one layout test",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/R2TransportTest.php",
+   "methods": 7,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "the R2 transport",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/StorageFactoryTest.php",
+   "methods": 11,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "storage mode selection",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/StorageModeWriteTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "storage-mode writes",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/VersionedStorageTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P4",
+   "note": "versioned blobs",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/_conditional-race.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP race fixture",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/Core/Storage/_r2-race-client.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHP race client",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/CoverageReadmeTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's coverage doc sync",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DatabaseFactoryTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's SQLite3 factory opens a local file and tunes it (WAL, foreign_keys, synchronous, busy_timeout); v4 opens no SQLite file of its own - the database is a D1 binding or rqlite over HTTP - so there is no factory and no pragma it sets",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DbConnectErrorTest.php",
+   "methods": 8,
+   "dataProviders": 4,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's refused PDO/pgsql connect on bin/migrate.php and bin/seed.php, its exit codes and one sanitised line; v4 has no PDO, no pgsql and no CLI, and a database that cannot be reached is /readyz's 503 problem (test/readiness.spec.ts)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DeployWorkflowsTest.php",
+   "methods": 14,
+   "dataProviders": 9,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's edge/frontend deploy workflows, excluded from this line by D36",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DevServerRouterTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/http/filters.spec.ts",
+   "note": "the /originals/ guard, any spelling",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DockerfileTest.php",
+   "methods": 17,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "the v3 PHP Dockerfile; v4 ships its own image at P6",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DsnBootErrorTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "the boot error line for a bad DSN",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/DsnTranslatorTest.php",
+   "methods": 11,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 DSNs; v4 config is the env names of §11 (D18)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ExportMemoryTest.php",
+   "methods": 1,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P5",
+   "note": "export memory ceiling",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ImagickPolicyCheckTest.php",
+   "methods": 3,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's Imagick policy; no Imagick in v4 (D2)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/LinkCheckTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 docs link check; the docs moved",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/MigrateDsnTest.php",
+   "methods": 5,
+   "dataProviders": 1,
+   "state": "scheduled",
+   "target": "P6",
+   "note": "the migrate CLI's allowlisted DSN fields",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ParityRecorderTest.php",
+   "methods": 6,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P7",
+   "note": "the parity recorder's allowlist and diffing (G7)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/ReleaseTest.php",
+   "methods": 17,
+   "dataProviders": 1,
+   "state": "dropped",
+   "target": "",
+   "note": "v3's release/CHANGELOG procedure",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/RequestSchemeTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "ported",
+   "target": "v4/test/session/cookie.spec.ts",
+   "note": "Secure derives from the request the same way",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/RoundTripBudgetTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P7",
+   "note": "the per-request statement budget, counted through the PHP bridge's /query, /batch and /exec and CodeIgniter's DBQuery event; v4 has neither seam, so these numbers do not transfer and this is not a port. The concern does not shrink with the bridge: on rqlite every query is an HTTP round trip (D1's reversal) and on D1 rows read are billed, so an N+1 page costs latency and money here more visibly than on PHP. Revision 50: owes statement counts per request on v4's Sql wrapper for the list, detail, search and session pages, then a budget declared at measured + margin - the runner's number, never v3's (D34 applied to a budget). Rides G7's performance sanity beside p95: p95 states the cost in milliseconds, a budget states it in queries",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/SharedTokensTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P2",
+   "note": "CSS design tokens and the default accent (visual parity)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/SkipsOutsideCi.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHPUnit skip helper",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/SkipsOutsideCiTest.php",
+   "methods": 2,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "it tests the v3 suite's own SkipsOutsideCi trait (fail in CI, skip elsewhere), which went with the suite D36 retired; v4 has no PHPUnit and no such trait",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/Unit/StorageModeBootErrorTest.php",
+   "methods": 4,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "STORAGE_BACKEND=r2 with DB_DRIVER=d1 is the v3 container's switch: refuse to serve rather than fall back to SQLite on the container's disk. v4's Worker has no such fallback to disable - it is D1-only - and an install that cannot serve answers /readyz's 503",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/ci4-migrate-worker.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 CI4 entry point for PHPUnit's migrate tests",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/ci4-router.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 CI4 router used by PHPUnit's HTTP tests",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/ci4-session-on-demand.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 CI4 session bootstrap for PHPUnit",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/coverage/merge.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 coverage-merge tooling; coverage runs live on main"
+  },
+  {
+   "path": "tests/coverage/prepend.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 coverage bootstrap; coverage runs live on main"
+  },
+  {
+   "path": "tests/coverage/router.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 coverage router; coverage runs live on main"
+  },
+  {
+   "path": "tests/e2e/seed.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 e2e seed; the e2e runs live on main"
+  },
+  {
+   "path": "tests/heic_image_check.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "probes v3's Imagick/HEIC extensions; v4 uses the Workers Images binding (D2)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/imagick_color_check.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "probes v3's Imagick colour handling; no Imagick in v4 (D2)",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/lib.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHPUnit helpers",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/parity/recorder.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "P7",
+   "note": "v3's parity recorder; v4's recorder is the G7 parity gate"
+  },
+  {
+   "path": "tests/phpunit-bootstrap.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "PHPUnit bootstrap",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/round-trip-router.php",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 CI4 router for the round-trip test",
+   "kind": "retired"
+  },
+  {
+   "path": "tests/stubs/autofill-stub.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "G1",
+   "note": "serves the autofill client until D36c removes the harness's PHP seeding"
+  },
+  {
+   "path": "tests/upgrade/ci4-only.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/upgrade/compare.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/upgrade/lib.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/upgrade/mutate.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/upgrade/seed-extra.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/upgrade/snapshot.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/upgrade/staged-restore.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "dropped",
+   "target": "",
+   "note": "v3 upgrade harness; upgrade runs live on main"
+  },
+  {
+   "path": "tests/visual/ci4-fixtures.php",
+   "kind": "surviving",
+   "methods": 0,
+   "dataProviders": 0,
+   "state": "scheduled",
+   "target": "G1",
+   "note": "the PHP seeder the browser harness uses today; D36c replaces it with v4's own seed"
+  }
+ ],
+ "exceptions": [
+  {
+   "path": "v4/scripts/api-fixture-state.php",
+   "reason": "D36a capture side: boots v3's state for the API fixture, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/gen-claim-fixture.php",
+   "reason": "D36a capture side: boots v3 to capture the claim fixture, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/gen-permissions-fixture.php",
+   "reason": "D36a capture side: captures the permissions matrix, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/gen-security-fixture.php",
+   "reason": "D36a capture side: captures the security pages, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/gen-session-fixture.php",
+   "reason": "D36a capture side: captures the session/API answers, run by hand, never in CI"
+  },
+  {
+   "path": "v4/test/fixtures/php-schema-dump.php",
+   "reason": "D36a capture side: dumps v3's applied schema for schema-parity, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/branding-fixture-png.php",
+   "reason": "D36a capture side: draws the six icons the branding fixture's png-logo state needs, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/branding-fixture-state.php",
+   "reason": "D36a capture side: writes the settings rows and file times the branding capture asks its answers from, run by hand, never in CI"
+  }
+ ]
 }
