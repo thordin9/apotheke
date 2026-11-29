@@ -18,14 +18,14 @@
 //   :177 testAManifestWithAWrongPartListIsNotRead           → "a manifest whose part list does not
 //        describe its parts is not read"
 //   :219 testABackupIsKeptInPartsAndReadBackWhole           → "a backup is kept in parts and read
-//        back whole" (the read half; the rest asserts `store()`'s output, which S2 owns)
+//        back whole" — both halves now that `store()` has landed (S2)
 //   :477 testTheListAndDownloadNeedTheBackupPermission      → "the list and the download need the
-//        backup permission"
+//        backup permission" (this method drives the two API routes and has no page in it)
 //
-// The other nine stay `scheduled`, and the ledger's note says which: `prune()`'s three (`:114`,
-// `:146`, `:248`), `store()`'s three (`:267`, `:320`, `:344`), and the `/backup` page's three
-// (`:433`, `:461`, and the page half of the permission test). S1 is reads only (D210), so the row
-// does not flip: `ported` means every method the row counts has evidence (D191).
+// Eight of the thirteen methods have evidence between this file and `test/backup-writer.spec.ts`:
+// `:69`, `:177`, `:219` and `:477` here, and `:114`, `:146`, `:248` and `:267` there. The five that
+// do not are `:320`, `:344` and `:367` (restore, S3) and `:433` and `:461` (the `/backup` page, S6).
+// The row stays `scheduled`: `ported` means every method the row counts has evidence (D182).
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
