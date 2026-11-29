@@ -24,13 +24,21 @@
 // every other baseline-owning test owns a page that still answers 501 and is a map key. The flip is
 // scoped to that, not to a re-render of the frozen half.
 //
+// One rule is about the gate itself (D201). A red whose message carries no pixel count is not one
+// failure: a dead boot, a navigation timeout, a screenshot size mismatch and a comparator that never
+// compared all print one, and they have three different fixes. So the control keeps every
+// invocation's whole stdout+stderr in tests/visual/flip-control/<baseline>-<planted|unplanted>.log,
+// classifies the red against that text into a named cause, and prints the run's own block rather
+// than a tail: at 9340f514 the three-line summary cost a real flake its cause, and a gate that
+// mislabels a boot death as a comparator defect sends the next reader to the wrong file.
+//
 //     node check-visual-flip.mjs --report <playwright-json-report>  # the run's shape
 //     node check-visual-flip.mjs --control                          # the comparator, planted and not
 //     node check-visual-flip.mjs --self-test                        # only the cases
 //
 // The self-test runs first on every invocation: a gate that has never failed is a promise with a file.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,6 +112,32 @@ export function diffCount(text) {
 	return Number(m[1].replace(/,/g, ""));
 }
 
+/**
+ * Why a control invocation came back red, read from its own text (D201). Each answer has a different
+ * fix, which is why one sentence for all of them was the defect: `boot-death` is D77's class and no
+ * budget change touches it; `test-error` is the page, the navigation or the browser, never the
+ * comparison; `size-mismatch` is a baseline rendered at another size (a different browser build, or a
+ * plant that rewrote the file wrong); `diff-within-budget` is a plant smaller than the budget, which
+ * is green by construction; `diff-without-the-baseline-named` is a red about some other file; and
+ * `diff-over-budget` is the verdict the control is asking for - the comparison ran and went red.
+ *
+ * The size check comes first on purpose: Playwright appends the pixel sentence to the size sentence
+ * (`compareImages` in playwright-core: `sizesMismatchError + pixelsMismatchError`), so a mismatch over
+ * the budget carries both and would otherwise be read as a clean diff. Under the budget it carries no
+ * count at all - which is exactly the shape that went unexplained at 9340f514.
+ */
+export function classifyRed(output, name, budget = BUDGET) {
+	if (/Expected an image \d+px by \d+px, received \d+px by \d+px/.test(output)) return "size-mismatch";
+	if (/(wrangler dev exited|\/readyz answered \d{3}|v4 did not become ready|Address already in use|EADDRINUSE|is missing: run)/.test(output)) return "boot-death";
+	const count = diffCount(output);
+	if (count !== null) {
+		if (count <= budget) return "diff-within-budget";
+		return output.includes(name) ? "diff-over-budget" : "diff-without-the-baseline-named";
+	}
+	if (/(Test timeout of \d+ ?ms exceeded|Timeout \d+ ?ms exceeded|page\.goto:|net::ERR_|browserType\.launch|Executable doesn't exist|Could not decode expected image)/.test(output)) return "test-error";
+	return "unclassified";
+}
+
 /** Overwrite the first `count` pixels of `img` row-major, each moved far enough to count as different. */
 export function plantPixels(img, count) {
 	if (count > img.width * img.height) throw new Error(`${count} pixels do not fit in ${img.width}x${img.height}`);
@@ -120,14 +154,37 @@ export function plantPixels(img, count) {
 	return out;
 }
 
-/** Run one spec under the default harness; returns { ok, output }. */
-function run(spec, grep) {
+/**
+ * Where each control invocation's whole output, trace and screenshot land. Never Playwright's own
+ * `tests/visual/results`: a run wipes its output directory at start, so four control invocations
+ * after the suite would delete the suite's traces before anything uploaded them.
+ */
+const CONTROL_LOGS = path.join(ROOT, "tests/visual/flip-control");
+
+/** Run one spec under the default harness; returns { ok, output, log }, `log` holding every byte. */
+function run(spec, grep, state) {
+	const dir = path.join(CONTROL_LOGS, state);
 	const result = spawnSync(
 		"npx",
-		["playwright", "test", spec, "--project=desktop-chromium", "--grep", grep, "--retries=0", "--workers=1", "--reporter=line"],
+		["playwright", "test", spec, "--project=desktop-chromium", "--grep", grep, "--retries=0", "--workers=1", "--reporter=line", `--output=${dir}`],
 		{ cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
 	);
-	return { ok: result.status === 0, output: `${result.stdout ?? ""}\n${result.stderr ?? ""}` };
+	const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+	mkdirSync(CONTROL_LOGS, { recursive: true });
+	const log = path.join(CONTROL_LOGS, `${state}.log`);
+	writeFileSync(log, output);
+	return { ok: result.status === 0, output, log };
+}
+
+/**
+ * Print a red's cause and the run's own words. The ─── rules and the empty lines are dropped; the
+ * error block itself is not summarised, because the sentence that names the cause is usually not in
+ * the last three lines (D201), and the file named here has every byte of it.
+ */
+function printRed(label, cause, result) {
+	console.error(`control: ${label} -> red, cause: ${cause} (full output: ${result.log})`);
+	const lines = result.output.split("\n").filter((l) => l.trim() !== "" && !/^[\s─=]+$/.test(l));
+	for (const line of lines.slice(0, 40)) console.error(`control:   ${line.trimEnd()}`);
 }
 
 function selfTest() {
@@ -179,6 +236,37 @@ function selfTest() {
 	});
 	check("a diff count is read in pixels, commas and all", () => diffCount("  6,042 pixels (ratio 0.01 of all image pixels) are different.") === 6042);
 	check("a size mismatch is not a diff count", () => diffCount("Expected an image 1280px by 860px, received 1280px by 861px.") === null);
+	check("a dead boot is a boot death, and names no pixel", () => {
+		const text = "  1) [desktop-chromium] › tests/visual/visual.spec.ts:108:3 › visual › error page ──\n    Error: wrangler dev exited (1):\n ✘ [ERROR] Address already in use (socket \"direct:1:default\")\n  1 failed";
+		return classifyRed(text, "not-found.png") === "boot-death";
+	});
+	check("a boot that never became ready is a boot death too", () => {
+		const text = "    Error: v4 did not become ready at http://127.0.0.1:8787 within 60000 ms:\n<tail>\n  1 failed";
+		return classifyRed(text, "login.png") === "boot-death";
+	});
+	check("a timeout or a navigation error is a test-level error", () => {
+		const text = "    Test timeout of 45000ms exceeded.\n    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8787/not-found\n  1 failed";
+		return classifyRed(text, "not-found.png") === "test-error";
+	});
+	check("a size mismatch over the budget is a size mismatch, not a clean diff", () => {
+		// playwright-core's compareImages returns `sizesMismatchError + pixelsMismatchError`, so a
+		// mismatch above the budget carries a pixel count as well - and that count is the trap.
+		const text = "    Expected an image 1280px by 860px, received 1280px by 861px. 8,742 pixels (ratio 0.79 of all image pixels) are different.";
+		return diffCount(text) === 8742 && classifyRed(text, "login.png") === "size-mismatch";
+	});
+	check("a diff inside the budget is named as one", () => {
+		const text = "    1,344 pixels (ratio 0.12 of all image pixels) are different.";
+		return classifyRed(text, "login.png") === "diff-within-budget";
+	});
+	check("a diff over the budget that does not name the baseline is named as one", () => {
+		const text = "login-screen.png: 6,000 pixels (ratio 0.54 of all image pixels) are different.";
+		return classifyRed(text, "login.png") === "diff-without-the-baseline-named";
+	});
+	check("a diff over the budget naming the baseline is the verdict the control wants", () => {
+		const text = "    tests/visual/__screenshots__/desktop-chromium/visual.spec.ts/not-found.png: 6,000 pixels (ratio 0.54 of all image pixels) are different.";
+		return classifyRed(text, "not-found.png") === "diff-over-budget";
+	});
+	check("a red nobody recognises says so instead of guessing", () => classifyRed("something new", "login.png") === "unclassified");
 	check("planting N pixels is exactly N differing pixels", () => {
 		const base = { width: 40, height: 20, rgba: new Uint8Array(40 * 20 * 4).fill(200) };
 		const planted = plantPixels(base, 250);
@@ -235,25 +323,29 @@ function control() {
 		const name = path.basename(file);
 		if (!readFileSync(file)) throw new Error(`${file} is not readable`);
 		const original = readFileSync(file);
-		const unplanted = run(spec, grep);
+		const unplanted = run(spec, grep, `${name}-unplanted`);
 		if (!unplanted.ok) {
-			failures.push(`${name}: the unplanted run is red, so the budget cannot be separated from the page (${diffCount(unplanted.output) ?? "no diff count"} px)`);
+			const cause = classifyRed(unplanted.output, name);
+			printRed(`${name} unplanted`, cause, unplanted);
+			failures.push(`${name}: the unplanted run is red (${cause}), so the budget cannot be separated from the page - ${cause === "boot-death" ? "a boot death is D77's class, not a comparator one" : "the cause is above, not a pixel count"}`);
 			continue;
 		}
 		console.log(`control: ${name} unplanted -> green`);
 		try {
 			const planted = plantPixels(decodePng(original), BUDGET + 1_000);
 			writeFileSync(file, encodePng(planted));
-			const red = run(spec, grep);
+			const red = run(spec, grep, `${name}-planted`);
 			const count = diffCount(red.output);
+			const cause = classifyRed(red.output, name);
 			if (red.ok) {
 				failures.push(`${name}: ${BUDGET + 1_000} planted pixels did not turn the assertion red, so this path does not compare this baseline`);
-			} else if (count === null) {
-				failures.push(`${name}: red for a reason that is not a pixel difference: ${red.output.split("\n").filter((l) => l.trim() !== "").slice(-3).join(" | ")}`);
-			} else if (count <= BUDGET) {
-				failures.push(`${name}: red with ${count} differing pixels, which is inside the ${BUDGET}-pixel budget`);
-			} else if (!red.output.includes(name)) {
-				failures.push(`${name}: red, ${count} pixels differ, but the message does not name the baseline`);
+			} else if (cause !== "diff-over-budget") {
+				printRed(`${name} planted`, cause, red);
+				failures.push(
+					cause === "diff-within-budget" ? `${name}: red with ${count} differing pixels, which is inside the ${BUDGET}-pixel budget`
+					: cause === "diff-without-the-baseline-named" ? `${name}: red, ${count} pixels differ, but the message does not name the baseline`
+					: `${name}: red for a reason that is not a pixel difference (${cause}) - the block above is the run's own words, not a tail`,
+				);
 			} else {
 				console.log(`control: ${name} ${BUDGET + 1_000} planted -> red, ${count} pixels differ (base ${count - (BUDGET + 1_000)})`);
 			}

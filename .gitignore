@@ -23,6 +23,7 @@ ops/console/test-results/
 ops/console/playwright-report/
 /tests/visual/report/
 /tests/visual/results/
+/tests/visual/flip-control/
 writable/cache/*
 !writable/cache/index.html
 writable/logs/*

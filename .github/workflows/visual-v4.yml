@@ -159,14 +159,24 @@ jobs:
         run: npx playwright test --project=desktop-chromium --retries=0 --reporter=json
       - name: The run's shape, by name
         run: node v4/scripts/check-visual-flip.mjs --report tests/visual/flip-report.json
+      # D201: the control keeps every invocation's whole output in tests/visual/flip-control/
+      # (<baseline>-<planted|unplanted>.log) and classifies the red against it, because a red with no
+      # pixel count is what a dead boot, a navigation timeout, a size mismatch and a real diff each
+      # print. Three of those have fixes that touch nothing this step may change.
       - name: The comparator is reachable - planted baselines go red, unplanted stays green
         run: node v4/scripts/check-visual-flip.mjs --control
+      # The paths are the ones the harness writes, not Playwright's default `test-results`: package
+      # `outputDir` is tests/visual/results (playwright.config.ts:22), so the old path here matched no
+      # file and `if-no-files-found: warn` swallowed that - which is how 9340f514's failing invocation
+      # lost its trace, its screenshot and its error context. flip-control/ holds the control's four
+      # invocations, each with its own `--output` directory so one cannot wipe another's artifacts.
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: visual-v4-flip
           path: |
             tests/visual/flip-report.json
-            tests/visual/test-results/
+            tests/visual/flip-control/
+            tests/visual/results/
           if-no-files-found: warn
           retention-days: 14
