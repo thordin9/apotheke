@@ -21,9 +21,11 @@
 // change. v4 assembles the parts before answering (D210 allows it; true streaming is S6's), so a
 // missing part is v3's own 410 with v3's own sentence. `test/http/backups-api.spec.ts` names it.
 //
-// Nothing here writes, prunes or restores: creation, the orphan sweep, the restore fence and the
-// `/backup` page are S2 onward (D210), which is also why the store this file builds takes only the
-// `Blobs` port and the keep count.
+// Nothing here writes, prunes or restores. `store()`, `prune()` and `discard()` are S2's, and they
+// live on the same class — but they need a `BackupWriter` (a database and the catalogue's settings),
+// which is why this file builds the store with the `Blobs` port and the keep count only, and why a
+// store built that way refuses `store()` rather than pretending. The restore fence and the `/backup`
+// page are S3 and S6's (D210).
 
 import { env } from "cloudflare:workers";
 import type { Ctx } from "../http/filters";

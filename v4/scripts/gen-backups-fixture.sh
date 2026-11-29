@@ -47,6 +47,11 @@ SOURCES=(
   "modules/Backup/StoredBackups.php"
   "modules/Backup/Backups.php"
   "modules/Backup/Controllers/Api/BackupsController.php"
+  "modules/Backup/Restorer.php"
+  "modules/Catalog/Items/Attachments.php"
+  "modules/Media/ImageStore.php"
+  "modules/Settings/SettingsSchema.php"
+  "modules/Settings/SettingsService.php"
   "modules/Auth/PermissionCheck.php"
   "modules/Auth/Filters/PermissionFilter.php"
   "modules/Core/Exceptions/PlainHandler.php"
@@ -157,6 +162,11 @@ step download_missing empty session GET /api/v1/backups/20200101-000000-000000
 step list_guest empty none GET /api/v1/backups
 
 # --- B. two backups, one part and four, made by v3's own store() -----------------------------
+# A small catalogue first (S2): the zip's entries are derived from what the rows name, so a backup of
+# an empty catalogue would pin the order of one entry and nothing else.
+if [ "$PREVIOUS" = "-" ]; then
+  state catalog >/dev/null
+fi
 if [ "$PREVIOUS" = "-" ]; then
   A_ID=$(APOTHEKE_CLOCK="2026-11-12 09:30:00" state store pre-restore ada 0 | jq -r .id)
   B_ID=$(APOTHEKE_CLOCK="2026-11-12 09:30:01" state store export "job:job-1" 400 | jq -r .id)
@@ -165,6 +175,13 @@ else
   A_ID=$(jq -r '.states.stored.backups[0].id' "$PREVIOUS")
   B_ID=$(jq -r '.states.stored.backups[1].id' "$PREVIOUS")
 fi
+# What v3's own ZipArchive reads back out of the first backup: the entry list, and backup.json's
+# structure. Described once, then kept with the frozen bytes — the zip is not reproducible, so neither
+# is the description, and re-deriving it from the same bytes is what `lay` gives every later capture.
+if [ "$PREVIOUS" = "-" ]; then
+  state describe "$A_ID" >"$CAP/written.json"
+fi
+
 # Two folders v3 must not list: one with a manifest whose part list does not describe its parts, and
 # one with a part but no manifest at all (a store() that stopped before it wrote one).
 C_ID="20200101-000000-aaaaaa"

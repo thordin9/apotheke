@@ -1,8 +1,8 @@
 // Citations (D168/D172): every `modules/` path below is read at `5d65939e^`, the last commit before
 // the PHP app was retired.
 //
-// The stored backups (plan §5 Phase 5 S1, D210): v3's `modules/Backup/StoredBackups.php`, the read
-// side only. A backup lives in the data storage under `backups/`, one folder per backup:
+// The stored backups (plan §5 Phase 5, D210): v3's `modules/Backup/StoredBackups.php`. A backup lives
+// in the data storage under `backups/`, one folder per backup:
 //
 //   backups/<id>/part-00001 …   the zip in parts of PART_BYTES
 //   backups/<id>/manifest.json  written last, so a backup is listed only once every part is stored
@@ -10,27 +10,34 @@
 // and the id is the UTC time plus six random hex characters (`20261112-093000-1a2b3c`), which sorts
 // oldest first as a string. `get()` answers **null** for anything malformed rather than repairing it:
 // the manifest is a record of what was stored, and a record that had to be fixed up on read is not
-// one. `all()` is newest first, exports included — `KIND_EXPORT`'s "neither counted nor pruned" is a
-// `prune()` rule and `prune()` is S2's.
+// one. `all()` is newest first, exports included; "neither counted nor pruned" is a `prune()` rule.
 //
-// What this slice does **not** have, and the same file says why in v3: `store()` (S2 — the ZIP writer
-// and the database dump), `prune()` / `discard()` (S2 — the 24-hour orphan sweep and the manifest-first
-// delete), and `bytes()`'s streaming caller (S6). Nothing here writes or deletes a byte, which is why
-// the oracle is a real v3 install's own backups rather than anything this code could produce.
+// S1 was the read side (`get`, `all`, `bytes`, `keep`). S2 added the write side, and it is the same
+// class in v3 and here: `store()` — `Backups::create()` from `create.ts`, into the parts cut below —
+// `prune()`, which is the keep rule *and* the 24-hour orphan sweep (not a timer: a step of `prune()`,
+// whose only caller is `store()`), and `discard()`, which deletes a manifest before its parts so a
+// half-deleted backup is never listed.
+//
+// The writer is a dependency rather than a field this class builds: the two read routes (`api.ts`)
+// build a store for a listing and a download, and a `BackupWriter` needs the catalogue's settings and
+// a database, which a GET has no reason to assemble. A store built without one answers the reads and
+// refuses `store()` with a message that says so — the alternative, an object that silently cannot
+// write, is the trap this shape avoids.
 //
 // Two v3 details that are *not* translatable and are therefore absent rather than faked:
 //
 //   * `keysOf()` has a `LocalStorage` branch that lists a directory with `scandir()`, and
 //     `removeFolder()` calls `rmdir()`. Object storage has no folders: `Blobs::list()` on the prefix
 //     is the whole of it, on R2 and on the disk bucket alike.
-//   * the store's constructor took the storage *and* `Backups` (the ZIP writer) because `store()`
-//     needed both. With `store()` in S2, this constructor takes the `Blobs` port and `keep`, and the
-//     writer will add its dependency when it lands.
-//
-// `PART_BYTES` and the two kind names are kept as v3 had them even though nothing here splits a zip:
-// `parts` is read from the manifest and `bytes()` walks it, so the numbers belong to the reader.
+//   * v3's `store()` wrote the zip to a temp file, read it back in parts, then hashed the file. There
+//     is no file here: the zip arrives as a stream (`create.ts`), the parts are cut from it as it
+//     fills, and the size and the digest are counted on the way past (`Sha256`, because
+//     `crypto.subtle.digest` cannot be fed one chunk at a time).
 
 import type { Blobs } from "../platform/blobs";
+import { type Clock, systemClock } from "../platform/clock";
+import type { BackupWriter } from "./create";
+import { Sha256, sha256Hex } from "./sha256";
 
 /** `StoredBackups::PREFIX`: every backup lives under this prefix, and nothing else does. */
 export const PREFIX = "backups/";
@@ -92,6 +99,19 @@ export class IncompleteBackup extends Error {
 	}
 }
 
+/**
+ * `UserError(StoredBackups::FAILED, 0)` — the backup could not be made or stored, and nothing is
+ * kept. v3's code is 0, which is no status: its handler renders a 500 with the sentence.
+ */
+export class BackupFailed extends Error {
+	readonly status = 0;
+
+	constructor(cause: unknown) {
+		super(FAILED, { cause });
+		this.name = "BackupFailed";
+	}
+}
+
 /** `partName()`: a part's key relative to its backup's folder, five digits. */
 export const partName = (n: number): string => `part-${String(n).padStart(5, "0")}`;
 
@@ -100,6 +120,50 @@ export const partKey = (id: string, n: number): string => `${PREFIX}${id}/${part
 
 /** `manifestKey()`. */
 export const manifestKey = (id: string): string => `${PREFIX}${id}/manifest.json`;
+
+/** `gmdate('Ymd-His', …)`: the compact UTC stamp an id starts with. */
+const compactStamp = (at: Date): string => {
+	const pad = (n: number): string => String(n).padStart(2, "0");
+	return `${at.getUTCFullYear()}${pad(at.getUTCMonth() + 1)}${pad(at.getUTCDate())}-${pad(at.getUTCHours())}${pad(at.getUTCMinutes())}${pad(at.getUTCSeconds())}`;
+};
+
+/** `bin2hex(random_bytes($n))`. */
+const randomHex = (n: number): string => {
+	const bytes = crypto.getRandomValues(new Uint8Array(n));
+	return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+
+/**
+ * `DateTimeImmutable::createFromFormat('!Ymd-His', substr($id, 0, 15), UTC)`, or null when the
+ * first fifteen characters are not a time — the sweep's guard, and it is `!`-strict: a nonsense date
+ * like `20261332-250000` is null, not a rolled-over one.
+ */
+const utcOfId = (id: string): Date | null => {
+	const match = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/.exec(id.slice(0, 15));
+	if (match === null) {
+		return null;
+	}
+	const [year, month, day, hour, minute, second] = match.slice(1).map(Number) as [
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+	];
+	const at = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+	if (
+		at.getUTCFullYear() !== year ||
+		at.getUTCMonth() !== month - 1 ||
+		at.getUTCDate() !== day ||
+		at.getUTCHours() !== hour ||
+		at.getUTCMinutes() !== minute ||
+		at.getUTCSeconds() !== second
+	) {
+		return null;
+	}
+	return at;
+};
 
 /**
  * PHP's `json_decode($raw, true, 5)`: `depth` is the level count including the value itself, so a
@@ -152,12 +216,30 @@ const readFiles = (files: unknown, parts: number, size: number): BackupPart[] | 
 	return total === size ? out : null;
 };
 
-/** The store: v3's `StoredBackups`, reads only. */
+/** What a store needs to write. A store built for reads alone leaves it out. */
+export interface StoreWriting {
+	/** `Backups`: the zip, streamed into the parts this class cuts. */
+	readonly writer: BackupWriter;
+	/** `Clock`: the id's time, the manifest's `created_at`, and the orphan sweep's window. */
+	readonly clock?: Clock;
+	/** Bytes per part. v3's tests construct it with 1,000, which is why it is a parameter. */
+	readonly partBytes?: number;
+}
+
+/** The store: v3's `StoredBackups`. Reads always; writes when it was given a writer. */
 export class StoredBackups {
+	private readonly clock: Clock;
+
+	private readonly partBytes: number;
+
 	constructor(
 		private readonly blobs: Blobs,
 		private readonly kept: number,
-	) {}
+		private readonly writing?: StoreWriting,
+	) {
+		this.clock = writing?.clock ?? systemClock;
+		this.partBytes = writing?.partBytes ?? PART_BYTES;
+	}
 
 	/** `keep()`: how many stored backups are kept (`backup.keep`, from `uploads.restore_keep_backups`). */
 	keep(): number {
@@ -256,6 +338,173 @@ export class StoredBackups {
 			out.push(new Uint8Array(part));
 		}
 		return out;
+	}
+
+	/**
+	 * `store()`: back the whole catalogue up, keep it, then prune the oldest beyond `keep()`.
+	 *
+	 * The zip is produced by `Backups::create()` into the sink below, which cuts it into parts of
+	 * `partBytes` as it fills — no file, no whole zip in memory, the digest and the size counted on the
+	 * way past. `proceed` runs before every part and once before the manifest, exactly where v3 calls
+	 * it, so a caller can stop a backup that should no longer run (S3's restore fence and the ops path
+	 * both need it).
+	 *
+	 * The manifest is written **last**: a backup is listed only once every part is stored. Any failure
+	 * before that deletes what was written and answers `BackupFailed`, so a failed attempt leaves no
+	 * listing behind — only parts, and only until the next `store()`'s sweep takes them.
+	 */
+	async store(kind: string, by: string | null, proceed?: () => void): Promise<BackupManifest> {
+		const writer = this.writing?.writer;
+		if (writer === undefined) {
+			throw new Error("StoredBackups::store() needs a writer: this store was built for reads");
+		}
+		const tick = proceed ?? (() => undefined);
+		const id = `${compactStamp(this.clock.now())}-${randomHex(3)}`;
+		const files: BackupPart[] = [];
+		const whole = new Sha256();
+		let parts = 0;
+		let size = 0;
+		let pending: Uint8Array[] = [];
+		let pendingLength = 0;
+
+		const emit = async (bytes: Uint8Array): Promise<void> => {
+			tick();
+			parts += 1;
+			await this.blobs.put(partKey(id, parts), bytes);
+			files.push({ key: partName(parts), size: bytes.length, sha256: sha256Hex(bytes) });
+			whole.update(bytes);
+			size += bytes.length;
+		};
+		const drain = async (): Promise<void> => {
+			while (pendingLength >= this.partBytes) {
+				const out = new Uint8Array(this.partBytes);
+				let filled = 0;
+				while (filled < this.partBytes) {
+					const head = pending[0] as Uint8Array;
+					const take = Math.min(head.length, this.partBytes - filled);
+					out.set(head.subarray(0, take), filled);
+					filled += take;
+					if (take === head.length) {
+						pending.shift();
+					} else {
+						pending[0] = head.subarray(take);
+					}
+				}
+				pendingLength -= this.partBytes;
+				await emit(out);
+			}
+		};
+
+		let manifest: BackupManifest;
+		try {
+			await writer.create(async (chunk) => {
+				pending.push(chunk);
+				pendingLength += chunk.length;
+				await drain();
+			});
+			// The last part is short, and a zip that ended on a boundary gets no empty one: v3's read
+			// loop stops at `''` once it has written something.
+			if (pendingLength > 0) {
+				const rest = new Uint8Array(pendingLength);
+				let at = 0;
+				for (const chunk of pending) {
+					rest.set(chunk, at);
+					at += chunk.length;
+				}
+				pending = [];
+				pendingLength = 0;
+				await emit(rest);
+			}
+			tick();
+			manifest = {
+				id,
+				created_at: this.clock.stamp(),
+				kind,
+				size,
+				sha256: whole.hex(),
+				parts,
+				by,
+				files,
+			};
+			await this.blobs.put(manifestKey(id), JSON.stringify(manifest));
+		} catch (error) {
+			// v3: forget the parts, then the folder — and with object storage there is no folder.
+			for (let n = 1; n <= parts; n += 1) {
+				await this.forget(partKey(id, n));
+			}
+			throw new BackupFailed(error);
+		}
+		// v3 prunes after the manifest, outside the try: a prune that fails must not delete the backup
+		// that was just made.
+		await this.prune();
+		return manifest;
+	}
+
+	/**
+	 * `prune()`: delete the oldest backups beyond `keep()`, then the parts of a `store()` that stopped
+	 * before it wrote a manifest.
+	 *
+	 * Exports are neither counted nor deleted: the hosting side asked for them and removes them itself.
+	 * The sweep is **not a timer** — it lives here, and `store()` is its only caller — so a failed
+	 * store's parts wait for the next successful one, and then only once they are a day old. The age is
+	 * the id's own timestamp in UTC, not a file time; a folder whose manifest **exists** is never swept,
+	 * even when that manifest is one `get()` refuses to read.
+	 */
+	async prune(): Promise<void> {
+		const all = await this.ids();
+		const kept: string[] = [];
+		for (const id of all) {
+			const manifest = await this.get(id);
+			if (manifest !== null && manifest.kind !== KIND_EXPORT) {
+				kept.push(id);
+			}
+		}
+		kept.sort();
+		for (const id of kept.slice(0, Math.max(0, kept.length - this.kept))) {
+			await this.discard(id);
+		}
+		const now = Math.floor(this.clock.now().getTime() / 1000);
+		for (const id of all) {
+			const made = utcOfId(id);
+			if (made === null || now - Math.floor(made.getTime() / 1000) < ORPHAN_SECONDS) {
+				continue;
+			}
+			try {
+				if ((await this.blobs.head(manifestKey(id))) !== null) {
+					continue;
+				}
+				for (const key of await this.blobs.list(`${PREFIX}${id}/`)) {
+					await this.forget(key);
+				}
+			} catch {
+				// Best effort: the next prune tries again.
+			}
+		}
+	}
+
+	/**
+	 * `discard()`: delete one backup — the manifest **first**, so a half-deleted one is never listed,
+	 * then its parts. An id that is not an id is ignored, and a manifest this store refuses to read
+	 * still has its key deleted, with no parts: `parts` comes from the manifest, and there is none.
+	 */
+	async discard(id: string): Promise<void> {
+		if (!ID.test(id)) {
+			return;
+		}
+		const manifest = await this.get(id);
+		await this.forget(manifestKey(id));
+		for (let n = 1; n <= (manifest?.parts ?? 0); n += 1) {
+			await this.forget(partKey(id, n));
+		}
+	}
+
+	/** Best effort, as v3's `forget()`: the next prune tries again. */
+	private async forget(key: string): Promise<void> {
+		try {
+			await this.blobs.delete(key);
+		} catch {
+			// Best effort: the next prune tries again.
+		}
 	}
 
 	/**

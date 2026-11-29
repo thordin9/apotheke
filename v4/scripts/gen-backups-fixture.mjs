@@ -20,7 +20,7 @@
 // `APOTHEKE_CLOCK` — so the answers in this file are compared byte for byte by the spec.
 
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const [, , modeOrCap, ...rest] = process.argv;
@@ -155,6 +155,16 @@ const fromDisk = (id, downloadStep) => {
 const previousFixture = previous !== undefined && previous !== "-" ? JSON.parse(readFileSync(previous, "utf8")) : null;
 const frozen = previousFixture?.states?.stored?.backups ?? null;
 
+// S2's state: what v3's own ZipArchive read back out of the first backup, and the rows the database
+// held. Captured once with the frozen bytes and then kept, because the zip is not reproducible — a
+// description re-derived from the same parts would be the same file, but the seed has to stay the one
+// the zip was made from, not whatever the capture script seeds next.
+const writtenNow = existsSync(join(cap, "written.json")) ? JSON.parse(readFileSync(join(cap, "written.json"), "utf8")) : null;
+const written = writtenNow ?? previousFixture?.states?.written ?? null;
+if (written === null) {
+	throw new Error("no written state: the capture produced none and the previous fixture has none");
+}
+
 const fixture = {
 	generatedBy: "v4/scripts/gen-backups-fixture.sh",
 	php,
@@ -163,6 +173,7 @@ const fixture = {
 	sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 	states: {
 		empty: { backups: [] },
+		written,
 		stored: {
 			backups: frozen ?? [fromDisk(ids.a, "download_a"), fromDisk(ids.b, "download_b")],
 			crafted: [

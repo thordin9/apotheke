@@ -98,3 +98,45 @@ export class R2Blobs implements Blobs {
 		return keys;
 	}
 }
+
+/**
+ * The same store, seen under one prefix — a `Blobs` whose keys are all inside `prefix`.
+ *
+ * There is one bucket: what v3 kept in a second root (`data/originals`) is a key prefix here, and a
+ * view keeps that decision in one place instead of at every call site. Reads and writes both apply
+ * the prefix, so a caller cannot half-apply it.
+ */
+export class PrefixedBlobs implements Blobs {
+	constructor(
+		private readonly inner: Blobs,
+		private readonly prefix: string,
+	) {}
+
+	private full(key: string): string {
+		return `${this.prefix}${key}`;
+	}
+
+	async get(key: string): Promise<ArrayBuffer | null> {
+		return this.inner.get(this.full(key));
+	}
+
+	async put(key: string, body: ArrayBuffer | Uint8Array | string, options?: BlobOptions): Promise<void> {
+		await this.inner.put(this.full(key), body, options);
+	}
+
+	async delete(key: string): Promise<void> {
+		await this.inner.delete(this.full(key));
+	}
+
+	async head(key: string): Promise<BlobHead | null> {
+		return this.inner.head(this.full(key));
+	}
+
+	async list(prefix = ""): Promise<string[]> {
+		const keys = await this.inner.list(this.full(prefix));
+		return keys.map((key) => key.slice(this.prefix.length));
+	}
+}
+
+/** `prefixed(blobs, "originals/")`: the shorthand the backup writer uses. */
+export const prefixed = (inner: Blobs, prefix: string): Blobs => new PrefixedBlobs(inner, prefix);
