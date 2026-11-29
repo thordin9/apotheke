@@ -269,10 +269,45 @@ the script pins every asset's mtime to 0 before rendering (`AssetUrl::url()` has
 a checkout's mtimes belong to the checkout), and it renders into a fresh `DATA_DIR` with `APP_PASSWORD`
 set and no `.env`, so the settings row is the fresh-install one.
 
-Still not ported, because nothing renders them yet: the undo bar, custom branding (`logo`/`app_icon`)
-and the `/theme.css` stylesheet a non-default accent links to. The menu, the header and the toast are
+Still not ported: the undo bar, and the **writer** behind custom branding — `LogoInstaller`, which draws
+the six icons from a raster logo with Imagick. The five paths that *serve* a brand's files are ported
+(D200, see the next section), so a logo in the store is served; nothing in v4 can put one there yet.
+The menu, the header and the toast are
 ported since S1.5 (`menu.ts`), and the page shell prints the default accent's markup and the consent
 notice a first visit gets. The `theme` cookie is read since S1.7 (D152): `readPageData` resolves
 `Theme::pref()` over the request's cookies and falls back to the `theme_default` setting, so a visitor
 who has picked a theme gets it back on the next request, before first paint. What is not ported is the
 **write**: `POST /theme` (`ThemeController::save`) is P2 and still answers 501.
+
+## The branding surface (D200)
+
+Five paths, ten route rows (five `GET`, five `HEAD`), permission `none` and no filters — they answer
+before the session layer, which is what v3 asserts in `tests/Unit/BrandingControllerTest.php:122`:
+
+| Path | What it is | Cache |
+|---|---|---|
+| `/theme.css` | `Accent::css()`: the generated accent, `''` for the default | `no-cache`, or `immutable` with `?v` |
+| `/labels.css` | the print grid, from the seven `label_*` settings | the same rule |
+| `/manifest.webmanifest` | `Branding::manifest()`, pretty-printed JSON | `no-cache` |
+| `/favicon.ico` | the stored favicon when a raster logo put one in the store, else the bundled icon | `public, max-age=86400` |
+| `/brand/{file}` | one of `BrandStore::FILES`' eight names | `immutable`, plus a CSP of its own |
+
+`src/brand/` holds it: `accent.ts` is `Accent` (WCAG contrast, the fitted light and dark variants, and
+the two hand-picked shades a stored default keeps), `store.ts` is v3's eight names over the `Blobs` port
+under `brand/<name>` — reads only — and `web.ts` is the five handlers. `Blobs` gained one method,
+`head()` (`{size, uploadedAt}`), because `Branding::version()` is
+`substr(md5(modifiedAt . size . icon_background), 0, 8)` and `get()` would download a 13 KB PNG to read
+a timestamp.
+
+The oracle is `test/fixtures/php-branding.json`: **43 answers** captured by
+`scripts/gen-branding-fixture.sh` from a v3 install, in the three states v3's own golden covers (no brand
+file, an SVG logo, a PNG logo), replayed by `test/http/branding-web.spec.ts`. Two things are normalised
+and nothing else: a bundled asset's `?v=` (it hashes a file's mtime) and a brand file's (it hashes an R2
+object's). The brand buster's value is not lost — the fixture records each state's real ones and the spec
+pins `BrandStore.version()` against them.
+
+What a reading of v3 gets wrong, and the fixture catches: the manifest's first icon is the literal
+`/assets/icon.svg` with no `?v=` when no logo is set, while the three PNGs carry one; `/favicon.ico` is
+86,400 s rather than `immutable`; and the refusal for a name that is not in `FILES` carries no
+`Content-Type` and no `Cache-Control` at all. `HEAD` on any route now answers the GET's headers with no
+body, which is what v3 and every web server do — the router strips it once, in `routeRequest`.

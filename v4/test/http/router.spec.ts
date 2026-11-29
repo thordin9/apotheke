@@ -81,10 +81,23 @@ describe("every route in the table", () => {
 				}
 				// S1.1's one live page, S1.4's four API routes — of which only the read answers 200
 				// without a session (the writes are refused by cookie consent, `me` by permission) —
-				// and P2's branding read, which is public by design (D181).
+				// P2's branding read, which is public by design (D181), and the four branding paths
+				// that are not `/brand/{file}` (D200: that one 404s for the sampled path, as the media
+				// rows do).
 				// A route that starts answering 2xx without being in this list fails here, which is
 				// what "no route silently starts answering" means.
-				expect(["login", "api/v1/session", "api/v1/branding"], label).toContain(route.name);
+				expect(
+					[
+						"login",
+						"api/v1/session",
+						"api/v1/branding",
+						"theme.css",
+						"labels.css",
+						"manifest.webmanifest",
+						"favicon.ico",
+					],
+					label,
+				).toContain(route.name);
 				expect(response.status).toBe(200);
 				continue;
 			}
@@ -93,11 +106,22 @@ describe("every route in the table", () => {
 		}
 		// The 2xx rows are exactly the login page (GET and HEAD), the session read — which answers 200
 		// to a request with no session, because its writes are refused by consent and `me` by
-		// permission — and P2's branding read, in the table's own order.
+		// permission — P2's branding read, and the four branding paths D200 added (GET and HEAD each:
+		// their handlers answer without a session, which is what v3 asserts of them), in the table's
+		// own order. `/brand/{file}` is not here: the sampled path is the pattern, which is not one of
+		// the eight names and therefore 404s, as the media rows' sampled paths do.
 		expect(twoHundreds.filter((row) => !row.startsWith("OPTIONS "))).toEqual([
+			"GET /theme.css",
+			"GET /labels.css",
+			"GET /manifest.webmanifest",
+			"GET /favicon.ico",
 			"GET /login",
 			"GET /api/v1/session",
 			"GET /api/v1/branding",
+			"HEAD /theme.css",
+			"HEAD /labels.css",
+			"HEAD /manifest.webmanifest",
+			"HEAD /favicon.ico",
 			"HEAD /login",
 		]);
 		// Every row is asked with its own verb, so no 405 appears here; the separate 405 test covers it.
@@ -115,7 +139,10 @@ describe("every route in the table", () => {
 			}
 			if (type === "") {
 				// v3's media refusal: 401 with no body, because a page fetched it as an image.
-				expect(label).toContain("/media/");
+				// D200: and the branding refusal, which has no Content-Type *at all* - v3 removes it
+				// rather than setting one, so a name that is not in `BrandStore::FILES` answers 404 with
+				// nothing to sniff (captured: `test/fixtures/php-branding.json`, `/brand/evil.php`).
+				expect(label.includes("/media/") || label.includes("/brand/"), label).toBe(true);
 				continue;
 			}
 			if (type === "text/html; charset=UTF-8") {
@@ -126,6 +153,15 @@ describe("every route in the table", () => {
 			// S1.4: the session read answers JSON, not problem+json, and only under /api.
 			if (isApi(path) && response.status === 200) {
 				expect(type, label).toBe("application/json; charset=utf-8");
+				continue;
+			}
+			// D200: the four branding paths that answer without `/brand/{file}` carry their own types -
+			// CSS, the manifest, the icon - and none of them is a refusal.
+			if (response.status === 200) {
+				expect(
+					["text/css; charset=utf-8", "application/manifest+json", "image/vnd.microsoft.icon"],
+					label,
+				).toContain(type);
 				continue;
 			}
 			expect(type === "application/problem+json" || type === "text/plain; charset=UTF-8", label).toBe(true);

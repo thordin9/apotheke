@@ -40,8 +40,12 @@ const literalDefault = (key: string): string => {
 	return typeof spec === "string" && !spec.startsWith("cfg") ? spec : "";
 };
 
-/** Every settings row, decoded, in one query: v3 reads four keys and v4 pays one round trip for all. */
-const settingsValues = async (sql: Sql): Promise<Map<string, SettingValue>> => {
+/**
+ * Every settings row, decoded, in one query: v3 reads four keys and v4 pays one round trip for all.
+ * Exported because the five web branding paths (`src/brand/web.ts`) read eleven keys the same way
+ * and a second reader of `settings` would be a second place for `SettingsService::get()` to differ.
+ */
+export const settingsValues = async (sql: Sql): Promise<Map<string, SettingValue>> => {
 	const rows = await sql.all({ sql: "SELECT name, value FROM settings" });
 	const values = new Map<string, SettingValue>();
 	for (const row of rows) {
@@ -58,7 +62,7 @@ const settingsValues = async (sql: Sql): Promise<Map<string, SettingValue>> => {
  * another type is empty rather than a cast — PHP's `(string)` would print `1` for a numeric row, and no
  * writer for these four produces one.
  */
-const settingText = (values: Map<string, SettingValue>, key: string): string => {
+export const settingText = (values: Map<string, SettingValue>, key: string): string => {
 	if (!values.has(key)) {
 		return literalDefault(key);
 	}

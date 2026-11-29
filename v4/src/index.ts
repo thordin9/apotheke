@@ -27,6 +27,7 @@ import { HEALTHZ_PATH, READYZ_PATH } from "./http/probe-paths";
 import { httpsOf } from "./http/problem";
 import { handleRoute } from "./http/router";
 import { handlerFailure, logServerError, serverError } from "./http/server-error";
+import { INSTALLATION_ID } from "./platform/blobs";
 import { loadConfig } from "./platform/config";
 import { notReadyLogLine, type ReadyResult, readinessResponse } from "./readiness";
 import { secureCookie } from "./session/cookie";
@@ -35,8 +36,12 @@ import { consentGiven, readPageData } from "./settings";
 
 export { Installation } from "./installation";
 
-/** Self-host and local dev are one installation per process; hosted resolves this in S0.7. */
-const INSTALLATION = "default";
+/**
+ * Self-host and local dev are one installation per process; hosted resolves this in S0.7. The name
+ * itself lives beside the key prefix it produces (`src/platform/blobs.ts`), so the Durable Object this
+ * file asks for and the `installations/<name>/` every blob is written under cannot drift apart.
+ */
+const INSTALLATION = INSTALLATION_ID;
 
 const json = (body: unknown, status = 200): Response =>
 	new Response(JSON.stringify(body), {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Regenerate the seven v3 oracles (plan §5 S1.6, D36a). This is the one step of v4's proof that needs
+# Regenerate the eight v3 oracles (plan §5 S1.6, D36a). This is the one step of v4's proof that needs
 # PHP, and it never runs in CI.
 #
 #     npm run fixtures:capture      # rewrite test/fixtures/*.json from v3's own answers
@@ -29,13 +29,13 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 for tool in "$PHP" curl jq; do
   command -v "$tool" >/dev/null || { echo "missing $tool (need PHP 8.4 CLI with intl and sqlite3, curl, jq)" >&2; exit 1; }
 done
-"$PHP" -r 'exit(extension_loaded("intl") && extension_loaded("sqlite3") ? 0 : 1);' ||
-  { echo "$PHP needs the intl and sqlite3 extensions" >&2; exit 1; }
+"$PHP" -r 'exit(extension_loaded("intl") && extension_loaded("sqlite3") && extension_loaded("gd") ? 0 : 1);' ||
+  { echo "$PHP needs the intl, sqlite3 and gd extensions (gd draws the branding fixture's icons)" >&2; exit 1; }
 
 cd "$ROOT"
-# Same seven generators as `fixtures:check`, in the same order, without --check.
+# The same eight generators as `fixtures:check`, in the same order, without --check.
 for gen in gen-html-fixtures gen-session-fixture gen-claim-fixture gen-security-fixture \
-           gen-permissions-fixture gen-api-fixture gen-account-fixture; do
+           gen-permissions-fixture gen-api-fixture gen-account-fixture gen-branding-fixture; do
   echo "== $gen"
   bash "v4/scripts/$gen.sh"
 done

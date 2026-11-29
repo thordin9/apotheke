@@ -11,8 +11,9 @@
 //
 // The handlers are registered one route at a time as their slice lands: `/login`, `/logout`,
 // `/consent`, `/claim`, the Users & sign-in pages (S1.2, S1.3), the four `/api/v1` session routes
-// (S1.4), `/account` with its two POSTs (S1.5), and P2's `/api/v1/branding` and the three read-only
-// `/api/v1/users|roles|security` reads. Every other controller arrives in P1/P2; until then a request
+// (S1.4), `/account` with its two POSTs (S1.5), and P2's `/api/v1/branding`, the three read-only
+// `/api/v1/users|roles|security` reads and the five public branding paths (D200). Every other
+// controller arrives in P1/P2; until then a request
 // that survives the chain — a
 // route whose permission is `none` or `public`, on a safe method — gets 501 and nothing else. That is
 // what makes the fail-closed promise checkable: no route in the table answers 2xx except the ones a
@@ -24,6 +25,7 @@ import { resolveActor } from "../auth/permission";
 import { roleHandler, securityPageHandler, userHandler } from "../auth/security-routes";
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
 import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
+import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
 import { SessionRequest } from "../session/request";
@@ -107,6 +109,16 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Settings\\Controllers\\Api\\BrandingController::show", apiBranding],
 	// P2, D191: the three read-only Users & sign-in reads (`users`) — accounts, roles and the sign-in
 	// policy. v3's `UsersController::listUsers|listRoles|policy`.
+	// P2, D200: the five public branding paths (`none`, no filters) - `/theme.css`, `/labels.css`,
+	// `/manifest.webmanifest`, `/favicon.ico` and `/brand/{file}`. v3's `BrandingController`; public
+	// because a sign-in page and a home screen need them before anything is signed in
+	// (`tests/Unit/BrandingControllerTest.php:122`). HEAD is answered from the same handlers
+	// (`headasget` turns HEAD into GET, and the body is dropped on the way out).
+	["\\Apotheke\\Settings\\Controllers\\BrandingController::theme", theme],
+	["\\Apotheke\\Settings\\Controllers\\BrandingController::labels", labels],
+	["\\Apotheke\\Settings\\Controllers\\BrandingController::manifest", manifest],
+	["\\Apotheke\\Settings\\Controllers\\BrandingController::favicon", favicon],
+	["\\Apotheke\\Settings\\Controllers\\BrandingController::brand/$1", brand],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],
@@ -201,7 +213,16 @@ export const routeRequest = async (
 	}
 
 	const handler = HANDLERS.get(route?.handler ?? catchAll?.handler ?? "") ?? notPorted;
-	const response = runAfter(ctx, await handler(ctx), afterChain(path));
+	const answered = runAfter(ctx, await handler(ctx), afterChain(path));
+	// `HEAD` is answered from the GET route (`headasget`, which is why `effectiveMethod` maps it) and its
+	// answer has no body, while its headers are the GET's — that is what a web server does, and what v3
+	// answered: `HEAD /labels.css` is 200, `text/css`, empty (`tests/Unit/Ci4BrandingHttpTest.php:467`).
+	// Stripping it here rather than in a handler is deliberate: every route that answers HEAD gets the
+	// rule, and none of them has to remember it.
+	const response =
+		ctx.rawMethod === "HEAD"
+			? new Response(null, { status: answered.status, headers: answered.headers })
+			: answered;
 	return { response, trace: ctx.trace, deferred: [...ctx.deferred].sort() };
 };
 
