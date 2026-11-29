@@ -2232,6 +2232,14 @@
 		{
 			"path": "v4/test/fixtures/php-schema-dump.php",
 			"reason": "D36a capture side: dumps v3's applied schema for schema-parity, run by hand, never in CI"
+		},
+		{
+			"path": "v4/scripts/branding-fixture-png.php",
+			"reason": "D36a capture side: draws the six icons the branding fixture's png-logo state needs, run by hand, never in CI"
+		},
+		{
+			"path": "v4/scripts/branding-fixture-state.php",
+			"reason": "D36a capture side: writes the settings rows and file times the branding capture asks its answers from, run by hand, never in CI"
 		}
 	]
 }
