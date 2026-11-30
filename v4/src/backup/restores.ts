@@ -1,0 +1,568 @@
+// Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
+// `5d65939e^`, the last commit before the PHP app was retired.
+//
+// Chunked restore uploads (plan §5 Phase 5 S3a, D218): the store half of `POST /api/v1/restores…`.
+//
+// v3 has two implementations of this store and the class chooses between them
+// (`modules/Backup/RestoreUploads.php`, `:113-127`): the filesystem one, which serialises with
+// `flock()` and appends chunks to one `data.part`, and `modules/Backup/RestoreObjectStore.php`, which
+// uses conditional writes on a versioned storage. A Worker has neither a `flock` nor an append, and
+// v4 has one storage port (`Blobs`) for both runtimes, so the **object-storage shape is the one carried
+// over** — its conditional writes (`Blobs.putIf`), its lease (`src/platform/lease.ts`), its
+// per-upload manifest, and the rule it states in its own header: nothing is written that the read side
+// would then have to repair. The deltas from v3's two files, named rather than hidden:
+//
+//   * **the start is serialised by a lease, not an `flock`** (`uploads/restore/leases/create`, v3's own
+//     object-storage answer). `testParallelCreatesLeaveOneUploadPerAccount` is the oracle and runs here
+//     as eight concurrent `create()` calls.
+//   * **a chunk is its own object** (`<id>/chunks/<n>`), because R2 has no append: writing one
+//     `data.part` per chunk would rewrite the whole file each time. `finish()` (S3b) reads them in
+//     order; v3's `data.part` key has no v4 subject.
+//   * **no `index.json`**: the object store listed its uploads from one CAS'd index, while `Blobs.list()`
+//     pages a prefix natively (D210), so a listing is one read and there is nothing to keep in step.
+//   * **no free-space check and no `507`**: `disk_free_space()` has no hosted subject, so `create()`
+//     keeps the cap (`maxOpen`) and drops the disk half, which is v3's own `freeBytes === null` branch.
+//   * **the symlink, `rmdir`, `.removing-` and create.lock-inode checks have no v4 subject**: object
+//     storage has no folders, links or modes. What survives of them is that an id is matched whole
+//     (`/^[a-f0-9]{32}$/`, anchored) and that a removal is a delete of the keys this store wrote.
+//   * **no `finish()`, `confirm()` or stage**: S3b and S3c. A manifest found in `applying` therefore
+//     has no staged marker to consult, and `interruptedManifest()` answers v3's default branch.
+//
+// The manifest is v3's, byte for byte: the same keys in the same order (`owner, size, sha256,
+// chunk_size, received, next, status`, then `fingerprint`/`result`/`pending` only where v3 writes
+// them), the same statuses, and `create()` answers the array it wrote.
+
+import { UserError } from "../auth/users";
+import type { Blobs } from "../platform/blobs";
+import { ObjectLease } from "../platform/lease";
+
+/** Seconds without a request after which an upload is removed (`RestoreUploads::IDLE`). */
+export const IDLE = 3600;
+
+/** Idle seconds after which another account's unconfirmed upload gives way while the cap is reached. */
+export const IDLE_FULL = 600;
+
+/** Room in one request for the multipart framing around a chunk (`RestoreUploads::MULTIPART_MARGIN`). */
+export const MULTIPART_MARGIN = 65_536;
+
+export const GUEST = "Restores need a signed-in account.";
+export const OWNER_UNREADABLE = "Your account could not be checked. Try again later.";
+export const NOT_FOUND = "Restore upload not found.";
+export const INTERRUPTED =
+	"The restore was interrupted and may have been applied. Check the data before you restore again.";
+/** N-1591: the start lock cannot be taken. No path in the message, as v3 decided. */
+export const LOCK_UNUSABLE =
+	"Restore uploads cannot be started on this server right now. Ask the administrator to check the data folder.";
+export const APPLIED_AFTER_STOP =
+	"The restore was interrupted after the catalog data was replaced. Check the photos, camera files and settings.";
+export const REPLACED_SINCE = "A later restore has replaced this data since.";
+export const NOT_APPLIED =
+	"The restore was interrupted before the catalog data was replaced. Nothing was changed. Start the upload again.";
+/** One sentence for every refusal a busy upload gives (`RestoreUploads` and its object store). */
+export const BUSY = "Another request is using this upload. Try again when it has finished.";
+
+/** `RestoreUploads::DONE`: outcome records, which never count as an open upload. */
+export const DONE = ["restored", "failed", "interrupted"] as const;
+
+export type RestoreStatus = "uploading" | "ready" | "applying" | "restored" | "failed" | "interrupted";
+
+/** `RestoreUploads::ID`: 32 lowercase hex, anchored (`/D` — a trailing newline is not an id). */
+export const ID = /^[a-f0-9]{32}$/;
+
+/** The upload's root, under the installation prefix `Blobs` applies. */
+export const ROOT = "uploads/restore/";
+
+export const manifestKey = (id: string): string => `${ROOT}${id}/manifest.json`;
+export const chunkKey = (id: string, index: number): string => `${ROOT}${id}/chunks/${index}`;
+export const leaseKey = (id: string): string => `${ROOT}leases/${id}`;
+/** v3's `create.lock`, as v3's object-storage path keeps it. */
+export const CREATE_LEASE = `${ROOT}leases/create`;
+
+/**
+ * v3's lease lifetime (`RestoreObjectStore`'s `$leaseTtl` default): a request that dies holding one
+ * blocks the surface it guards for this long. Kept at v3's number rather than shortened, because it is
+ * the same object a crashed `confirm()` leaves behind.
+ */
+export const LEASE_TTL = 3600;
+
+/** v3's `RestoreUploads::IDLE` seconds is the sweep's window; `IDLE_FULL` the cap's. */
+export type Manifest = {
+	readonly owner: string;
+	readonly size: number;
+	readonly sha256: string | null;
+	readonly chunk_size: number;
+	readonly received: number;
+	readonly next: number;
+	readonly status: RestoreStatus;
+	readonly fingerprint?: string | null;
+	readonly result?: Record<string, unknown>;
+	readonly pending?: number;
+};
+
+export interface RestoreUploadsOptions {
+	/** `uploads.restore_chunk_kb` × 1024, cut to what one request takes (`effectiveChunk`). */
+	readonly chunkBytes: number;
+	/** `uploads.restore_max_mb` × 1 MiB. */
+	readonly maxBytes: number;
+	/**
+	 * This request's owner key — `user:<id>:<sha256 of the account's created_at>`, or `local` with
+	 * sign-in off; null for a guest. A throw means the account could not be read (v3's `WriteFailed`),
+	 * which is a 500, not a 403 (`RestoreUploads::me()`).
+	 */
+	readonly owner: () => Promise<string | null>;
+	/** `uploads.restore_max_uploads`, v3's `8` when absent. */
+	readonly maxOpen?: number;
+	/** "Now" in Unix seconds; a test pins it (`sweep()`'s `$now`). */
+	readonly now?: () => number;
+	/**
+	 * A `Blobs` key's last change. The default is the object's own upload time; a test whose uploads
+	 * must have different ages supplies them here, because R2's clock cannot be wound back and two
+	 * uploads made in the same second cannot be told apart otherwise.
+	 */
+	readonly mtime?: (key: string) => Promise<number | null>;
+	/**
+	 * v3's `$afterLock` seam: runs on the manifest's key once the lease is taken, before the checks
+	 * that follow it. It is how v3's tests reach "the manifest changed under the lock"; a test may
+	 * answer a promise, which this store awaits before it goes on.
+	 */
+	readonly afterLock?: (key: string) => void | Promise<void>;
+}
+
+/**
+ * `RestoreUploads::effectiveChunk()`: the configured chunk, but no more than one request takes
+ * (`requestMax` less `MULTIPART_MARGIN`), in whole KiB and at least 1 KiB.
+ *
+ * **The substituted bound, named.** v3 took the cap from PHP's `upload_max_filesize` and
+ * `post_max_size - MULTIPART_MARGIN`. A Worker has neither; `MAX_UPLOAD_MB` is the same number the
+ * `posttoolarge` filter already refuses on (`PostTooLargeFilter`), so it is the bound here, and
+ * `test/backup/restores-upload.spec.ts` pins the equivalence.
+ */
+export const effectiveChunk = (configured: number, requestMax: number): number => {
+	const limits = [configured];
+	if (requestMax > 0) {
+		limits.push(requestMax - MULTIPART_MARGIN);
+	}
+	return Math.max(1024, Math.floor(Math.min(...limits) / 1024) * 1024);
+};
+
+/** `RestoreUploads::decode()`: the manifest, or null when it is not one. */
+export const decode = (json: string): Manifest | null => {
+	let data: unknown;
+	try {
+		data = JSON.parse(json);
+	} catch {
+		return null;
+	}
+	if (typeof data !== "object" || data === null || Array.isArray(data)) {
+		return null;
+	}
+	const m = data as Record<string, unknown>;
+	const statuses = ["uploading", "ready", "applying", "restored", "failed", "interrupted"];
+	if (
+		typeof m.owner !== "string" ||
+		!statuses.includes(m.status as string) ||
+		!["size", "chunk_size", "received", "next"].every((key) => Number.isInteger(m[key])) ||
+		!(m.sha256 === undefined || m.sha256 === null || typeof m.sha256 === "string") ||
+		!(
+			m.result === undefined ||
+			m.result === null ||
+			(typeof m.result === "object" && !Array.isArray(m.result))
+		) ||
+		!(m.fingerprint === undefined || m.fingerprint === null || typeof m.fingerprint === "string")
+	) {
+		return null;
+	}
+	return {
+		owner: m.owner,
+		size: m.size as number,
+		sha256: (m.sha256 ?? null) as string | null,
+		chunk_size: m.chunk_size as number,
+		received: m.received as number,
+		next: m.next as number,
+		status: m.status as RestoreStatus,
+		...(Object.hasOwn(m, "fingerprint") ? { fingerprint: m.fingerprint as string | null } : {}),
+		...(m.result === null || m.result === undefined ? {} : { result: m.result as Record<string, unknown> }),
+		...(Number.isInteger(m.pending) ? { pending: m.pending as number } : {}),
+	};
+};
+
+/**
+ * `RestoreUploads::interruptedManifest()`: the outcome of a restore found stopped. S3a has no stage, so
+ * only v3's default branch exists: `interrupted`, carrying the fingerprint it had written. The staged
+ * branches (`:574-577`) are S3c's, and they are named in the spec rather than faked.
+ */
+export const interruptedManifest = (m: Manifest): Manifest => ({
+	...m,
+	status: "interrupted",
+	result: { error: INTERRUPTED, sha256: m.fingerprint ?? null },
+});
+
+/** 32 lowercase hex, v3's `bin2hex(random_bytes(16))`. */
+const newId = (): string => {
+	const raw = crypto.getRandomValues(new Uint8Array(16));
+	return [...raw].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+
+/**
+ * Chunked restore uploads on one `Blobs` store: `DATA_DIR/uploads/restore/<id>/` in v3's words, which is
+ * `uploads/restore/<id>/` here. Only this class writes there.
+ */
+export class RestoreUploads {
+	private readonly maxOpen: number;
+	private readonly now: () => number;
+	private readonly mtime: (key: string) => Promise<number | null>;
+	private readonly lease: ObjectLease;
+
+	constructor(
+		private readonly blobs: Blobs,
+		private readonly options: RestoreUploadsOptions,
+	) {
+		this.maxOpen = options.maxOpen ?? 8;
+		this.now = options.now ?? (() => Math.floor(Date.now() / 1000));
+		this.mtime =
+			options.mtime ??
+			(async (key) => {
+				const head = await this.blobs.head(key);
+				return head === null ? null : head.uploadedAt;
+			});
+		this.lease = new ObjectLease(blobs);
+	}
+
+	/** `RestoreUploads::chunkBytes()`. */
+	get chunkBytes(): number {
+		return this.options.chunkBytes;
+	}
+
+	/**
+	 * Start an upload of `size` bytes (`sha256`: the client's hex digest of the whole file, or null).
+	 * Your earlier upload is removed first (409 while a request uses it): one at a time per account.
+	 * When `maxOpen` uploads are open, other accounts' unconfirmed ones idle for `IDLE_FULL` seconds are
+	 * removed first (N-1592); still full: 503.
+	 */
+	async create(size: unknown, sha256: unknown): Promise<readonly [string, Manifest]> {
+		const owner = await this.me();
+		if (typeof size !== "number" || !Number.isInteger(size) || size < 1) {
+			throw new UserError("Give the backup's size in bytes.", 422);
+		}
+		if (size > this.options.maxBytes) {
+			throw new UserError(
+				`This backup is larger than the restore limit of ${Math.floor(this.options.maxBytes / 1_048_576)} MB.`,
+				413,
+			);
+		}
+		const digest = sha256 ?? null;
+		if (digest !== null && (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest))) {
+			throw new UserError("sha256 must be 64 lowercase hex digits.", 422);
+		}
+		await this.sweep();
+		return this.withCreate(() => this.allocate(owner, size, digest as string | null));
+	}
+
+	/** Your upload `id`; 404 when it is not there or not yours. */
+	async get(id: string): Promise<Manifest> {
+		return this.locked(id, async (manifest, etag) => {
+			// The write is the point: it is what a request's read does to the object's last change, and
+			// so what keeps a request that is still going from being swept (v3's `@touch($file)`).
+			return await this.commit(manifestKey(id), etag, manifest);
+		});
+	}
+
+	/**
+	 * Append chunk `index`: `bytes`, `length` long. Out of order, over the chunk size, past the declared
+	 * size, or a short chunk that is not the last is refused and changes nothing.
+	 *
+	 * v3 also compared the copied length and the file's size against `$bytes`; here the bytes *are* the
+	 * length, so that check has no subject and no way to fire — named in the spec.
+	 */
+	async append(id: string, index: number, bytes: Uint8Array, length: number): Promise<Manifest> {
+		return this.locked(id, async (manifest, opened) => {
+			let etag = opened;
+			if (manifest.status !== "uploading" || index !== manifest.next) {
+				throw new UserError(
+					manifest.status !== "uploading" ? "This upload is complete." : `Send chunk ${manifest.next} next.`,
+					409,
+				);
+			}
+			if (length > manifest.chunk_size || manifest.received + length > manifest.size) {
+				throw new UserError(
+					`This chunk is larger than ${
+						length > manifest.chunk_size ? "the chunk size." : "the rest of the backup."
+					}`,
+					413,
+				);
+			}
+			if (length < 1 || (length !== manifest.chunk_size && manifest.received + length !== manifest.size)) {
+				throw new UserError(`Every chunk but the last must be exactly ${manifest.chunk_size} bytes.`, 422);
+			}
+			// The marker goes down before the chunk, so a lost manifest write leaves something the next
+			// request can recognise and clear (`RestoreObjectStore::append()`, which is where this rule
+			// is v3's own): a chunk whose write landed while the update did not.
+			await this.commit(manifestKey(id), etag, { ...manifest, pending: index });
+			const marked = await this.blobs.head(manifestKey(id));
+			if (marked === null) {
+				throw new UserError(NOT_FOUND, 404);
+			}
+			etag = marked.etag;
+			if (!(await this.blobs.putIf(chunkKey(id, index), bytes, null))) {
+				throw new UserError(BUSY, 409);
+			}
+			const { pending: _pending, ...rest } = manifest;
+			return await this.commit(manifestKey(id), etag, {
+				...rest,
+				received: manifest.received + length,
+				next: manifest.next + 1,
+			});
+		});
+	}
+
+	/** Cancel upload `id`: its manifest and its chunks are removed. */
+	async delete(id: string): Promise<void> {
+		await this.locked(id, async () => {
+			await this.remove(id);
+			return null;
+		});
+	}
+
+	/**
+	 * Remove every upload idle for `IDLE` seconds or more, unless a request holds it (N-1583). v3 also
+	 * swept its stage and the leftovers of an interrupted removal here; neither exists on object storage.
+	 */
+	async sweep(now?: number): Promise<void> {
+		const limit = (now ?? this.now()) - IDLE;
+		for (const id of await this.ids()) {
+			await this.removeFree(id, (modified) => modified !== null && modified <= limit);
+		}
+	}
+
+	/** How many uploads are there (any owner)? */
+	async count(): Promise<number> {
+		return (await this.ids()).length;
+	}
+
+	/** This request's owner key; guests are refused, an account that cannot be read is a server fault. */
+	private async me(): Promise<string> {
+		let owner: string | null;
+		try {
+			owner = await this.options.owner();
+		} catch (error) {
+			if (error instanceof UserError) {
+				throw error;
+			}
+			throw new UserError(OWNER_UNREADABLE, 500);
+		}
+		if (owner === null || owner === "") {
+			throw new UserError(GUEST, 403);
+		}
+		return owner;
+	}
+
+	/** The upload folders under the root, whole ids only (`RestoreUploads::ids()`). */
+	private async ids(): Promise<string[]> {
+		const keys = await this.blobs.list(ROOT);
+		const ids: string[] = [];
+		for (const key of keys) {
+			// `list()` answers keys with the prefix it was asked for, so the whole key is matched
+			// against the upload's own shape — a name that is not 32 hex and a manifest.json is not one.
+			const match = /^uploads\/restore\/([a-f0-9]{32})\/manifest\.json$/.exec(key);
+			if (match !== null && match[1] !== undefined) {
+				ids.push(match[1]);
+			}
+		}
+		return [...new Set(ids)];
+	}
+
+	/**
+	 * Run `fn` on your upload `id` with its lease held. Not yours, malformed or missing: 404, the same
+	 * answer. Another request holding it: 409, not waited for.
+	 */
+	private async locked<T>(id: string, fn: (manifest: Manifest, etag: string) => Promise<T>): Promise<T> {
+		const owner = await this.me();
+		if (!ID.test(id)) {
+			throw new UserError(NOT_FOUND, 404);
+		}
+		// A missing manifest is answered before a lease is taken, so a 404 never leaves one behind.
+		if ((await this.blobs.head(manifestKey(id))) === null) {
+			throw new UserError(NOT_FOUND, 404);
+		}
+		let token: string;
+		try {
+			token = await this.lease.acquire(leaseKey(id), this.now(), LEASE_TTL);
+		} catch {
+			throw new UserError(BUSY, 409);
+		}
+		try {
+			const opened = await this.opened(id);
+			if (opened === null || opened.manifest.owner !== owner) {
+				throw new UserError(NOT_FOUND, 404);
+			}
+			let { manifest } = opened;
+			let { etag } = opened;
+			await this.options.afterLock?.(manifestKey(id));
+			if (manifest.pending !== undefined) {
+				// A chunk whose manifest write was lost: it is not part of the upload, and the index is
+				// free again. v3 deletes it under the same lease (`RestoreObjectStore::locked()`).
+				await this.blobs.delete(chunkKey(id, manifest.pending));
+				const { pending: _pending, ...rest } = manifest;
+				manifest = await this.commit(manifestKey(id), etag, rest);
+				const fresh = await this.blobs.head(manifestKey(id));
+				if (fresh === null) {
+					throw new UserError(NOT_FOUND, 404);
+				}
+				etag = fresh.etag;
+			}
+			if (manifest.status === "applying") {
+				// Nobody holds this upload's lease but us, so that restore has stopped (N-1594).
+				manifest = await this.commit(manifestKey(id), etag, interruptedManifest(manifest));
+				const fresh = await this.blobs.head(manifestKey(id));
+				if (fresh === null) {
+					throw new UserError(NOT_FOUND, 404);
+				}
+				etag = fresh.etag;
+			}
+			return await fn(manifest, etag);
+		} finally {
+			await this.lease.release(leaseKey(id), token);
+		}
+	}
+
+	/** The manifest and its etag, or null when there is none (v3's `fresh()`). */
+	private async opened(id: string): Promise<{ manifest: Manifest; etag: string } | null> {
+		const bytes = await this.blobs.get(manifestKey(id));
+		const head = await this.blobs.head(manifestKey(id));
+		if (bytes === null || head === null) {
+			return null;
+		}
+		const manifest = decode(new TextDecoder().decode(bytes));
+		return manifest === null ? null : { manifest, etag: head.etag };
+	}
+
+	/** An unlocked read of `id`'s manifest, or null (`RestoreUploads::read()`). */
+	private async read(id: string): Promise<Manifest | null> {
+		const bytes = await this.blobs.get(manifestKey(id));
+		return bytes === null ? null : decode(new TextDecoder().decode(bytes));
+	}
+
+	/** Compare-and-swap the manifest: false when another request wrote it first. */
+	private async commit(key: string, etag: string, manifest: Manifest): Promise<Manifest> {
+		if (!(await this.blobs.putIf(key, JSON.stringify(manifest), etag))) {
+			throw new UserError(BUSY, 409);
+		}
+		return manifest;
+	}
+
+	/**
+	 * Remove upload `id` only when no request holds its lease and `still` says so — checked before the
+	 * lease is taken and again under it (v3's `removeFree()`, N-1582/N-1651/N-1685).
+	 */
+	private async removeFree(
+		id: string,
+		still: (modified: number | null) => boolean | Promise<boolean>,
+	): Promise<boolean> {
+		const key = manifestKey(id);
+		const before = await this.mtime(key);
+		if (!(await still(before))) {
+			// Kept without taking its lease, so a sweep never makes a fresh upload look in use.
+			return false;
+		}
+		let token: string;
+		try {
+			token = await this.lease.acquire(leaseKey(id), this.now(), LEASE_TTL);
+		} catch {
+			return false; // in use
+		}
+		try {
+			await this.options.afterLock?.(key);
+			if (!(await still(await this.mtime(key)))) {
+				return false;
+			}
+			await this.remove(id);
+			return true;
+		} finally {
+			await this.lease.release(leaseKey(id), token);
+		}
+	}
+
+	/** Every object this store keeps for `id`: the manifest and its chunks. */
+	private async remove(id: string): Promise<void> {
+		for (const key of await this.blobs.list(`${ROOT}${id}/`)) {
+			await this.blobs.delete(key);
+		}
+	}
+
+	/** `RestoreObjectStore::withCreate()`: one start at a time, v3's five seconds, then 500. */
+	private async withCreate<T>(fn: () => Promise<T>): Promise<T> {
+		const deadline = Date.now() + 5000;
+		let token = "";
+		for (;;) {
+			try {
+				token = await this.lease.acquire(CREATE_LEASE, this.now(), LEASE_TTL);
+				break;
+			} catch {
+				if (Date.now() >= deadline) {
+					throw new UserError(LOCK_UNUSABLE, 500);
+				}
+				await new Promise((resolve) => setTimeout(resolve, 2));
+			}
+		}
+		try {
+			return await fn();
+		} finally {
+			await this.lease.release(CREATE_LEASE, token);
+		}
+	}
+
+	/** `RestoreObjectStore::allocate()`, on a prefix listing instead of an index. */
+	private async allocate(
+		owner: string,
+		size: number,
+		sha256: string | null,
+	): Promise<readonly [string, Manifest]> {
+		const open = new Map<string, number>();
+		for (const old of await this.ids()) {
+			const manifest = await this.read(old);
+			if (manifest !== null && manifest.owner === owner) {
+				if (!(await this.removeFree(old, () => true))) {
+					throw new UserError("Your earlier restore upload is in use. Try again when it has finished.", 409);
+				}
+				continue;
+			}
+			if (manifest === null || !DONE.includes(manifest.status as (typeof DONE)[number])) {
+				open.set(old, manifest === null ? 0 : Math.max(0, manifest.size - manifest.received));
+			}
+		}
+		if (open.size >= this.maxOpen) {
+			const limit = this.now() - IDLE_FULL;
+			for (const old of [...open.keys()]) {
+				// While the cap is reached, another account's unconfirmed upload idle for IDLE_FULL gives
+				// way (N-1592). A stopped restore (`applying` → interrupted) is a record and stays.
+				const gave = await this.removeFree(old, async (modified) => {
+					if (modified === null || modified > limit) {
+						return false;
+					}
+					const again = await this.read(old);
+					return again !== null && ["uploading", "ready"].includes(again.status);
+				});
+				if (gave) {
+					open.delete(old);
+				}
+			}
+		}
+		if (open.size >= this.maxOpen) {
+			throw new UserError("Too many restore uploads are open. Try again later.", 503);
+		}
+		const id = newId();
+		const manifest: Manifest = {
+			owner,
+			size,
+			sha256,
+			chunk_size: this.options.chunkBytes,
+			received: 0,
+			next: 0,
+			status: "uploading",
+		};
+		if (!(await this.blobs.putIf(manifestKey(id), JSON.stringify(manifest), null))) {
+			throw new UserError("The upload could not be stored.", 500);
+		}
+		return [id, manifest] as const;
+	}
+}

@@ -52,7 +52,15 @@ const APP: AppConfig = {
 	pageSize: 60,
 	expirySoonDays: 30,
 	consentRequired: true,
-	uploads: { maxMb: 20, fullMax: 1600, thumbMax: 480, restoreKeepBackups: 5 },
+	uploads: {
+		maxMb: 20,
+		fullMax: 1600,
+		thumbMax: 480,
+		restoreKeepBackups: 5,
+		restoreChunkKb: 8192,
+		restoreMaxMb: 520,
+		restoreMaxUploads: 8,
+	},
 };
 
 interface Captured {
@@ -403,6 +411,7 @@ describe("BrandStore.version()", () => {
 		new BrandStore({
 			get: async () => null,
 			put: async () => undefined,
+			putIf: async () => false,
 			delete: async () => undefined,
 			list: async () => [],
 			head: async (key: string) => (key === `brand/${name}` ? head : null),
@@ -413,7 +422,7 @@ describe("BrandStore.version()", () => {
 		// buster its manifest printed, captured in the fixture before normalisation.
 		const recorded = STATES.svg?.busters?.["logo.svg"];
 		expect(recorded).toBe("83efb360");
-		const store = stub("logo.svg", { size: 136, uploadedAt: 1_700_000_000 });
+		const store = stub("logo.svg", { size: 136, uploadedAt: 1_700_000_000, etag: '"136"' });
 		expect(await store.version("svg", "#112233")).toBe(recorded);
 		expect(await store.version("png", "#112233")).toBe("0");
 		expect(await stub("logo.svg", null).version("svg", "#112233")).toBe("0");

@@ -46,9 +46,12 @@ a 5 s default is not the class, and a 60 s deadline there would be slack; the de
 the next commit. They were slow here (3.2 s, 1.6 s, 1.2 s), which is why the rule is the runner's
 number and not this box's.
 
-## Where the nine oracles come from (D36)
+## Where the ten oracles come from (D36)
 
-The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. `npm run fixtures:check` is
+The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Ten generators make them:
+the golden pages, the session, claim and security fixtures, permissions, `/api/v1`, the account page,
+branding, the stored backups and — since S3a — the restore uploads (`gen-restores-fixture.sh`, which
+pins the chunk size with the server's own ini so the fixture does not record this box's `php.ini`). `npm run fixtures:check` is
 the gate: it recomputes the SHA-256 of every source each fixture recorded and never boots v3, so it needs
 no PHP and it runs in CI.
 

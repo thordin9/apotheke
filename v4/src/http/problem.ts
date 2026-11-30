@@ -31,7 +31,10 @@ const REASONS: Readonly<Record<number, string>> = {
 	410: "Gone",
 	404: "Not Found",
 	405: "Method Not Allowed",
-	413: "Payload Too Large",
+	// PHP 8.4's and CI4's own table (`vendor/codeigniter4/framework/system/HTTP/Response.php:85`)
+	// say "Content Too Large" — measured here, not assumed: `php-restores.json`'s 413 answers captured
+	// it, and no earlier fixture happened to pin a 413.
+	413: "Content Too Large",
 	415: "Unsupported Media Type",
 	419: "Authentication Timeout",
 	421: "Misdirected Request",
@@ -59,6 +62,11 @@ export type ProblemCode =
 	| "host.untrusted"
 	| "method_not_allowed"
 	| "not_found"
+	/* The restore upload's own two refusals (`RestoresController::CODES`, S3a): a busy upload and a
+	 * full cap, and a store that cannot take the bytes. */
+	| "restore.busy"
+	| "restore.conflict"
+	| "storage.insufficient"
 	| "upload.too_large"
 	| "route.not_implemented"
 	/* `PlainHandler`'s own bucket for a status it has no name for: a UserError below 500. */

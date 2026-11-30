@@ -1,0 +1,218 @@
+// Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
+// `5d65939e^`, the last commit before the PHP app was retired.
+//
+// `POST /api/v1/restores` and three of its five follow-ups (plan §5 Phase 5 S3a, D218): v3's
+// `modules/Backup/Controllers/Api/RestoresController.php`, ported.
+//
+//   POST   /api/v1/restores                 → 201, `Location: /api/v1/restores/<id>`, the upload's view
+//   GET    /api/v1/restores/{id}            → the same view
+//   POST   /api/v1/restores/{id}/chunks/{n} → the same view, after the chunk is stored
+//   DELETE /api/v1/restores/{id}            → 204, no body
+//
+// `POST …/finish` and `POST …/confirm` keep answering 501: `finish` reads a zip, and v4 has no zip
+// reader (D218), and `confirm` applies the restore, which is S3c. Neither is registered here, and the
+// router's honest 501 is the answer — the same one they gave before this slice.
+//
+// Three shapes are v3's and are copied rather than designed:
+//
+//   * **the view** — `id, status, size, chunk_size, received, next_chunk, idle_seconds`, in that order,
+//     with `next_chunk` null unless the upload is `uploading`, plus `result` when the manifest carries
+//     one. `idle_seconds` is `RestoreUploads::IDLE`, not a per-upload number.
+//   * **the refusal map** (`RestoresController::CODES`): 403 `permission.denied`, 404 `not_found`,
+//     409 `restore.conflict`, 413 `upload.too_large`, 422 `validation.failed`, 503 `restore.busy`
+//     (with `Retry-After: 60`), 507 `storage.insufficient`; a status outside it is a 422 on the field
+//     `upload`, and a 5xx outside it rethrows into the fixed 500 the API answers (`server_error`).
+//   * **the owner** — `user:<id>:<sha256 of the account's created_at>`, or `local` with sign-in off; a
+//     guest, or an account that is gone, has none and gets 403. The sha256 is of the stored string,
+//     exactly as `Services::restoreOwner()` hashes it, because it is an identity rather than a secret.
+//
+// Two deltas, named:
+//
+//   * **the chunk body is multipart** and `src/http/form.ts` reads urlencoded bodies only, so this file
+//     reads it with `request.formData()` — workerd's own reader. The field is `chunk`; a body without
+//     it is v3's 422, and one whose chunk is larger than a request may carry is v3's 413 ("larger than
+//     the server accepts"), where v3 learned that from `upload_max_filesize`.
+//   * **the id is checked before the body is read** — v3 calls `get($id)` before looking at the upload,
+//     so a client that sends a bad multipart body to an id that is not its own gets 404, not 422.
+
+import { env } from "cloudflare:workers";
+import { createdAt, UserError } from "../auth/users";
+import type { Ctx } from "../http/filters";
+import { apiHeaders, type ProblemCode, problem } from "../http/problem";
+import { INSTALLATION_ID, R2Blobs } from "../platform/blobs";
+import { CONFIG_DEFAULTS } from "../platform/config";
+import { effectiveChunk, IDLE, type Manifest, MULTIPART_MARGIN, RestoreUploads } from "./restores";
+
+/** `RestoresController::CODES`: the HTTP status of a refusal => its problem code. */
+const CODES: Readonly<Record<number, ProblemCode>> = {
+	403: "permission.denied",
+	404: "not_found",
+	409: "restore.conflict",
+	413: "upload.too_large",
+	422: "validation.failed",
+	503: "restore.busy",
+	507: "storage.insufficient",
+};
+
+/** The request body's ceiling: `MAX_UPLOAD_MB`, the same bound the `posttoolarge` filter refuses on. */
+const requestMax = (ctx: Ctx): number => ctx.config.maxUploadMb * 1_048_576;
+
+/** `hash('sha256', $made)`, lowercase hex. */
+const sha256Hex = async (text: string): Promise<string> => {
+	const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+	return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+
+/**
+ * `Services::restoreOwner()`: the owner key of the request's actor. Null for a guest, and for an account
+ * whose row is gone (deleted after this request signed in, N-1642) — both are v3's 403.
+ */
+const ownerKey = (ctx: Ctx) => async (): Promise<string | null> => {
+	const actor = ctx.actor;
+	if (actor === null || actor.anon) {
+		return null;
+	}
+	if (actor.id === null) {
+		// The anonymous admin with sign-in off: `CurrentUser` resolves it with no id, and v3 keys its
+		// uploads `local`.
+		return "local";
+	}
+	// `UserRepository::createdAt()`: null once the row is gone (deleted after this request signed in),
+	// which is v3's "no account" and therefore the same 403 as a guest (N-1642).
+	const made = await createdAt(ctx.session.sql, actor.id);
+	return made === null ? null : `user:${actor.id}:${await sha256Hex(made)}`;
+};
+
+/** The store this Worker's installation writes: `uploads/restore/…` under the prefix `Blobs` applies. */
+const store = (ctx: Ctx): RestoreUploads =>
+	new RestoreUploads(new R2Blobs(env.BLOBS, INSTALLATION_ID), {
+		chunkBytes: effectiveChunk(
+			(ctx.config.restoreChunkKb ?? CONFIG_DEFAULTS.uploads.restoreChunkKb) * 1024,
+			requestMax(ctx),
+		),
+		maxBytes: (ctx.config.restoreMaxMb ?? CONFIG_DEFAULTS.uploads.restoreMaxMb) * 1_048_576,
+		maxOpen: ctx.config.restoreMaxUploads ?? CONFIG_DEFAULTS.uploads.restoreMaxUploads,
+		owner: ownerKey(ctx),
+	});
+
+/** `RestoresController::view()`: the seven keys, in v3's order. */
+const view = (
+	ctx: Ctx,
+	id: string,
+	m: Manifest,
+	status = 200,
+	extra: Record<string, string> = {},
+): Response => {
+	const body: Record<string, unknown> = {
+		id,
+		status: m.status,
+		size: m.size,
+		chunk_size: m.chunk_size,
+		received: m.received,
+		next_chunk: m.status === "uploading" ? m.next : null,
+		idle_seconds: IDLE,
+	};
+	if (m.result !== undefined) {
+		body.result = m.result;
+	}
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: {
+			...apiHeaders(ctx.config.https),
+			"Content-Type": "application/json; charset=utf-8",
+			...extra,
+		},
+	});
+};
+
+/** `RestoresController::answer()`: a `UserError` becomes v3's problem+json, anything else a 500. */
+const answer = async (ctx: Ctx, run: () => Promise<Response>): Promise<Response> => {
+	try {
+		return await run();
+	} catch (error) {
+		if (!(error instanceof UserError)) {
+			throw error;
+		}
+		if (error.status >= 500 && CODES[error.status] === undefined) {
+			throw error; // the API's fixed 500 server_error
+		}
+		const status = CODES[error.status] === undefined ? 422 : error.status;
+		return problem(ctx.path, ctx.config.https, status, CODES[status] as ProblemCode, error.message, {
+			...(status === 422 ? { errors: { upload: error.message } } : {}),
+			...(status === 503 ? { extra: { "Retry-After": "60" } } : {}),
+		});
+	}
+};
+
+/** `RestoresController::json()`: the body as an object, `{}` for an empty or non-object one, null for
+ * a body that is not JSON at all. */
+const jsonBody = async (request: Request): Promise<Record<string, unknown> | null> => {
+	const raw = await request.text();
+	if (raw === "") {
+		return {};
+	}
+	let body: unknown;
+	try {
+		body = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	return typeof body === "object" && body !== null && !Array.isArray(body)
+		? (body as Record<string, unknown>)
+		: {};
+};
+
+/** `POST /api/v1/restores` */
+export const apiRestoreCreate = async (ctx: Ctx): Promise<Response> => {
+	const body = await jsonBody(ctx.request);
+	if (body === null) {
+		return problem(ctx.path, ctx.config.https, 400, "bad_request", "The body is not valid JSON.");
+	}
+	return answer(ctx, async () => {
+		const [id, manifest] = await store(ctx).create(body.size ?? null, body.sha256 ?? null);
+		return view(ctx, id, manifest, 201, { Location: `/api/v1/restores/${id}` });
+	});
+};
+
+/** `GET /api/v1/restores/{id}` */
+export const apiRestoreShow = async (ctx: Ctx): Promise<Response> =>
+	answer(ctx, async () => {
+		const id = ctx.path.replace(/^\/api\/v1\/restores\//, "");
+		return view(ctx, id, await store(ctx).get(id));
+	});
+
+/** `POST /api/v1/restores/{id}/chunks/{n}` */
+export const apiRestoreChunk = async (ctx: Ctx): Promise<Response> =>
+	answer(ctx, async () => {
+		const match = /^\/api\/v1\/restores\/([^/]+)\/chunks\/([0-9]+)$/.exec(ctx.path);
+		const id = match?.[1] ?? "";
+		const index = match?.[2] ?? "";
+		const uploads = store(ctx);
+		// Not found before anything about the body (v3 does the same, and `:62` pins it).
+		await uploads.get(id);
+		let file: File | null = null;
+		try {
+			const form = await ctx.request.formData();
+			const field = form.get("chunk");
+			file = field instanceof File ? field : null;
+		} catch {
+			file = null;
+		}
+		if (file === null) {
+			throw new UserError('Send the chunk as the multipart field "chunk".', 422);
+		}
+		const bytes = new Uint8Array(await file.arrayBuffer());
+		if (bytes.byteLength > requestMax(ctx) - MULTIPART_MARGIN) {
+			throw new UserError("This chunk is larger than the server accepts.", 413);
+		}
+		const n = index.length > 9 ? -1 : Number(index);
+		return view(ctx, id, await uploads.append(id, n, bytes, bytes.byteLength));
+	});
+
+/** `DELETE /api/v1/restores/{id}` */
+export const apiRestoreDelete = async (ctx: Ctx): Promise<Response> =>
+	answer(ctx, async () => {
+		const id = ctx.path.replace(/^\/api\/v1\/restores\//, "");
+		await store(ctx).delete(id);
+		return new Response(null, { status: 204 });
+	});

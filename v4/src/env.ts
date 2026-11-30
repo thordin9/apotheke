@@ -22,6 +22,12 @@ export interface ConfigVars {
 	readonly MAX_UPLOAD_MB?: string;
 	/** `uploads.restore_keep_backups`: how many pre-restore backups are kept, clamped 1–50. */
 	readonly RESTORE_KEEP_BACKUPS?: string;
+	/** `uploads.restore_chunk_kb`: the chunk a restore upload asks for, in KiB, clamped 64–16384. */
+	readonly RESTORE_CHUNK_KB?: string;
+	/** `uploads.restore_max_mb`: the largest backup a restore upload accepts, clamped 1–4096. */
+	readonly RESTORE_MAX_MB?: string;
+	/** `uploads.restore_max_uploads`: how many restore uploads may be open at once, clamped 1–64. */
+	readonly RESTORE_MAX_UPLOADS?: string;
 	readonly IMAGE_FULL_MAX?: string;
 	readonly IMAGE_THUMB_MAX?: string;
 	readonly EXPIRY_SOON_DAYS?: string;

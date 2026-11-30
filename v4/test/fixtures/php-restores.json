@@ -1,0 +1,425 @@
+{
+	"generatedBy": "v4/scripts/gen-restores-fixture.sh",
+	"php": "8.4.23",
+	"note": "Raw answers of v3's four restore-upload routes — `POST /api/v1/restores`, `GET` and `DELETE /api/v1/restores/{id}`, `POST /api/v1/restores/{id}/chunks/{n}` — captured over HTTP from a migrated and seeded SQLite install. States: `none` (nothing uploaded), `created` (an upload of 4 bytes, one 4-byte chunk sent), `short` (an upload of 10 bytes, one 4-byte chunk sent), `gone` (deleted). The server was started with `upload_max_filesize=8M` and `post_max_size=20M`, so `chunk_size` is v3's own `effectiveChunk()` answer, 8 MiB — the same number v4 derives from `MAX_UPLOAD_MB=20`. Normalised: the upload's random 32-hex id becomes `<id>` (or `<short>` for the second upload) in the body, the `Location` header and the path, and nothing else. `finish` and `confirm` answer 501 in v4 and were not captured: they are S3b and S3c.",
+	"sources": {
+		"modules/Backup/RestoreUploads.php": "1f1d47c0dffb11ad5dc306f27cccf65a2cad297df08eae81a80440f0f7fcd00d",
+		"modules/Backup/Controllers/Api/RestoresController.php": "5d5cb76eac723d350d544287d39fbc8e57649ffdef49d23871423bc51b90f4f1",
+		"modules/Auth/PermissionCheck.php": "a1c05d0434851eb936c0e5b9b052cb585f46c6b1217588c286ec26ff0fcd4d05",
+		"modules/Auth/Filters/PermissionFilter.php": "a2fba8ef175a6ed484c89068d438a731ffc453ea70b4b2011937a8a93d3657de",
+		"modules/Core/Exceptions/PlainHandler.php": "a705a55c5ac1b2f15c00d8577938a6cf4634a024cb92383f4f689acee6381555",
+		"modules/Core/Http/ApiResponse.php": "7876ed60ea917172758c6f7ae9893f81d7b2159acc590c200436e833d1397291",
+		"modules/Core/Http/ApiSecurityPolicy.php": "7f43e1ed7b268d0ff7d88d1a47406e56d633c5ed1b6c03a2a0be00c3053dc11a",
+		"modules/Core/Http/CsrfCheck.php": "a7d798f8fdf73cf31c485dd1ca23a6fd943f18a6ea40d602c79199a3fb3cca6f",
+		"modules/Core/Http/SameOrigin.php": "c78eb7ddc5c68d83246bfe3de03fb296bf7fc96992adc8848f50982c3ec94bc1",
+		"modules/Core/Filters/ApiCsrfFilter.php": "396b84bd3053fb7868afd8cc757604e612dd56aa21613f98949eb51fff23be5d",
+		"modules/Core/Filters/ConsentFilter.php": "2f01eaacb128f8102befc592d266ef3694fc81ef39c75a1b1b49b401af52b688",
+		"modules/Auth/CurrentUser.php": "1066ebaf9ae7ef5abdaccd9b036d46429a6c4ad69a79edfa32fc9fcc3dd62ee9",
+		"modules/Auth/RoleRepository.php": "0cc25142478703797ec209c5d7e11106b05e92a8ba1db95e2cb575affae990f7",
+		"modules/Auth/UserRepository.php": "263b907685b9585a7274963677554e82f8ab80f9b1031f0e2d515eaef063e370",
+		"app/Config/Services.php": "f63211f6e795116f4bf98c5b868cfd6e7a0b2de0a373f37c5ddba8ecd8515981",
+		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec",
+		"docs/api/openapi.yaml": "74c9b7d53b61fd96813ea591fa00f39833c6d7be788233168983ce128a9645ea"
+	},
+	"answers": [
+		{
+			"name": "create_guest",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 401,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+			}
+		},
+		{
+			"name": "create_notJson",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 400,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"The body is not valid JSON.\",\"code\":\"bad_request\"}"
+			}
+		},
+		{
+			"name": "create_noSize",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 422,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"Give the backup's size in bytes.\",\"code\":\"validation.failed\",\"errors\":{\"upload\":\"Give the backup's size in bytes.\"}}"
+			}
+		},
+		{
+			"name": "create_badSha",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 422,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"sha256 must be 64 lowercase hex digits.\",\"code\":\"validation.failed\",\"errors\":{\"upload\":\"sha256 must be 64 lowercase hex digits.\"}}"
+			}
+		},
+		{
+			"name": "create_tooBig",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 413,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Content Too Large\",\"status\":413,\"detail\":\"This backup is larger than the restore limit of 520 MB.\",\"code\":\"upload.too_large\"}"
+			}
+		},
+		{
+			"name": "create_noCsrf",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 403,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"detail\":\"The request was refused: reload and try again.\",\"code\":\"csrf.invalid\"}"
+			}
+		},
+		{
+			"name": "show_missing",
+			"state": "none",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/restores/00000000000000000000000000000000"
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Restore upload not found.\",\"code\":\"not_found\"}"
+			}
+		},
+		{
+			"name": "show_notAnId",
+			"state": "none",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/restores/not-an-id"
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Restore upload not found.\",\"code\":\"not_found\"}"
+			}
+		},
+		{
+			"name": "create_ok",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 201,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"location": "/api/v1/restores/<id>",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"id\":\"<id>\",\"status\":\"uploading\",\"size\":4,\"chunk_size\":8388608,\"received\":0,\"next_chunk\":0,\"idle_seconds\":3600}"
+			}
+		},
+		{
+			"name": "show_ok",
+			"state": "created",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/restores/<id>"
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"id\":\"<id>\",\"status\":\"uploading\",\"size\":4,\"chunk_size\":8388608,\"received\":0,\"next_chunk\":0,\"idle_seconds\":3600}"
+			}
+		},
+		{
+			"name": "chunk_noField",
+			"state": "created",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores/<id>/chunks/0",
+				"multipart": {
+					"field": "other",
+					"bytes": "abcd"
+				}
+			},
+			"response": {
+				"status": 422,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"Send the chunk as the multipart field \\\"chunk\\\".\",\"code\":\"validation.failed\",\"errors\":{\"upload\":\"Send the chunk as the multipart field \\\"chunk\\\".\"}}"
+			}
+		},
+		{
+			"name": "chunk_outOfOrder",
+			"state": "created",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores/<id>/chunks/1",
+				"multipart": {
+					"field": "chunk",
+					"bytes": "abcd"
+				}
+			},
+			"response": {
+				"status": 409,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"Send chunk 0 next.\",\"code\":\"restore.conflict\"}"
+			}
+		},
+		{
+			"name": "chunk_ok",
+			"state": "created",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores/<id>/chunks/0",
+				"multipart": {
+					"field": "chunk",
+					"bytes": "abcd"
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"id\":\"<id>\",\"status\":\"uploading\",\"size\":4,\"chunk_size\":8388608,\"received\":4,\"next_chunk\":1,\"idle_seconds\":3600}"
+			}
+		},
+		{
+			"name": "chunk_pastSize",
+			"state": "created",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores/<id>/chunks/1",
+				"multipart": {
+					"field": "chunk",
+					"bytes": "abcd"
+				}
+			},
+			"response": {
+				"status": 413,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Content Too Large\",\"status\":413,\"detail\":\"This chunk is larger than the rest of the backup.\",\"code\":\"upload.too_large\"}"
+			}
+		},
+		{
+			"name": "delete_ok",
+			"state": "created",
+			"request": {
+				"method": "DELETE",
+				"path": "/api/v1/restores/<id>"
+			},
+			"response": {
+				"status": 204,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				}
+			}
+		},
+		{
+			"name": "show_after_delete",
+			"state": "gone",
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/restores/<id>"
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Restore upload not found.\",\"code\":\"not_found\"}"
+			}
+		},
+		{
+			"name": "create_short",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 201,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"location": "/api/v1/restores/<short>",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"id\":\"<short>\",\"status\":\"uploading\",\"size\":10,\"chunk_size\":8388608,\"received\":0,\"next_chunk\":0,\"idle_seconds\":3600}"
+			}
+		},
+		{
+			"name": "chunk_short",
+			"state": "short",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores/<short>/chunks/0",
+				"multipart": {
+					"field": "chunk",
+					"bytes": "abcd"
+				}
+			},
+			"response": {
+				"status": 422,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"Every chunk but the last must be exactly 8388608 bytes.\",\"code\":\"validation.failed\",\"errors\":{\"upload\":\"Every chunk but the last must be exactly 8388608 bytes.\"}}"
+			}
+		},
+		{
+			"name": "delete_short",
+			"state": "short",
+			"request": {
+				"method": "DELETE",
+				"path": "/api/v1/restores/<short>"
+			},
+			"response": {
+				"status": 204,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				}
+			}
+		},
+		{
+			"name": "create_viewer",
+			"state": "none",
+			"request": {
+				"method": "POST",
+				"path": "/api/v1/restores"
+			},
+			"response": {
+				"status": 403,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"detail\":\"Your role (Viewer) does not allow this – it needs the “Restore” permission. Ask an admin.\",\"code\":\"permission.denied\"}"
+			}
+		}
+	]
+}

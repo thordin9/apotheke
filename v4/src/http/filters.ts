@@ -71,6 +71,12 @@ export interface Ctx {
 		readonly signInDeadlineMs?: number;
 		/** `uploads.restore_keep_backups`: the `keep` `GET /api/v1/backups` answers (S1, D210). */
 		readonly restoreKeepBackups?: number;
+		/** `uploads.restore_chunk_kb` (S3a, D218): the chunk a restore upload asks a client to send. */
+		readonly restoreChunkKb?: number;
+		/** `uploads.restore_max_mb` (S3a): the largest backup a restore upload accepts. */
+		readonly restoreMaxMb?: number;
+		/** `uploads.restore_max_uploads` (S3a): how many restore uploads may be open at once. */
+		readonly restoreMaxUploads?: number;
 	};
 	/** Set by `publicbase`: the origin the app thinks it is served from. */
 	baseUrl: string;

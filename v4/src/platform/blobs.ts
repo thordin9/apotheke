@@ -26,6 +26,12 @@ export interface BlobOptions {
 export interface BlobHead {
 	readonly size: number;
 	readonly uploadedAt: number;
+	/**
+	 * The object's etag: the identity a conditional write names. R2's ETag is an opaque string
+	 * (quoted); the adapter passes it through rather than parsing it, because it is only ever
+	 * compared with another etag from the same bucket.
+	 */
+	readonly etag: string;
 }
 
 export interface Blobs {
@@ -39,8 +45,22 @@ export interface Blobs {
 	 * truncated one (D210).
 	 */
 	list(prefix?: string): Promise<string[]>;
-	/** Size and last change, or null when the key is not there. Added for the brand store's `?v=`. */
+	/** Size, last change and etag, or null when the key is not there. Added for the brand store's `?v=`. */
 	head(key: string): Promise<BlobHead | null>;
+	/**
+	 * Write only while the key's etag is `etag`, or — when `etag` is `null` — only while the key does
+	 * not exist; false when the condition failed and nothing was written. This is the conditional write
+	 * v3's `VersionedStorage::putIfVersion()`/`putIfMissing()` gave its object-store path — read at
+	 * `5d65939e^` in `modules/Backup/RestoreObjectStore.php` — and it is what serialises a restore
+	 * upload's start and its manifest updates without a lock file (D218: object storage has no
+	 * `flock`).
+	 */
+	putIf(
+		key: string,
+		body: ArrayBuffer | Uint8Array | string,
+		etag: string | null,
+		options?: BlobOptions,
+	): Promise<boolean>;
 }
 
 export class R2Blobs implements Blobs {
@@ -74,7 +94,25 @@ export class R2Blobs implements Blobs {
 			return null;
 		}
 		// `R2Object.uploaded` is a Date with millisecond precision; v3's modifiedAt is seconds.
-		return { size: object.size, uploadedAt: Math.floor(object.uploaded.getTime() / 1000) };
+		return {
+			size: object.size,
+			uploadedAt: Math.floor(object.uploaded.getTime() / 1000),
+			etag: object.etag,
+		};
+	}
+
+	async putIf(
+		key: string,
+		body: ArrayBuffer | Uint8Array | string,
+		etag: string | null,
+		options?: BlobOptions,
+	): Promise<boolean> {
+		// `etagDoesNotMatch: "*"` is R2's "only when absent"; a named etag is a compare-and-swap.
+		const init: R2PutOptions = {
+			...(options?.contentType === undefined ? {} : { httpMetadata: { contentType: options.contentType } }),
+			onlyIf: etag === null ? { etagDoesNotMatch: "*" } : { etagMatches: etag },
+		};
+		return (await this.bucket.put(this.full(key), body, init)) !== null;
 	}
 
 	async list(prefix = ""): Promise<string[]> {
@@ -130,6 +168,15 @@ export class PrefixedBlobs implements Blobs {
 
 	async head(key: string): Promise<BlobHead | null> {
 		return this.inner.head(this.full(key));
+	}
+
+	async putIf(
+		key: string,
+		body: ArrayBuffer | Uint8Array | string,
+		etag: string | null,
+		options?: BlobOptions,
+	): Promise<boolean> {
+		return this.inner.putIf(this.full(key), body, etag, options);
 	}
 
 	async list(prefix = ""): Promise<string[]> {

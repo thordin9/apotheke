@@ -142,6 +142,17 @@ const rowOf = (row: Record<string, unknown> | undefined): UserRow | null =>
 export const find = async (sql: Sql, id: number): Promise<UserRow | null> =>
 	rowOf((await sql.all(statement(ROW, [id])))[0]);
 
+/**
+ * `UserRepository::createdAt()`: when the account was made, or null when there is no such account. The
+ * one read the restore-upload owner key needs (`app/Config/Services.php:1417-1433`), so that an upload
+ * never matches another account that is given the same id later (N-1594, N-1642).
+ */
+export const createdAt = async (sql: Sql, id: number): Promise<string | null> => {
+	const rows = await sql.all(statement("SELECT created_at FROM users WHERE id = ?", [id]));
+	const row = rows[0];
+	return row === undefined ? null : String(row.created_at ?? "");
+};
+
 export const findByName = async (sql: Sql, name: string): Promise<UserRow | null> => {
 	const rows = await sql.all(
 		statement(

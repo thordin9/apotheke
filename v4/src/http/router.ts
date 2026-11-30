@@ -27,6 +27,7 @@ import { roleHandler, securityPageHandler, userHandler } from "../auth/security-
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
 import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { apiBackup, apiBackups } from "../backup/api";
+import { apiRestoreChunk, apiRestoreCreate, apiRestoreDelete, apiRestoreShow } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
@@ -65,6 +66,10 @@ export interface RouterConfig {
 	 * default of 5 applies when a caller does not pass it, so the number lives in one place.
 	 */
 	readonly restoreKeepBackups?: number;
+	/** The restore upload's three bounds (S3a, D218), from `uploads.restore_*`. */
+	readonly restoreChunkKb?: number;
+	readonly restoreMaxMb?: number;
+	readonly restoreMaxUploads?: number;
 }
 
 /** A handler may be async: the ones that touch the database are (S1.2). */
@@ -134,6 +139,12 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::show/$1", apiBackup],
+	// P5 S3a, D218: the restore upload's four bookkeeping routes (`restore`). `finish` and `confirm`
+	// stay unregistered — S3b reads a zip, S3c applies one — and answer 501 as they did before.
+	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::create", apiRestoreCreate],
+	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::show/$1", apiRestoreShow],
+	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::chunk/$1/$2", apiRestoreChunk],
+	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::delete/$1", apiRestoreDelete],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],

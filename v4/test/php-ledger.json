@@ -296,7 +296,7 @@
    "dataProviders": 1,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep. S3a has evidence for 21 of the 29 in test/backup/restores-upload.spec.ts (one case per method, named after it: :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :477 :524 :552 :567 :589 :615) and the four routes' answers are replayed in test/http/restores-api.spec.ts. The eight left are :124 :137 :352 (finish/confirm, S3b-S3c) and :88 :248 :403 :509 :602, which have no v4 subject (no folders, links, lock file, disk or removal leftovers)",
    "kind": "retired"
   },
   {

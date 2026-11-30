@@ -33,6 +33,15 @@ export interface AppConfig {
 		readonly thumbMax: number;
 		/** `uploads.restore_keep_backups`: the `keep` `GET /api/v1/backups` answers, clamped 1–50. */
 		readonly restoreKeepBackups: number;
+		/**
+		 * `uploads.restore_chunk_kb`: the chunk a restore upload asks a client to send, in KiB, clamped
+		 * 64–16384 (S3a). It is cut further to what one request takes (`effectiveChunk`).
+		 */
+		readonly restoreChunkKb: number;
+		/** `uploads.restore_max_mb`: the largest backup a restore upload accepts, clamped 1–4096. */
+		readonly restoreMaxMb: number;
+		/** `uploads.restore_max_uploads`: how many uploads may be open at once, clamped 1–64. */
+		readonly restoreMaxUploads: number;
 	};
 }
 
@@ -46,7 +55,15 @@ export const CONFIG_DEFAULTS = {
 	pageSize: 60,
 	expirySoonDays: 30,
 	consentRequired: true,
-	uploads: { maxMb: 20, fullMax: 1600, thumbMax: 480, restoreKeepBackups: 5 },
+	uploads: {
+		maxMb: 20,
+		fullMax: 1600,
+		thumbMax: 480,
+		restoreKeepBackups: 5,
+		restoreChunkKb: 8192,
+		restoreMaxMb: 520,
+		restoreMaxUploads: 8,
+	},
 } as const;
 
 /** An empty or absent variable is not a value (`config_load()` skips it). */
@@ -67,6 +84,16 @@ const leadingInt = (raw: string): number => {
 const positiveInt = (raw: string | undefined, fallback: number): number => {
 	const v = given(raw);
 	return Math.max(1, v === null ? fallback : leadingInt(v));
+};
+
+/**
+ * `(int)($cfg[...] ?? $default)` with an absent or empty variable taking the default: the restore
+ * upload's three clamps (`ApothekeConfig.php:99-101`) read a *configured* value first and only then
+ * clamp it, so `0` or a negative number is clamped rather than replaced.
+ */
+const leadingIntEnv = (raw: string | undefined, fallback: number): number => {
+	const v = given(raw);
+	return v === null ? fallback : leadingInt(v);
 };
 
 /** `filter_var($v, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) === true`. */
@@ -105,6 +132,19 @@ export const loadConfig = (env: ConfigVars): AppConfig => ({
 		restoreKeepBackups: Math.min(
 			50,
 			positiveInt(env.RESTORE_KEEP_BACKUPS, CONFIG_DEFAULTS.uploads.restoreKeepBackups),
+		),
+		// `ApothekeConfig.php:99-101`: each clamps in both directions, and the bounds are v3's.
+		restoreChunkKb: Math.min(
+			16384,
+			Math.max(64, leadingIntEnv(env.RESTORE_CHUNK_KB, CONFIG_DEFAULTS.uploads.restoreChunkKb)),
+		),
+		restoreMaxMb: Math.min(
+			4096,
+			Math.max(1, leadingIntEnv(env.RESTORE_MAX_MB, CONFIG_DEFAULTS.uploads.restoreMaxMb)),
+		),
+		restoreMaxUploads: Math.min(
+			64,
+			Math.max(1, leadingIntEnv(env.RESTORE_MAX_UPLOADS, CONFIG_DEFAULTS.uploads.restoreMaxUploads)),
 		),
 	},
 });

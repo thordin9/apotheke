@@ -101,9 +101,13 @@ which answers a visitor who has no session with `signed_in: false` and an empty 
 the four public branding assets (`/theme.css`, `/labels.css`, `/manifest.webmanifest` and
 `/favicon.ico`, GET and HEAD), and `GET /api/v1/branding` (D181) and `GET /api/v1/openapi.json`
 (D206, the document in the bundle), which answer a visitor too because their route rows say
-`public`. What is special about the session read is not that it is the only 2xx under `/api` — it
-is not — but that its own writes are refused: by the consent filter, and `/api/v1/me` by the `self`
-permission. `test/http/router.spec.ts` turns **every row** of the table into a request and
+`public`. Since S3a the four restore-upload routes answer 2xx too — `POST /api/v1/restores` (201 and
+a `Location`), `GET /api/v1/restores/{id}` (200), `POST /api/v1/restores/{id}/chunks/{n}` (200) and
+`DELETE /api/v1/restores/{id}` (204) — but only to a caller whose role has `restore`, which is why the
+sweep below sees them as 401: their answers are replayed against v3's capture in
+`test/http/restores-api.spec.ts` instead. What is special about the session read is not that it is the
+only 2xx under `/api` — it is not — but that its own writes are refused: by the consent filter, and
+`/api/v1/me` by the `self` permission. `test/http/router.spec.ts` turns **every row** of the table into a request and
 asserts both: the answer is one of the above, and the 2xx rows of that sweep are exactly that list —
 a route that starts answering 200 without being in it fails the test. The sweep signs nobody in, so
 `/settings/security` and `/account` answer their 303 there and their 200s are proved by

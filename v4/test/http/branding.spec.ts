@@ -47,7 +47,15 @@ const APP: AppConfig = {
 	pageSize: 60,
 	expirySoonDays: 30,
 	consentRequired: true,
-	uploads: { maxMb: 20, fullMax: 1600, thumbMax: 480, restoreKeepBackups: 5 },
+	uploads: {
+		maxMb: 20,
+		fullMax: 1600,
+		thumbMax: 480,
+		restoreKeepBackups: 5,
+		restoreChunkKb: 8192,
+		restoreMaxMb: 520,
+		restoreMaxUploads: 8,
+	},
 };
 
 /* ------------------------------------------------------------------------------------------------ *
