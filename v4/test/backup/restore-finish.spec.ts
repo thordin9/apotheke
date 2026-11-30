@@ -260,6 +260,94 @@ it("a damaged backup.json is the missing sentence, not FAILED (Restorer::extract
 	expect(await bucket.list(`${ROOT}${id}/`)).toEqual([]);
 });
 
+/** The central directory record of `name`: where it starts, and where its method field is. */
+const centralRecord = (bytes: Uint8Array, name: string): number => {
+	const wanted = new TextEncoder().encode(name);
+	for (let at = 0; at + 46 <= bytes.length; at += 1) {
+		if (bytes[at] !== 0x50 || bytes[at + 1] !== 0x4b || bytes[at + 2] !== 0x01 || bytes[at + 3] !== 0x02) {
+			continue;
+		}
+		const nameLength = (bytes[at + 28] ?? 0) | ((bytes[at + 29] ?? 0) << 8);
+		if (nameLength !== wanted.length) {
+			continue;
+		}
+		let same = true;
+		for (let i = 0; i < nameLength; i += 1) {
+			if (bytes[at + 46 + i] !== wanted[i]) {
+				same = false;
+				break;
+			}
+		}
+		if (same) {
+			return at;
+		}
+	}
+	throw new Error(`no central directory record for ${name}`);
+};
+
+/** An archive opened whole, as `entryBytes()` needs it for one entry. */
+const drain = async (stream: AsyncIterable<Uint8Array>): Promise<number> => {
+	let total = 0;
+	for await (const slice of stream) {
+		total += slice.length;
+	}
+	return total;
+};
+
+it("an entry whose bytes read but whose crc32 does not is FAILED (Restorer::extract)", async () => {
+	// A *stored* entry, one byte flipped: it decompresses to exactly its declared size, so only the
+	// check at the end of the read can refuse it. That is the half the damaged `backup.json` case
+	// cannot reach — there the deflate stream itself fails.
+	const bytes = bytesOf("good").slice();
+	const first = await ZipReader.open(source(bytes));
+	const photo = first.entries.find((entry) => entry.name.startsWith("images/") && entry.method === 0);
+	if (photo === undefined) {
+		throw new Error("no stored image");
+	}
+	const at = centralRecord(bytes, photo.name);
+	const nameLength = (bytes[at + 28] ?? 0) | ((bytes[at + 29] ?? 0) << 8);
+	const local =
+		(bytes[at + 42] ?? 0) |
+		((bytes[at + 43] ?? 0) << 8) |
+		((bytes[at + 44] ?? 0) << 16) |
+		((bytes[at + 45] ?? 0) << 24);
+	const localName = (bytes[local + 26] ?? 0) | ((bytes[local + 27] ?? 0) << 8);
+	const extra = (bytes[local + 28] ?? 0) | ((bytes[local + 29] ?? 0) << 8);
+	const data = local + 30 + localName + extra;
+	expect(nameLength).toBe(photo.name.length);
+	bytes[data] = (bytes[data] ?? 0) ^ 0xff;
+
+	const reopened = await ZipReader.open(source(bytes));
+	const entry = reopened.entry(photo.name);
+	if (entry === undefined) {
+		throw new Error("no entry");
+	}
+	await expect(drain(reopened.entryBytes(entry))).rejects.toThrow(
+		"The backup could not be restored. Nothing was changed.",
+	);
+});
+
+it("an entry v4 has no codec for is refused by name, not misread (zip-read)", async () => {
+	// The directory's method field set to 12 (bzip2): v3 read it through libzip, v4 says so instead.
+	const bytes = bytesOf("good").slice();
+	const zip = await ZipReader.open(source(bytes));
+	const entry = zip.entry("backup.json");
+	if (entry === undefined) {
+		throw new Error("no backup.json");
+	}
+	const at = centralRecord(bytes, "backup.json");
+	bytes[at + 10] = 12;
+	const reopened = await ZipReader.open(source(bytes));
+	const patched = reopened.entry("backup.json");
+	if (patched === undefined) {
+		throw new Error("no entry");
+	}
+	expect(patched.method).toBe(12);
+	await expect(drain(reopened.entryBytes(patched))).rejects.toThrow(
+		"This backup uses a compression Apotheke does not read. Nothing was changed.",
+	);
+});
+
 it("the scan refuses what v3's scan refuses, with v3's sentences", async () => {
 	// These documents are hand-made, so the sentences are quoted from `Restorer::scan()` and
 	// `::scanTable()` at `5d65939e^` rather than captured: no request makes v3 answer them, because a
