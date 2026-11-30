@@ -179,7 +179,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep. S3b has evidence for :221's archive refusals in test/backup/restore-finish.spec.ts; its other seventeen methods are the lock, the temp sweep and the file-name rules, which are P5's later slices",
    "kind": "retired"
   },
   {
@@ -296,7 +296,7 @@
    "dataProviders": 1,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep. S3a has evidence for 21 of the 29 in test/backup/restores-upload.spec.ts (one case per method, named after it: :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :477 :524 :552 :567 :589 :615) and the four routes' answers are replayed in test/http/restores-api.spec.ts. The eight left are :124 :137 :352 (finish/confirm, S3b-S3c) and :88 :248 :403 :509 :602, which have no v4 subject (no folders, links, lock file, disk or removal leftovers)",
+   "note": "backup/restore: ZIP, staged restore, fence and sweep. 22 of the 29 have evidence. S3a covers :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :477 :524 :552 :567 :589 :615 in test/backup/restores-upload.spec.ts, and the four routes' answers are replayed in test/http/restores-api.spec.ts. S3b adds :124 in test/backup/restore-finish.spec.ts (a digest mismatch and a refused archive each remove the upload), with its answers replayed in test/http/restores-finish.spec.ts. The seven left are :137 :352 (confirm, S3c) and :88 :248 :403 :509 :602, which have no v4 subject (no folders, links, lock file, disk or removal leftovers)",
    "kind": "retired"
   },
   {
@@ -2232,6 +2232,10 @@
   {
    "path": "v4/test/fixtures/php-schema-dump.php",
    "reason": "D36a capture side: dumps v3's applied schema for schema-parity, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/restore-finish-fixture.php",
+   "reason": "D36a capture side: zips v3 makes, and the archives its own Restorer::open() refuses, for the restore-finish fixture, run by hand, never in CI"
   },
   {
    "path": "v4/scripts/backups-fixture-store.php",

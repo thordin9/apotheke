@@ -1,17 +1,21 @@
 // Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
 // `5d65939e^`, the last commit before the PHP app was retired.
 //
-// `POST /api/v1/restores` and three of its five follow-ups (plan §5 Phase 5 S3a, D218): v3's
+// Five of the restore upload's six routes (plan §5 Phase 5 S3a and S3b, D218 and D223): v3's
 // `modules/Backup/Controllers/Api/RestoresController.php`, ported.
 //
 //   POST   /api/v1/restores                 → 201, `Location: /api/v1/restores/<id>`, the upload's view
 //   GET    /api/v1/restores/{id}            → the same view
 //   POST   /api/v1/restores/{id}/chunks/{n} → the same view, after the chunk is stored
+//   POST   /api/v1/restores/{id}/finish     → the same view, plus `backup`: the dry run (S3b)
 //   DELETE /api/v1/restores/{id}            → 204, no body
 //
-// `POST …/finish` and `POST …/confirm` keep answering 501: `finish` reads a zip, and v4 has no zip
-// reader (D218), and `confirm` applies the restore, which is S3c. Neither is registered here, and the
-// router's honest 501 is the answer — the same one they gave before this slice.
+// `POST …/confirm` still answers 501: it applies the restore, which is S3c.
+//
+// **`finish` is the first route whose refusal is on the field `backup` rather than `upload`.** v3
+// calls `answer($run, true)` for it, so a 422 from the archive itself carries `errors.backup` while the
+// upload's own refusals (an incomplete upload, a digest that does not match) stay on `upload`. The
+// distinction is `answer()`'s second argument here, and both are pinned by the capture.
 //
 // Three shapes are v3's and are copied rather than designed:
 //
@@ -37,10 +41,12 @@
 
 import { env } from "cloudflare:workers";
 import { createdAt, UserError } from "../auth/users";
+import { KNOWN_VERSIONS } from "../db/migrations";
 import type { Ctx } from "../http/filters";
 import { apiHeaders, type ProblemCode, problem } from "../http/problem";
 import { INSTALLATION_ID, R2Blobs } from "../platform/blobs";
 import { CONFIG_DEFAULTS } from "../platform/config";
+import { openBackup } from "./restore-open";
 import { effectiveChunk, IDLE, type Manifest, MULTIPART_MARGIN, RestoreUploads } from "./restores";
 
 /** `RestoresController::CODES`: the HTTP status of a refusal => its problem code. */
@@ -95,13 +101,14 @@ const store = (ctx: Ctx): RestoreUploads =>
 		owner: ownerKey(ctx),
 	});
 
-/** `RestoresController::view()`: the seven keys, in v3's order. */
+/** `RestoresController::view()`: the seven keys, in v3's order, then `result`, then the caller's. */
 const view = (
 	ctx: Ctx,
 	id: string,
 	m: Manifest,
 	status = 200,
 	extra: Record<string, string> = {},
+	bodyExtra: Record<string, unknown> = {},
 ): Response => {
 	const body: Record<string, unknown> = {
 		id,
@@ -115,6 +122,7 @@ const view = (
 	if (m.result !== undefined) {
 		body.result = m.result;
 	}
+	Object.assign(body, bodyExtra);
 	return new Response(JSON.stringify(body), {
 		status,
 		headers: {
@@ -125,8 +133,11 @@ const view = (
 	});
 };
 
-/** `RestoresController::answer()`: a `UserError` becomes v3's problem+json, anything else a 500. */
-const answer = async (ctx: Ctx, run: () => Promise<Response>): Promise<Response> => {
+/**
+ * `RestoresController::answer()`: a `UserError` becomes v3's problem+json, anything else a 500.
+ * `backup` puts a 422's message on the field `backup` instead of `upload` — v3's second argument.
+ */
+const answer = async (ctx: Ctx, run: () => Promise<Response>, backup = false): Promise<Response> => {
 	try {
 		return await run();
 	} catch (error) {
@@ -138,7 +149,7 @@ const answer = async (ctx: Ctx, run: () => Promise<Response>): Promise<Response>
 		}
 		const status = CODES[error.status] === undefined ? 422 : error.status;
 		return problem(ctx.path, ctx.config.https, status, CODES[status] as ProblemCode, error.message, {
-			...(status === 422 ? { errors: { upload: error.message } } : {}),
+			...(status === 422 ? { errors: { [backup ? "backup" : "upload"]: error.message } } : {}),
 			...(status === 503 ? { extra: { "Retry-After": "60" } } : {}),
 		});
 	}
@@ -216,3 +227,53 @@ export const apiRestoreDelete = async (ctx: Ctx): Promise<Response> =>
 		await store(ctx).delete(id);
 		return new Response(null, { status: 204 });
 	});
+
+/** `Backups::columns($t)`, from the live schema, with v3's own guard on the interpolation. */
+const columnsOf = async (sql: import("../db/sql").Sql, table: string): Promise<readonly string[]> => {
+	if (!/^[a-z_]+$/.test(table)) {
+		return [];
+	}
+	const rows = await sql.all({ sql: `PRAGMA table_info(${table})` });
+	return rows.map((row) => String(row.name));
+};
+
+/**
+ * `POST /api/v1/restores/{id}/finish`: the upload is checked, then the archive is opened as a dry run.
+ * Nothing is restored — v3's `Restorer::open()` touches no row — and the upload is left `ready`.
+ */
+export const apiRestoreFinish = async (ctx: Ctx): Promise<Response> =>
+	answer(
+		ctx,
+		async () => {
+			const id = ctx.path.replace(/^\/api\/v1\/restores\//, "").replace(/\/finish$/, "");
+			const uploads = store(ctx);
+			const sql = ctx.session.sql;
+			const opened = await uploads.finish(id, (zip) =>
+				openBackup(zip, {
+					known: KNOWN_VERSIONS,
+					columns: (table) => columnsOf(sql, table),
+				}),
+			);
+			// v3 re-reads the record after the dry run (`$this->uploads()->get($id)`), which is one more
+			// write and therefore one more "this request is alive" for the sweep.
+			const manifest = await uploads.get(id);
+			// v3's key order, which is not the order `Opened` happens to build them in.
+			return view(
+				ctx,
+				id,
+				manifest,
+				200,
+				{},
+				{
+					backup: {
+						created_at: opened.created_at,
+						driver: opened.driver,
+						tables: opened.tables,
+						photos: opened.photos,
+						warnings: opened.warnings,
+					},
+				},
+			);
+		},
+		true,
+	);

@@ -25,8 +25,13 @@
 //   * **the symlink, `rmdir`, `.removing-` and create.lock-inode checks have no v4 subject**: object
 //     storage has no folders, links or modes. What survives of them is that an id is matched whole
 //     (`/^[a-f0-9]{32}$/`, anchored) and that a removal is a delete of the keys this store wrote.
-//   * **no `finish()`, `confirm()` or stage**: S3b and S3c. A manifest found in `applying` therefore
-//     has no staged marker to consult, and `interruptedManifest()` answers v3's default branch.
+//   * **`finish()` reads the chunks, and nothing else**: S3b. v3 spooled the uploaded parts into one
+//     temp file, hashed that file, then opened it; here the chunks stay where they are and the hash
+//     and the reader both walk them (`Chunked`), so the two spools, `tempnam()`, the `xb` open and
+//     the `fflush`/`fclose` checks have no subject. What survives is what they were for: every byte
+//     counted, and a short or missing chunk still refuses rather than hashing a truncated file.
+//   * **no `confirm()` or stage**: S3c. A manifest found in `applying` therefore has no staged marker
+//     to consult, and `interruptedManifest()` answers v3's default branch.
 //
 // The manifest is v3's, byte for byte: the same keys in the same order (`owner, size, sha256,
 // chunk_size, received, next, status`, then `fingerprint`/`result`/`pending` only where v3 writes
@@ -35,6 +40,8 @@
 import { UserError } from "../auth/users";
 import type { Blobs } from "../platform/blobs";
 import { ObjectLease } from "../platform/lease";
+import { Sha256 } from "./sha256";
+import type { ZipSource } from "./zip-read";
 
 /** Seconds without a request after which an upload is removed (`RestoreUploads::IDLE`). */
 export const IDLE = 3600;
@@ -203,6 +210,52 @@ const newId = (): string => {
 	return [...raw].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
 
+/** The upload's bytes, as the zip reader wants them: any window, out of the chunks that hold them. */
+class Chunked implements ZipSource {
+	constructor(
+		private readonly blobs: Blobs,
+		private readonly id: string,
+		private readonly manifest: Manifest,
+	) {}
+
+	get size(): number {
+		return this.manifest.size;
+	}
+
+	async read(at: number, length: number): Promise<Uint8Array> {
+		const out = new Uint8Array(Math.max(0, Math.min(length, this.size - at)));
+		let done = 0;
+		while (done < out.length) {
+			const offset = at + done;
+			const index = Math.floor(offset / this.manifest.chunk_size);
+			const within = offset - index * this.manifest.chunk_size;
+			const want = Math.min(out.length - done, this.manifest.chunk_size - within);
+			const bytes = await this.blobs.get(chunkKey(this.id, index));
+			if (bytes === null) {
+				throw new UserError("The chunk could not be stored.", 500);
+			}
+			const chunk = new Uint8Array(bytes);
+			const expected = Math.min(this.manifest.chunk_size, this.size - index * this.manifest.chunk_size);
+			if (chunk.length !== expected) {
+				throw new UserError("The chunk could not be stored.", 500);
+			}
+			out.set(chunk.subarray(within, within + want), done);
+			done += want;
+		}
+		return out;
+	}
+}
+
+/**
+ * `RestoreUploadRemoved`: `finish()` deleted the record and is answering its reason. v3 threw it so
+ * that the delete ran under the lease and the answer still carried the original sentence.
+ */
+class Removed extends Error {
+	constructor(readonly reason: UserError) {
+		super(reason.message);
+	}
+}
+
 /**
  * Chunked restore uploads on one `Blobs` store: `DATA_DIR/uploads/restore/<id>/` in v3's words, which is
  * `uploads/restore/<id>/` here. Only this class writes there.
@@ -313,6 +366,91 @@ export class RestoreUploads {
 				next: manifest.next + 1,
 			});
 		});
+	}
+
+	/**
+	 * `RestoreObjectStore::finish()`: the upload is checked and then opened (a dry run, nothing is
+	 * changed). `open` is the controller's `Restorer::open()`; this method owns the manifest's states.
+	 *
+	 * v3's order, and every sentence of it:
+	 *
+	 *   1. a record that is neither `uploading` nor `ready` is 409 `This upload was confirmed already.`
+	 *   2. `uploading` with fewer bytes than it declared is 409 `The upload is incomplete: N of M …`
+	 *   3. the digest of the assembled bytes is compared with the one the client gave; a mismatch
+	 *      **deletes the record** and answers 422, because the bytes cannot be the file the client
+	 *      named and keeping them would only invite a second finish on the same bad upload
+	 *   4. `ready` is committed **before** `open` runs, so a dry run that refuses still leaves an
+	 *      upload a client can re-finish once it has fixed the archive
+	 *   5. anything `open` throws **deletes the record** and rethrows, which is how a 422 on the field
+	 *      `backup` also ends the upload
+	 *
+	 * The lease is what a delete happens under, so a concurrent chunk cannot land in a record this
+	 * call is removing.
+	 */
+	async finish<T>(id: string, open: (zip: ZipSource, manifest: Manifest) => Promise<T>): Promise<T> {
+		try {
+			return await this.locked(id, async (manifest, etag) => {
+				if (manifest.status !== "uploading" && manifest.status !== "ready") {
+					throw new UserError("This upload was confirmed already.", 409);
+				}
+				let current = manifest;
+				if (current.status === "uploading") {
+					if (current.received !== current.size) {
+						throw new UserError(
+							`The upload is incomplete: ${current.received} of ${current.size} bytes received.`,
+							409,
+						);
+					}
+					const sum = await this.hash(id, current);
+					if (current.sha256 !== null && sum !== current.sha256) {
+						await this.remove(id);
+						throw new Removed(
+							new UserError("The upload does not match its sha256. Start the upload again.", 422),
+						);
+					}
+					current = await this.commit(manifestKey(id), etag, { ...current, status: "ready" });
+				}
+				try {
+					return await open(new Chunked(this.blobs, id, current), current);
+				} catch (error) {
+					await this.remove(id);
+					throw new Removed(error instanceof UserError ? error : new UserError(String(error), 422));
+				}
+			});
+		} catch (error) {
+			if (error instanceof Removed) {
+				// v3 also dropped the id from its index here (`forget()`); there is no index (D220).
+				throw error.reason;
+			}
+			throw error;
+		}
+	}
+
+	/**
+	 * The digest of the assembled upload, chunk by chunk (`RestoreObjectStore::spool()`'s
+	 * `hash_file()`, without the file). A chunk that is not the length the manifest implies is v3's
+	 * `The upload is incomplete:` 409 — the spool would have written a short file and said the same.
+	 */
+	private async hash(id: string, manifest: Manifest): Promise<string> {
+		const sha = new Sha256();
+		let produced = 0;
+		for (let index = 0; index < manifest.next; index += 1) {
+			const bytes = await this.blobs.get(chunkKey(id, index));
+			if (bytes === null) {
+				throw new UserError("The chunk could not be stored.", 500);
+			}
+			const chunk = new Uint8Array(bytes);
+			const expected = Math.min(manifest.chunk_size, manifest.size - index * manifest.chunk_size);
+			if (chunk.length !== expected) {
+				throw new UserError(`The upload is incomplete: ${produced} of ${manifest.size} bytes received.`, 409);
+			}
+			sha.update(chunk);
+			produced += chunk.length;
+		}
+		if (produced !== manifest.size) {
+			throw new UserError(`The upload is incomplete: ${produced} of ${manifest.size} bytes received.`, 409);
+		}
+		return sha.hex();
 	}
 
 	/** Cancel upload `id`: its manifest and its chunks are removed. */

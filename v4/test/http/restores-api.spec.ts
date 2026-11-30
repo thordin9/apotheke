@@ -12,8 +12,9 @@
 // depend on the upload the earlier ones made; the upload's id is v4's own (the capture's was
 // normalised), so `<id>` and `<short>` are replaced as the run makes them.
 //
-// `POST …/finish` and `POST …/confirm` are not here: they answer 501 (S3b, S3c), and `router.spec.ts`
-// is where "no route answers 2xx except the ones this file names" is kept — both are in its 501 set.
+// `POST …/finish` is not here: it is S3b's, and `test/http/restores-finish.spec.ts` replays its own
+// capture against it. `POST …/confirm` still answers 501 (S3c), which is why `router.spec.ts`'s sweep
+// sees that one route refuse rather than answer.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
