@@ -85,6 +85,9 @@ mkdir -p "$DATA_DIR"
 
 # --- the zips ------------------------------------------------------------------------------------
 "$PHP" "$ROOT/v4/scripts/restore-finish-fixture.php" create "$CAP/good.zip" >/dev/null
+# The entries are v3's; the timestamps are pinned, because `addFile()` stamps the file's mtime and a
+# capture that cannot repeat itself is not an oracle (S2 found the same thing on the stored backups).
+"$PHP" "$ROOT/v4/scripts/restore-finish-fixture.php" pin "$CAP/good.zip" >/dev/null
 "$PHP" "$ROOT/v4/scripts/restore-finish-fixture.php" warn "$CAP/good.zip" "$CAP/warn.zip" >/dev/null
 "$PHP" -r '$z=new ZipArchive(); $z->open($argv[1]); file_put_contents($argv[2], $z->getFromName("backup.json"));' \
   "$CAP/good.zip" "$CAP/backup.json"
@@ -229,7 +232,7 @@ step sign_in_after none session POST /api/v1/session --csrf \
 step finish_after_confirm restored session POST "/api/v1/restores/$DONE_ID/finish"
 
 # --- G. a role that may not restore -------------------------------------------------------------
-state user viewer viewer active
+state user viewer viewer active >/dev/null
 step sign_in_viewer none session POST /api/v1/session --csrf \
   --body '{"username":"viewer","password":"'"$PASSWORD"'"}' --drop
 step finish_viewer none session POST "/api/v1/restores/$DONE_ID/finish"

@@ -8,6 +8,7 @@ declare(strict_types=1);
  * zips built by hand to reach refusals the app itself can never produce.
  *
  *     php restore-finish-fixture.php create <out.zip>        # v3's `Backups::create()`, over this DB
+ *     php restore-finish-fixture.php pin <zip>               # one timestamp on every entry, so a capture repeats
  *     php restore-finish-fixture.php warn <in> <out>         # the same zip, minus one photo and one file
  *     php restore-finish-fixture.php craft <dir>             # the refusal zips, and what each is for
  *     php restore-finish-fixture.php open <zip>              # `Restorer::open()`, as JSON
@@ -74,6 +75,29 @@ switch ($verb) {
         $out = (string) ($argv[2] ?? '');
         $made = Config\Services::backups()->create($out);
         echo json_encode($made, JSON_UNESCAPED_SLASHES), "\n";
+        break;
+
+    case 'pin':
+        // `ZipArchive::addFile()` stamps the file's mtime, so two runs of `store()` produce two
+        // different archives for the same catalogue — S2 measured that against the stored backups
+        // (`v4/src/backup/zip.ts`). The *entries* are v3's; only the timestamp field is pinned, which
+        // no answer reads and which makes the fixture reproducible.
+        $path = (string) ($argv[2] ?? '');
+        $at = strtotime('2026-11-12 09:30:00 UTC');
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            fwrite(STDERR, "cannot open $path\n");
+            exit(1);
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (!$zip->setMtimeName($name, $at)) {
+                fwrite(STDERR, "cannot pin $name\n");
+                exit(1);
+            }
+        }
+        $zip->close();
+        echo json_encode(['pinned' => $at], JSON_UNESCAPED_SLASHES), "\n";
         break;
 
     case 'warn':
