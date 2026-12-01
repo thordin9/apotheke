@@ -1,7 +1,8 @@
 // Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
 // `5d65939e^`, the last commit before the PHP app was retired.
 //
-// Chunked restore uploads (plan §5 Phase 5 S3a, D218): the store half of `POST /api/v1/restores…`.
+// Chunked restore uploads (plan §5 Phase 5 S3a–S3c, D218): the store half of `POST /api/v1/restores…`,
+// and — from S3c — `confirm()`, the protocol that turns a finished upload into an outcome.
 //
 // v3 has two implementations of this store and the class chooses between them
 // (`modules/Backup/RestoreUploads.php`, `:113-127`): the filesystem one, which serialises with
@@ -30,8 +31,15 @@
 //     and the reader both walk them (`Chunked`), so the two spools, `tempnam()`, the `xb` open and
 //     the `fflush`/`fclose` checks have no subject. What survives is what they were for: every byte
 //     counted, and a short or missing chunk still refuses rather than hashing a truncated file.
-//   * **no `confirm()` or stage**: S3c. A manifest found in `applying` therefore has no staged marker
-//     to consult, and `interruptedManifest()` answers v3's default branch.
+//   * **`confirm()` writes `applying` and the outcome, and never applies anything itself**: the
+//     restore is the caller's (S3d), handed in as a function, exactly as v3 took a `Closure`. No route
+//     calls it yet, because on every backend v4 ships `RestoreConfirmJob::asynchronous()` is true —
+//     `Sql` has no connection — so the controller answers 202 and the job is S4. That is why this
+//     method is dead code until S4, said here rather than discovered later.
+//   * **the staged branches of `interruptedManifest()` are carried, and the stage is optional**: a
+//     stopped restore whose swap committed is `restored` (APPLIED) or `restored` with a second warning
+//     (REPLACED), and one that never swapped is `failed` with v3's sentence (NONE); with no stage
+//     (S3a's four routes) the default `interrupted` branch is what v3 answers with no stage too.
 //
 // The manifest is v3's, byte for byte: the same keys in the same order (`owner, size, sha256,
 // chunk_size, received, next, status`, then `fingerprint`/`result`/`pending` only where v3 writes
@@ -40,6 +48,8 @@
 import { UserError } from "../auth/users";
 import type { Blobs } from "../platform/blobs";
 import { ObjectLease } from "../platform/lease";
+import type { RestoreStage } from "./restore-stage";
+import { APPLIED, NONE, REPLACED } from "./restore-stage";
 import { Sha256 } from "./sha256";
 import type { ZipSource } from "./zip-read";
 
@@ -128,6 +138,13 @@ export interface RestoreUploadsOptions {
 	 */
 	readonly mtime?: (key: string) => Promise<number | null>;
 	/**
+	 * `RestoreUploads`' `$stage`: the staged restore, when the database is batch-only (v3's D1 branch).
+	 * Its `outcome()` is what tells a stopped restore that it was applied, and `sweep()` drops a
+	 * stopped restore's leftover copies (N-1705). Optional: S3a's four routes need no stage, and a
+	 * request without a database hands none.
+	 */
+	readonly stage?: () => RestoreStage;
+	/**
 	 * v3's `$afterLock` seam: runs on the manifest's key once the lease is taken, before the checks
 	 * that follow it. It is how v3's tests reach "the manifest changed under the lock"; a test may
 	 * answer a promise, which this store awaits before it goes on.
@@ -194,15 +211,48 @@ export const decode = (json: string): Manifest | null => {
 };
 
 /**
- * `RestoreUploads::interruptedManifest()`: the outcome of a restore found stopped. S3a has no stage, so
- * only v3's default branch exists: `interrupted`, carrying the fingerprint it had written. The staged
- * branches (`:574-577`) are S3c's, and they are named in the spec rather than faked.
+ * `RestoreUploads::interruptedManifest()` (`:581-595`): the outcome of a restore found stopped.
+ *
+ * Without a stage it is v3's default branch — `interrupted`, carrying the fingerprint that was written
+ * before the restore started. With one, `restore_marker` tells instead: the run swapped in and is the
+ * last one (`APPLIED`) or a later restore replaced it (`REPLACED`) both answer `restored`, because the
+ * rows are in and only the steps after them did not run; a run that never swapped is `failed` with
+ * "Nothing was changed"; anything the marker cannot say is the default branch. v3 wrapped
+ * `outcome()` in a `try` and treated a database error as "cannot say", which is what this does.
  */
-export const interruptedManifest = (m: Manifest): Manifest => ({
-	...m,
-	status: "interrupted",
-	result: { error: INTERRUPTED, sha256: m.fingerprint ?? null },
-});
+export const interruptedManifest = async (
+	id: string,
+	m: Manifest,
+	stage?: RestoreStage,
+): Promise<Manifest> => {
+	let outcome: string | null = null;
+	if (stage !== undefined) {
+		try {
+			outcome = await stage.outcome(id);
+		} catch {
+			outcome = null;
+		}
+	}
+	const restored = (warnings: readonly string[]): Manifest => ({
+		...m,
+		status: "restored",
+		result: { tables: [], photos: 0, warnings, token_cleared: false },
+	});
+	switch (outcome) {
+		case APPLIED:
+			return restored([APPLIED_AFTER_STOP]);
+		case REPLACED:
+			return restored([APPLIED_AFTER_STOP, REPLACED_SINCE]);
+		case NONE:
+			return { ...m, status: "failed", result: { error: NOT_APPLIED } };
+		default:
+			return {
+				...m,
+				status: "interrupted",
+				result: { error: INTERRUPTED, sha256: m.fingerprint ?? null },
+			};
+	}
+};
 
 /** 32 lowercase hex, v3's `bin2hex(random_bytes(16))`. */
 const newId = (): string => {
@@ -453,6 +503,101 @@ export class RestoreUploads {
 		return sha.hex();
 	}
 
+	/**
+	 * `RestoreUploads::confirm()` (`:362-405`), v3's object-storage shape: run `restore` on the checked
+	 * upload `id` while it is locked, and keep only the outcome.
+	 *
+	 *   1. `interrupted`   → 409 `INTERRUPTED` — it may have been applied, so it is never tried twice
+	 *   2. `restored`      → the kept answer, unchanged; confirm again never restores twice (N-1588)
+	 *   3. `failed`        → `UserError(result.error ?? 'The restore failed.')`
+	 *   4. not `ready`     → 409 `Finish the upload first.`
+	 *   5. `applying` is committed **with `fingerprint` = the zip's sha256**, and settled before
+	 *      `restore` is called (N-1594), so a restore that dies is found as interrupted
+	 *   6. a 409 from `restore` (another restore is running, nothing applied) writes the manifest back
+	 *      to `ready`, so it is confirmable again
+	 *   7. any other throw removes the bytes and keeps `failed` + `{"error"}`, then rethrows
+	 *   8. success removes the bytes and keeps `restored` + the answer as `result`
+	 *
+	 * `restore` receives the upload's bytes as a `ZipSource` and the manifest, where v3 passed a path
+	 * and an optional `LeaseHold`; the hold has no v4 subject here — this call holds the upload's lease
+	 * for its whole duration, and renewing it from inside a long restore is S3d's question.
+	 * `beforeApply` is v3's third parameter, kept with no caller, as `store()`'s `$proceed` was.
+	 *
+	 * **One v3 inconsistency, and which side is carried.** `RestoreObjectStore::confirm()` turns a
+	 * `LeaseDenied` — the fence having moved under the restore — into `UserError(BUSY, 409)` from
+	 * *inside* a `catch`, so that error bypasses the `catch (\Throwable)` below it and the manifest is
+	 * left `applying` with the bytes still in place. The filesystem implementation has no such branch,
+	 * and `testConfirmRestoresOnceAndKeepsOnlyTheOutcome` (:137) pins *its* rule: any 409 makes the
+	 * upload ready again. v4 has neither a `LeaseDenied` nor a fence here, so the tested rule is the
+	 * one carried, and the special case is named rather than reproduced.
+	 */
+	async confirm<T extends Record<string, unknown>>(
+		id: string,
+		restore: (zip: ZipSource, manifest: Manifest) => Promise<T>,
+		beforeApply?: () => void | Promise<void>,
+	): Promise<T> {
+		return await this.locked(id, async (manifest, etag) => {
+			if (manifest.status === "interrupted") {
+				throw new UserError(INTERRUPTED, 409);
+			}
+			if (manifest.status === "restored") {
+				return (manifest.result ?? {}) as T;
+			}
+			if (manifest.status === "failed") {
+				const kept = manifest.result?.error;
+				throw new UserError(typeof kept === "string" && kept !== "" ? kept : "The restore failed.", 422);
+			}
+			if (manifest.status !== "ready") {
+				throw new UserError("Finish the upload first.", 409);
+			}
+			if (beforeApply !== undefined) {
+				await beforeApply();
+			}
+			const sum = manifest.sha256 ?? (await this.hash(id, manifest));
+			const applying: Manifest = { ...manifest, status: "applying", fingerprint: sum };
+			await this.commit(manifestKey(id), etag, applying);
+			const marked = await this.blobs.head(manifestKey(id));
+			if (marked === null) {
+				throw new UserError(NOT_FOUND, 404);
+			}
+			try {
+				const out = await restore(new Chunked(this.blobs, id, applying), applying);
+				await this.removeChunks(id);
+				await this.commit(manifestKey(id), marked.etag, {
+					...manifest,
+					status: "restored",
+					result: out,
+				});
+				return out;
+			} catch (error) {
+				if (error instanceof UserError && error.status === 409) {
+					// Not applied: ready to confirm again.
+					await this.commit(manifestKey(id), marked.etag, manifest);
+				} else {
+					await this.removeChunks(id);
+					await this.commit(manifestKey(id), marked.etag, {
+						...manifest,
+						status: "failed",
+						result: { error: error instanceof UserError ? error.message : "The restore failed." },
+					});
+				}
+				throw error;
+			}
+		});
+	}
+
+	/** Remove the uploaded bytes (v3's `@unlink($zip)` / `deleteBytes()`), keeping the manifest. */
+	private async removeChunks(id: string): Promise<void> {
+		for (const key of await this.blobs.list(`${ROOT}${id}/chunks/`)) {
+			await this.blobs.delete(key);
+		}
+	}
+
+	/** `RestoreUploads::stage()`: the staged restore, when this store was given one. */
+	private stage(): RestoreStage | undefined {
+		return this.options.stage?.();
+	}
+
 	/** Cancel upload `id`: its manifest and its chunks are removed. */
 	async delete(id: string): Promise<void> {
 		await this.locked(id, async () => {
@@ -470,6 +615,9 @@ export class RestoreUploads {
 		for (const id of await this.ids()) {
 			await this.removeFree(id, (modified) => modified !== null && modified <= limit);
 		}
+		// N-1705: a stopped restore's leftover copies, unless a staged restore holds the lock. v3 swept
+		// them here, after the uploads and for the same reason: nothing else ever runs.
+		await this.stage()?.sweep();
 	}
 
 	/** How many uploads are there (any owner)? */
@@ -549,8 +697,15 @@ export class RestoreUploads {
 				etag = fresh.etag;
 			}
 			if (manifest.status === "applying") {
-				// Nobody holds this upload's lease but us, so that restore has stopped (N-1594).
-				manifest = await this.commit(manifestKey(id), etag, interruptedManifest(manifest));
+				// Nobody holds this upload's lease but us, so that restore has stopped (N-1594). v3
+				// deletes the zip here before it writes the outcome (`:552`), so a stopped restore's
+				// bytes are never kept; on object storage the bytes are the chunks.
+				await this.removeChunks(id);
+				manifest = await this.commit(
+					manifestKey(id),
+					etag,
+					await interruptedManifest(id, manifest, this.stage()),
+				);
 				const fresh = await this.blobs.head(manifestKey(id));
 				if (fresh === null) {
 					throw new UserError(NOT_FOUND, 404);

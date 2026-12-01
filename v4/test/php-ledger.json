@@ -269,16 +269,16 @@
    "dataProviders": 2,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "note": "backup/restore: the fence. 2 of the 5 methods have evidence in v4/test/backup/restore-fence.spec.ts — :46 testATransactionDoesNotCommitAfterTheFenceIsTaken and :73 testSettingsAndUndoCheckTheFenceInsideTheCommit (first half: its undo half has no v4 module) — plus release(). The three left have no v4 subject: :134 and :184 are about a second connection waiting on a held row, and :234 is a bridge, a link and a byte comparison across a takeover",
    "kind": "retired"
   },
   {
    "path": "tests/Modules/Backup/RestoreStageTest.php",
    "methods": 15,
    "dataProviders": 15,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "state": "ported",
+   "target": "v4/test/backup/restore-stage.spec.ts",
+   "note": "backup/restore: the staged restore on a batch-only database — begin/stage/swap/drop, the lock, the sweep, preflight and the sequences. All 15 methods have a case named after them in v4/test/backup/restore-stage.spec.ts, on the sqlite batch provider of each (v4 has no other dialect and no connection: plan §10). The PostgreSQL branches of liveBytes/stage/swap/seq and the connection branch of liveBytes have no v4 subject and are named in that file's header",
    "kind": "retired"
   },
   {
@@ -296,7 +296,7 @@
    "dataProviders": 1,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep. 22 of the 29 have evidence. S3a covers :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :477 :524 :552 :567 :589 :615 in test/backup/restores-upload.spec.ts, and the four routes' answers are replayed in test/http/restores-api.spec.ts. S3b adds :124 in test/backup/restore-finish.spec.ts (a digest mismatch and a refused archive each remove the upload), with its answers replayed in test/http/restores-finish.spec.ts. The seven left are :137 :352 (confirm, S3c) and :88 :248 :403 :509 :602, which have no v4 subject (no folders, links, lock file, disk or removal leftovers)",
+   "note": "backup/restore: chunked restore uploads, the dry run and the confirm. 24 of the 29 have evidence. S3a covers :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :524 :552 :567 :589 :615 in test/backup/restores-upload.spec.ts, with the four routes' answers replayed in test/http/restores-api.spec.ts. S3b adds :124 in test/backup/restore-finish.spec.ts (a digest mismatch and a refused archive each remove the upload), replayed in test/http/restores-finish.spec.ts. S3c adds :137 and :352 in test/backup/restores-confirm.spec.ts, with interruptedManifest()'s staged branches. The five left have no v4 subject: :88 :248 :403 :509 :602 (no folders, links, lock file, disk or removal leftovers)",
    "kind": "retired"
   },
   {
