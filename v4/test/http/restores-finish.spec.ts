@@ -11,7 +11,7 @@
 // fixture holds `<datetime>` because the value is a clock reading, and this file asserts that v4
 // answers the literal the archive carries (`fixture.clock`) *and* that the rest of the body matches.
 //
-// `confirm` is not replayed: it is S3c and still answers 501. Its captured 409
+// `confirm` is not replayed: it is S4 (D228 — v4 has no synchronous confirm) and still answers 501. Its captured 409
 // (`finish_after_confirm`) is reproduced by seeding the record's status, which is the state confirm
 // leaves behind.
 

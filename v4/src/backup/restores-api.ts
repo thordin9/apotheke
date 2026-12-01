@@ -10,7 +10,10 @@
 //   POST   /api/v1/restores/{id}/finish     → the same view, plus `backup`: the dry run (S3b)
 //   DELETE /api/v1/restores/{id}            → 204, no body
 //
-// `POST …/confirm` still answers 501: it applies the restore, which is S3c.
+// `POST …/confirm` still answers 501: D228 moves the route to S4, because v4 has no synchronous
+// confirm at all (`Sql` has no `connection()`, so v3's `asynchronous()` is true on every backend it
+// ships). S3c landed the store's side of it — `RestoreUploads.confirm()` and its protocol — with no
+// route to call it, the same way S2 landed a writer with no route.
 //
 // **`finish` is the first route whose refusal is on the field `backup` rather than `upload`.** v3
 // calls `answer($run, true)` for it, so a 422 from the archive itself carries `errors.backup` while the
