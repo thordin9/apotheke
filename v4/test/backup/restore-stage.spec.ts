@@ -428,6 +428,10 @@ describe("RestoreStage", () => {
 	 */
 	it("testTheLeaseUsesTheDatabaseClockAndTheSweepReadsFirst", async () => {
 		const dst = await target();
+		// v3's pattern escapes `_`: a table whose name merely *looks* like a copy (`apotheke?stage?…`)
+		// is not one, and the sweep must still take the no-write path. Without the case the escape is
+		// invisible — measured: dropping `ESCAPE '!'` survives every other case in this file.
+		await dst.batch([statement("CREATE TABLE apothekeXstageZtrap (id INTEGER)")]);
 		const exec = recording(dst);
 		expect(await new RestoreStage(exec).sweep()).toBe(true);
 		expect(exec.runs).toHaveLength(0); // nothing to clear: no write
