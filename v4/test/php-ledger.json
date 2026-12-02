@@ -258,9 +258,9 @@
    "path": "tests/Modules/Backup/RestoreConfirmJobTest.php",
    "methods": 15,
    "dataProviders": 4,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "state": "ported",
+   "target": "v4/test/jobs/restore-confirm.spec.ts",
+   "note": "backup/restore: restore.confirm is a job on every v4 backend (D228). All 15 methods of tests/Modules/Backup/RestoreConfirmJobTest.php have evidence in test/jobs/restore-confirm.spec.ts, named after them: :67 :76 :99 :120 :133 :148 :173 :203 :223 :253 :268 :289 :343 :379 :407. :67 asserts v4's answer rather than v3's three executors (Sql has no connection()); :203 is v4's own shape of 'through the production bridge' (every store is R2Blobs); :407 runs 0033's plan twice over duplicate rows.",
    "kind": "retired"
   },
   {
@@ -294,9 +294,9 @@
    "path": "tests/Modules/Backup/RestoreUploadsTest.php",
    "methods": 29,
    "dataProviders": 1,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup/restore: chunked restore uploads, the dry run and the confirm. 24 of the 29 have evidence. S3a covers :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :524 :552 :567 :589 :615 in test/backup/restores-upload.spec.ts, with the four routes' answers replayed in test/http/restores-api.spec.ts. S3b adds :124 in test/backup/restore-finish.spec.ts (a digest mismatch and a refused archive each remove the upload), replayed in test/http/restores-finish.spec.ts. S3c adds :137 and :352 in test/backup/restores-confirm.spec.ts, with interruptedManifest()'s staged branches. The five left have no v4 subject: :88 :248 :403 :509 :602 (no folders, links, lock file, disk or removal leftovers)",
+   "state": "ported",
+   "target": "v4/test/backup/restores-upload.spec.ts",
+   "note": "backup/restore: chunked restore uploads, the dry run and the confirm. All 29 methods: 24 with evidence (S3a :41 :51 :62 :101 :176 :190 :220 :271 :294's cap half :314 :332 :391 :415 :438 :461 :524 :552 :567 :589 :615; S3b :124; S3c :137 :352) and 5 with no v4 subject (:88 :248 :403 :509 :602 - no folders, links, lock file, disk or removal leftovers). The confirm route exists as of S4, so :137 and :352 are exercised through the job as well as through the store.",
    "kind": "retired"
   },
   {
@@ -404,7 +404,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/problem.spec.ts",
-   "note": "S1.7: all six ported to v4/test/http/problem.spec.ts, one test per method. The units are v4/src/http/problem.ts: `json()` (:149) is `ApiResponse::json()` \u2014 UTF-8, `no-store`, slashes and non-ASCII unescaped; `problem()` (:101) is `::problem()` \u2014 type/title/status/detail/code in PHP's order, `no-store`, `errors` only for a non-empty map, `Retry-After` as a header; `isApi()` (:17) is `::isApi()` over v3's nine paths; `apiHeaders()` (:71) is `ApiSecurityPolicy::headers()` \u2014 the six headers, HSTS only over https. Three deltas recorded, none a shape change: `isApi()` accepts a path with or without its leading slash (v3 compared `'/api'` and the `'/api/'` prefix; every routed path starts with the slash, so the chain sees the same answer); `json()` carries the whole `/api` header set where v3 set `Content-Type` and `Cache-Control` and left the rest to `ApiSecurityPolicy`; and `Retry-After` is `problem()`'s `extra` header rather than v3's sixth positional integer. What the chain makes of these answers is `router.spec.ts`'s and `refusal-cache.spec.ts`'s subject, not this row's.",
+   "note": "S1.7: all six ported to v4/test/http/problem.spec.ts, one test per method. The units are v4/src/http/problem.ts: `json()` (:149) is `ApiResponse::json()` — UTF-8, `no-store`, slashes and non-ASCII unescaped; `problem()` (:101) is `::problem()` — type/title/status/detail/code in PHP's order, `no-store`, `errors` only for a non-empty map, `Retry-After` as a header; `isApi()` (:17) is `::isApi()` over v3's nine paths; `apiHeaders()` (:71) is `ApiSecurityPolicy::headers()` — the six headers, HSTS only over https. Three deltas recorded, none a shape change: `isApi()` accepts a path with or without its leading slash (v3 compared `'/api'` and the `'/api/'` prefix; every routed path starts with the slash, so the chain sees the same answer); `json()` carries the whole `/api` header set where v3 set `Content-Type` and `Cache-Control` and left the rest to `ApiSecurityPolicy`; and `Retry-After` is `problem()`'s `extra` header rather than v3's sixth positional integer. What the chain makes of these answers is `router.spec.ts`'s and `refusal-cache.spec.ts`'s subject, not this row's.",
    "kind": "retired"
   },
   {
@@ -566,7 +566,7 @@
    "dataProviders": 3,
    "state": "dropped",
    "target": "",
-   "note": "S1.7 citations (D168/D170): every `tests/`, `modules/` and `app/Config` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D109). All six methods are v3's D1-bridge selection, which v4 replaced with one discriminated union and the platform's bindings. testD1NeedsR2Storage (:28) and testR2StorageNeedsD1 (:44) assert config_db_driver()'s coupling of DB_DRIVER=d1 to STORAGE_BACKEND=r2 in both directions (modules/Core/Config/config-functions.php:172-177); v4 has no STORAGE_BACKEND at all \u2014 files live in R2 hosted and in the disk bucket self-host (v4/src/platform/blobs.ts:1-4) for every mode \u2014 so \"r2 without d1\" is allowed by design rather than refused. testD1TranslatesToTheFixedBridge (:66) and testAD1DsnNeverSelectsTheBridgeForAnotherDriver (:76) assert DsnTranslator's fixed bridge host (modules/Core/Config/DsnTranslator.php:16-19, :42-51) and config_dsn()/config_migrate_where() (config-functions.php:186, :199); v4 has no DSN string and DatabaseConfig's d1 arm carries no host field (v4/src/platform/config.ts:106-115), so an operator cannot point d1 elsewhere at all. testStorageModeServesTheBatchOnlyBridgeExecutor (:82) asserts Services::sqlExecutor() handing out $db->batch() for a d1 connection and ConnectionExecutor otherwise (app/Config/Services.php:319-332) \u2014 a CI4 service-container fact; v4 picks the driver in requestSql() (v4/src/db/request-sql.ts:15-24) and each driver's unit is one call in its own spec (v4/src/db/d1.ts:50, v4/test/rqlite.spec.ts:104). testDefaultsStayLocal (:57) asserts the storage block's local/104857600/http://r2.internal defaults (config-functions.php:72-75), bridge-era keys with no v4 counterpart. The surviving subjects are already native, not owed: the driver is inferred from what is configured and refused when it is not one of the three (v4/src/platform/config.ts:175-200; asserted for the inference at v4/test/rqlite.spec.ts:301-311 and for the refusal at :329-342), an unset variable is a default and an empty one is not a value (config.ts:48-53; v4/test/platform.spec.ts:15-21). The one sliver with no spec is requestSql()'s switch, judged not worth a test: DatabaseConfig is a discriminated union, so no runtime path can hand the d1 arm another driver's Sql, and a test over an 8-line switch would restate its source. Deltas recorded, not changed: v4 allows R2 storage without d1 (v3 refused it), and DB_DRIVER accepts rqlite where config_db_driver() allowed only sqlite/pgsql/d1 (config-functions.php:169) \u2014 the self-host driver is v4's addition, not a lost rule.",
+   "note": "S1.7 citations (D168/D170): every `tests/`, `modules/` and `app/Config` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D109). All six methods are v3's D1-bridge selection, which v4 replaced with one discriminated union and the platform's bindings. testD1NeedsR2Storage (:28) and testR2StorageNeedsD1 (:44) assert config_db_driver()'s coupling of DB_DRIVER=d1 to STORAGE_BACKEND=r2 in both directions (modules/Core/Config/config-functions.php:172-177); v4 has no STORAGE_BACKEND at all — files live in R2 hosted and in the disk bucket self-host (v4/src/platform/blobs.ts:1-4) for every mode — so \"r2 without d1\" is allowed by design rather than refused. testD1TranslatesToTheFixedBridge (:66) and testAD1DsnNeverSelectsTheBridgeForAnotherDriver (:76) assert DsnTranslator's fixed bridge host (modules/Core/Config/DsnTranslator.php:16-19, :42-51) and config_dsn()/config_migrate_where() (config-functions.php:186, :199); v4 has no DSN string and DatabaseConfig's d1 arm carries no host field (v4/src/platform/config.ts:106-115), so an operator cannot point d1 elsewhere at all. testStorageModeServesTheBatchOnlyBridgeExecutor (:82) asserts Services::sqlExecutor() handing out $db->batch() for a d1 connection and ConnectionExecutor otherwise (app/Config/Services.php:319-332) — a CI4 service-container fact; v4 picks the driver in requestSql() (v4/src/db/request-sql.ts:15-24) and each driver's unit is one call in its own spec (v4/src/db/d1.ts:50, v4/test/rqlite.spec.ts:104). testDefaultsStayLocal (:57) asserts the storage block's local/104857600/http://r2.internal defaults (config-functions.php:72-75), bridge-era keys with no v4 counterpart. The surviving subjects are already native, not owed: the driver is inferred from what is configured and refused when it is not one of the three (v4/src/platform/config.ts:175-200; asserted for the inference at v4/test/rqlite.spec.ts:301-311 and for the refusal at :329-342), an unset variable is a default and an empty one is not a value (config.ts:48-53; v4/test/platform.spec.ts:15-21). The one sliver with no spec is requestSql()'s switch, judged not worth a test: DatabaseConfig is a discriminated union, so no runtime path can hand the d1 arm another driver's Sql, and a test over an 8-line switch would restate its source. Deltas recorded, not changed: v4 allows R2 storage without d1 (v3 refused it), and DB_DRIVER accepts rqlite where config_db_driver() allowed only sqlite/pgsql/d1 (config-functions.php:169) — the self-host driver is v4's addition, not a lost rule.",
    "kind": "retired"
   },
   {
@@ -629,7 +629,7 @@
    "dataProviders": 12,
    "state": "scheduled",
    "target": "P5",
-   "note": "jobs table replaced by DO alarms (P5)",
+   "note": "the jobs table stayed (D240) and is ported: 13 of 14 methods in test/jobs/queue.spec.ts, named after them (:49 :73 :80 :90 :107 :119 :142 :162 :175 :186 :198 :235 :250). :267 reads the PHP source for BEGIN/COMMIT, which a Worker cannot do at runtime; the property is Sql's (no transaction at all). Scheduled because one method has no case.",
    "kind": "retired"
   },
   {
@@ -638,7 +638,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P5",
-   "note": "jobs table replaced by DO alarms (P5)",
+   "note": "the runner is ported: 7 of 8 methods in test/jobs/runner.spec.ts, named after them (:46 :55 :62 :69 :80 :103 :127). :143 (work()'s polling limits) has no v4 subject: there is no CLI worker; an alarm runs one job. Scheduled because one method has no case.",
    "kind": "retired"
   },
   {
@@ -647,7 +647,7 @@
    "dataProviders": 1,
    "state": "scheduled",
    "target": "P5",
-   "note": "jobs table replaced by DO alarms (P5)",
+   "note": "no CLI in v4: the alarm (src/jobs/trigger.ts) replaces `php spark jobs:work` (D240)",
    "kind": "retired"
   },
   {
@@ -728,7 +728,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/log/redact.spec.ts",
-   "note": "S1.7 (opened at 22 rows / 153 methods): `RedactingFileHandler::strip()` (`modules/Core/Log/RedactingFileHandler.php:25-31`, read at `5d65939e^`) is policy about the data, not plumbing, so it survives the file transport it was written for (D165): ported as v4/src/log/redact.ts and applied at the one write, `logServerError` (v4/src/http/server-error.ts:63, read at `bf65914a`), so a constraint failure's `DETAIL:` never reaches console.error. v3's two methods' cases are at v4/test/log/redact.spec.ts string for string: the row detail dropped to the last driver line, a value that itself holds the driver line, a lower-case `detail:`, a localised `D\u00c9TAIL :` label (#101 N-75), a query error with no detail keeping its driver line, and a message with no detail untouched. The file transport is gone, so the first method's 'the shipped log uses it' `Config\\Logger` assertion retires with CI4's Logger config and is replaced by the line the deployed path writes. Ported at `bf65914a` on D165's condition - every case it names exists in the tree.",
+   "note": "S1.7 (opened at 22 rows / 153 methods): `RedactingFileHandler::strip()` (`modules/Core/Log/RedactingFileHandler.php:25-31`, read at `5d65939e^`) is policy about the data, not plumbing, so it survives the file transport it was written for (D165): ported as v4/src/log/redact.ts and applied at the one write, `logServerError` (v4/src/http/server-error.ts:63, read at `bf65914a`), so a constraint failure's `DETAIL:` never reaches console.error. v3's two methods' cases are at v4/test/log/redact.spec.ts string for string: the row detail dropped to the last driver line, a value that itself holds the driver line, a lower-case `detail:`, a localised `DÉTAIL :` label (#101 N-75), a query error with no detail keeping its driver line, and a message with no detail untouched. The file transport is gone, so the first method's 'the shipped log uses it' `Config\\Logger` assertion retires with CI4's Logger config and is replaced by the line the deployed path writes. Ported at `bf65914a` on D165's condition - every case it names exists in the tree.",
    "kind": "retired"
   },
   {
@@ -1016,7 +1016,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/html/layout.spec.ts",
-   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Five of the six methods' subjects are v4's, asserted in v4/test/html/layout.spec.ts. `testEveryValueIsEscapedAndNoSessionIsStartedForAnErrorPage`: every shell value escaped from hostile settings, the message escaped, no inline script or style, and the 404 error page answers no Set-Cookie. `testABrokenUserReadGivesNoRoleClass`: nobody and an admin get no role class, a real role gets role-<key> plus a no- for each permission it lacks plus is-guest. `testTheMenuShowsTheLinksTheRoleMayUseAndReadsTheUserOnce`: the link table for an admin and for a users-only manager, whose Settings link is /settings/security. `testSafeBackRefusesControlCharacters`: six control characters refused, four paths kept, //host and /\\\\host refused. The icon half of `testThemeCookie` (an unknown name is an empty icon) too; its theme half is v4/test/settings.spec.ts (theme_default auto|light|dark, anything else auto). Dropped as v3 mechanism, subject named: `testTheErrorPageFallsBackToThePlainPageAndLogsOnlyTheClass` guarded a lazy page closure that could throw while the shell was drawn (modules/Layout/ErrorPage.php:29-46: `html()` calls the closure at `:32` inside its `try`, the catch at `:39` logs the class at `:42` and answers `FALLBACK_PREFIX` at `:44`); v4's error page is a pure function of the settings read before routing (src/html/views.ts:104), so the guarded failure cannot occur inside it. Also dropped: the throwing-read half of the role class (Viewer.php:66-69 catches a closure's throw; v4 passes a resolved viewer or null, src/html/menu.ts:43) and 'the user is read once' (v3's closure cache, no v4 shape). The theme cookie is read now (D152): the `theme` cookie when it is one of `auto|light|dark`, compared exactly as `Theme::pref()` compares it, else `theme_default` \u2014 `POST /theme` stays P2, so the client still writes the cookie and the server only reads it. The two gaps this row reported are closed at other sites: the 5xx that carried the exception's text is D151 (v4/src/http/server-error.ts answers one fixed sentence, and the log carries the class plus the stripped text at the site that caught it, D161/D165), and nothing describes the theme as the setting's alone.",
+   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Five of the six methods' subjects are v4's, asserted in v4/test/html/layout.spec.ts. `testEveryValueIsEscapedAndNoSessionIsStartedForAnErrorPage`: every shell value escaped from hostile settings, the message escaped, no inline script or style, and the 404 error page answers no Set-Cookie. `testABrokenUserReadGivesNoRoleClass`: nobody and an admin get no role class, a real role gets role-<key> plus a no- for each permission it lacks plus is-guest. `testTheMenuShowsTheLinksTheRoleMayUseAndReadsTheUserOnce`: the link table for an admin and for a users-only manager, whose Settings link is /settings/security. `testSafeBackRefusesControlCharacters`: six control characters refused, four paths kept, //host and /\\\\host refused. The icon half of `testThemeCookie` (an unknown name is an empty icon) too; its theme half is v4/test/settings.spec.ts (theme_default auto|light|dark, anything else auto). Dropped as v3 mechanism, subject named: `testTheErrorPageFallsBackToThePlainPageAndLogsOnlyTheClass` guarded a lazy page closure that could throw while the shell was drawn (modules/Layout/ErrorPage.php:29-46: `html()` calls the closure at `:32` inside its `try`, the catch at `:39` logs the class at `:42` and answers `FALLBACK_PREFIX` at `:44`); v4's error page is a pure function of the settings read before routing (src/html/views.ts:104), so the guarded failure cannot occur inside it. Also dropped: the throwing-read half of the role class (Viewer.php:66-69 catches a closure's throw; v4 passes a resolved viewer or null, src/html/menu.ts:43) and 'the user is read once' (v3's closure cache, no v4 shape). The theme cookie is read now (D152): the `theme` cookie when it is one of `auto|light|dark`, compared exactly as `Theme::pref()` compares it, else `theme_default` — `POST /theme` stays P2, so the client still writes the cookie and the server only reads it. The two gaps this row reported are closed at other sites: the 5xx that carried the exception's text is D151 (v4/src/http/server-error.ts answers one fixed sentence, and the log carries the class plus the stripped text at the site that caught it, D161/D165), and nothing describes the theme as the setting's alone.",
    "kind": "retired"
   },
   {
@@ -1115,7 +1115,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/branding-web.spec.ts",
-   "note": "the five public branding paths, method for method (:54 :68 :76 :87 :95 :107 :122) \u2014 `v4/test/http/branding-web.spec.ts`, which replays v3's own answers from `test/fixtures/php-branding.json`",
+   "note": "the five public branding paths, method for method (:54 :68 :76 :87 :95 :107 :122) — `v4/test/http/branding-web.spec.ts`, which replays v3's own answers from `test/fixtures/php-branding.json`",
    "kind": "retired"
   },
   {
@@ -1457,7 +1457,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/branding-web.spec.ts",
-   "note": "the same surface byte for byte in v3's three states (:428) \u2014 the 43 captured answers are replayed by `v4/test/http/branding-web.spec.ts`",
+   "note": "the same surface byte for byte in v3's three states (:428) — the 43 captured answers are replayed by `v4/test/http/branding-web.spec.ts`",
    "kind": "retired"
   },
   {

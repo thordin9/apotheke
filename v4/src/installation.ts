@@ -18,6 +18,8 @@ import { D1Sql } from "./db/d1";
 import { rqliteSql } from "./db/rqlite";
 import type { Row, Sql, Statement } from "./db/sql";
 import type { Env } from "./env";
+import { confirmDeps, nextAlarm, runnerFor } from "./jobs/trigger";
+import { INSTALLATION_ID, R2Blobs } from "./platform/blobs";
 import { clockFrom } from "./platform/clock";
 import { loadConfig, loadDatabaseConfig } from "./platform/config";
 import { prepareInstallation, type ReadyResult } from "./readiness";
@@ -104,6 +106,52 @@ export class Installation extends DurableObject<Env> {
 		});
 
 		return await this.retrying;
+	}
+
+	/**
+	 * S4's trigger (`src/jobs/trigger.ts`): set the alarm that will look at the jobs table, earlier than
+	 * any alarm already set. An alarm is a timestamp in this object's storage, not application data, and
+	 * the row it will read lives in the installation's database — which is this object's own SQLite only
+	 * under `DB_DRIVER=sqlite` (D12, D240).
+	 */
+	async wake(delayMs = 0): Promise<void> {
+		const when = Date.now() + Math.max(0, delayMs);
+		const existing = await this.ctx.storage.getAlarm();
+		if (existing === null || existing > when) {
+			await this.ctx.storage.setAlarm(when);
+		}
+	}
+
+	/**
+	 * One job, then whatever is still due. Recovery is inside the runner's `runOnce()` (`sweep()` before
+	 * the claim), because an alarm is at-least-once and a run that died without saying so is repaired from
+	 * the manifest, not from this object's state (D240/D242).
+	 */
+	override async alarm(): Promise<void> {
+		const sql = this.jobSql();
+		const wiring = {
+			sql,
+			blobs: new R2Blobs(this.env.BLOBS, INSTALLATION_ID),
+			config: loadConfig(this.env),
+		};
+		const runner = runnerFor(wiring, `alarm:${this.ctx.id.toString()}`, confirmDeps(wiring));
+		await runner.runOnce();
+		const next = await nextAlarm(sql, Date.now());
+		if (next !== null) {
+			await this.ctx.storage.setAlarm(next);
+		}
+	}
+
+	/** The database this installation's installation-wide work runs against, in whatever mode it is. */
+	private jobSql(): Sql {
+		const database = loadDatabaseConfig(this.env);
+		if (database.mode === "sqlite") {
+			return storageSql(this.ctx);
+		}
+		if (database.mode === "d1") {
+			return new D1Sql(this.env.DB);
+		}
+		return rqliteSql(database);
 	}
 
 	/** A read, forwarded to the DO's SQLite. */

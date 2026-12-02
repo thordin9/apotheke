@@ -29,6 +29,7 @@ import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { apiBackup, apiBackups } from "../backup/api";
 import {
 	apiRestoreChunk,
+	apiRestoreConfirm,
 	apiRestoreCreate,
 	apiRestoreDelete,
 	apiRestoreFinish,
@@ -145,13 +146,14 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::show/$1", apiBackup],
-	// P5 S3a/S3b, D218/D223: five of the restore upload's six routes (`restore`) — the four
-	// bookkeeping ones and `finish`, the dry run, which reads the archive and changes nothing.
-	// `confirm` stays unregistered — S3c applies the restore — and answers 501 as it did before.
+	// P5 S3a/S3b/S4, D218/D223/D228: all six of the restore upload's routes (`restore`) — the four
+	// bookkeeping ones, `finish` (the dry run) and `confirm`, which on this database always answers 202
+	// and queues the job (D228); the jobs GET it points at is S6's and still answers 501 (D241).
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::create", apiRestoreCreate],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::show/$1", apiRestoreShow],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::chunk/$1/$2", apiRestoreChunk],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::finish/$1", apiRestoreFinish],
+	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::confirm/$1", apiRestoreConfirm],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::delete/$1", apiRestoreDelete],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],

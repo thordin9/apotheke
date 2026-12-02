@@ -598,6 +598,16 @@ export class RestoreUploads {
 		return this.options.stage?.();
 	}
 
+	/**
+	 * `RestoreUploads::asOwner($owner)`: the same store for an owner with no session (S4, D240). The
+	 * confirm job's payload carries the owner key the request decided with, because a worker has no
+	 * cookie to read it from; everything else — the bucket, the bounds, the lease rules — is this
+	 * store's, exactly as v3's `asOwner()` returned a store differing only in its owner.
+	 */
+	asOwner(owner: string): RestoreUploads {
+		return new RestoreUploads(this.blobs, { ...this.options, owner: async () => owner });
+	}
+
 	/** Cancel upload `id`: its manifest and its chunks are removed. */
 	async delete(id: string): Promise<void> {
 		await this.locked(id, async () => {

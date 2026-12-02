@@ -43,14 +43,21 @@
 //     so a client that sends a bad multipart body to an id that is not its own gets 404, not 422.
 
 import { env } from "cloudflare:workers";
+import { allows } from "../auth/permission";
 import { createdAt, UserError } from "../auth/users";
 import { KNOWN_VERSIONS } from "../db/migrations";
+import type { Sql } from "../db/sql";
 import type { Ctx } from "../http/filters";
 import { apiHeaders, type ProblemCode, problem } from "../http/problem";
+import { type Job, JobQueue, view as jobView } from "../jobs/queue";
+import { RestoreConfirmRecovery } from "../jobs/recovery";
+import { payload as jobPayload, ONCE, TYPE } from "../jobs/restore-confirm";
+import { wake } from "../jobs/trigger";
 import { INSTALLATION_ID, R2Blobs } from "../platform/blobs";
 import { CONFIG_DEFAULTS } from "../platform/config";
+import { restore as applyRestore } from "./restore-apply";
 import { openBackup } from "./restore-open";
-import { effectiveChunk, IDLE, type Manifest, MULTIPART_MARGIN, RestoreUploads } from "./restores";
+import { effectiveChunk, GUEST, IDLE, type Manifest, MULTIPART_MARGIN, RestoreUploads } from "./restores";
 
 /** `RestoresController::CODES`: the HTTP status of a refusal => its problem code. */
 const CODES: Readonly<Record<number, ProblemCode>> = {
@@ -232,7 +239,7 @@ export const apiRestoreDelete = async (ctx: Ctx): Promise<Response> =>
 	});
 
 /** `Backups::columns($t)`, from the live schema, with v3's own guard on the interpolation. */
-const columnsOf = async (sql: import("../db/sql").Sql, table: string): Promise<readonly string[]> => {
+const columnsOf = async (sql: Sql, table: string): Promise<readonly string[]> => {
 	if (!/^[a-z_]+$/.test(table)) {
 		return [];
 	}
@@ -280,3 +287,147 @@ export const apiRestoreFinish = async (ctx: Ctx): Promise<Response> =>
 		},
 		true,
 	);
+
+/* --------------------------------------------------------------------------------------------------
+ * POST /api/v1/restores/{id}/confirm (S4, D228/D232/D240)
+ *
+ * v3's `RestoresController::confirm()` and its `queued()`/`accepted()`/`confirmed()` helpers, in v3's
+ * order. On every backend v4 ships the answer is **202 and a job** (`asynchronous()` is true where
+ * `Sql` has no `connection()`), and the body is `Job::view()`'s six fields, with
+ * `Location: /api/v1/jobs/<id>` pointing at a route **S6 owns** — that GET still answers 501, and this
+ * file mints the header without claiming to answer it (D241).
+ *
+ * **The coercion is this route's, not the store's (D232).** v3's store throws `UserError` with no code
+ * for a `failed` record; `answer()` above turns any status outside `CODES` into 422 with the sentence on
+ * `errors.upload` — the same map `create`/`show`/`chunk`/`finish` use. S4 reproduces that rather than
+ * passing a store's status through, which is why `confirm` is wrapped by the same `answer()`.
+ * ------------------------------------------------------------------------------------------------- */
+
+/** `RestoresController::actor()`: the signed-in account's name, or null — the job's actor. */
+const actorName = (ctx: Ctx): string | null => {
+	const actor = ctx.actor;
+	return actor !== null && !actor.guest && actor.username !== "" ? actor.username : null;
+};
+
+/** `RestoresController::may()`: whether this request holds `permission`. */
+const may = (ctx: Ctx, permission: string): boolean => allows(ctx.actor, permission);
+
+/** The restore closure `confirm()` hands the store, wired as S3d's `restore()` expects it. */
+const restorer =
+	(ctx: Ctx) =>
+	async (
+		zip: import("./zip-read").ZipSource,
+		manifest: Manifest,
+		options: { readonly settings: boolean; readonly upload: string; readonly by: string | null },
+	): Promise<Record<string, unknown>> => {
+		const out = await applyRestore(
+			zip,
+			{ sql: ctx.session.sql, known: KNOWN_VERSIONS, columns: (table) => columnsOf(ctx.session.sql, table) },
+			{
+				settings: options.settings,
+				run: options.upload,
+				sha256: manifest.fingerprint ?? manifest.sha256 ?? "",
+				by: options.by,
+			},
+		);
+		return { ...out };
+	};
+
+/** `RestoresController::accepted()`: the row is re-read and reconciled before it is shown (D242). */
+const accepted = async (ctx: Ctx, job: Job, queue: JobQueue): Promise<Response> => {
+	const row = await queue.find(job.id);
+	const recovery = new RestoreConfirmRecovery(queue, store(ctx));
+	const shown = row === null ? jobView(job) : jobView(await recovery.recover(row));
+	return new Response(JSON.stringify(shown), {
+		status: 202,
+		headers: {
+			...apiHeaders(ctx.config.https),
+			"Content-Type": "application/json; charset=utf-8",
+			Location: `/api/v1/jobs/${job.id}`,
+		},
+	});
+};
+
+/** `RestoresController::confirmed()`: the outcome already kept on the upload; no second restore. */
+const confirmed = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
+	const done = await store(ctx).confirm(id, (zip, manifest) =>
+		restorer(ctx)(zip, manifest, { settings, upload: id, by: actorName(ctx) }),
+	);
+	const body = {
+		restored: true,
+		tables: done.tables ?? {},
+		photos: done.photos ?? 0,
+		warnings: done.warnings ?? [],
+		token_cleared: done.token_cleared ?? false,
+	};
+	return new Response(JSON.stringify(body), {
+		status: 200,
+		headers: { ...apiHeaders(ctx.config.https), "Content-Type": "application/json; charset=utf-8" },
+	});
+};
+
+/** `RestoresController::queued()`: 202 and the existing job when one is already queued or running. */
+const queued = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
+	const uploads = store(ctx);
+	const queue = new JobQueue(ctx.session.sql);
+	const owner = await ownerKey(ctx)();
+	if (owner === null) {
+		throw new UserError(GUEST, 403);
+	}
+	const one = jobPayload(id, owner, settings);
+	const other = jobPayload(id, owner, !settings);
+	const running = (await queue.active(TYPE, one)) ?? (await queue.active(TYPE, other));
+	let manifest: Manifest;
+	try {
+		manifest = await uploads.get(id);
+	} catch (error) {
+		if (error instanceof UserError && error.status === 409 && running !== null) {
+			return await accepted(ctx, running, queue);
+		}
+		throw error;
+	}
+	if (manifest.status !== "ready" || running !== null) {
+		return running !== null && manifest.status === "ready"
+			? await accepted(ctx, running, queue)
+			: await confirmed(ctx, id, settings);
+	}
+	const created = await queue.find(await queue.enqueue(TYPE, one, actorName(ctx), ONCE));
+	if (created === null) {
+		throw new UserError("The restore could not be stored.", 500);
+	}
+	// The row is committed; the alarm is only what looks at it (D240). Awaited, so the 202 is answered
+	// after the alarm is set.
+	await wake();
+	return await accepted(ctx, created, queue);
+};
+
+/** `POST /api/v1/restores/{id}/confirm` `{"confirm": true}`. */
+export const apiRestoreConfirm = async (ctx: Ctx): Promise<Response> => {
+	const body = await jsonBody(ctx.request);
+	if (body === null) {
+		return problem(ctx.path, ctx.config.https, 400, "bad_request", "The body is not valid JSON.");
+	}
+	return await answer(ctx, async () => {
+		const id = ctx.path.replace(/^\/api\/v1\/restores\//, "").replace(/\/confirm$/, "");
+		const uploads = store(ctx);
+		// v3 reads the upload first, and tolerates a 409 only when a job is already holding it — the
+		// store's own lock, not this route's (RestoresController::confirm(), `:106-112`).
+		try {
+			await uploads.get(id);
+		} catch (error) {
+			const held = error instanceof UserError && error.status === 409;
+			if (!held) {
+				throw error;
+			}
+		}
+		if (body.confirm !== true) {
+			throw new UserError(
+				'Set "confirm": true to replace the whole catalog, for everyone, with this backup.',
+				422,
+			);
+		}
+		// N-443: the backup's settings only for a user who may change them.
+		const settings = may(ctx, "settings");
+		return await queued(ctx, id, settings);
+	});
+};
