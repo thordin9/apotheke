@@ -627,27 +627,27 @@
    "path": "tests/Modules/Core/JobQueueTest.php",
    "methods": 14,
    "dataProviders": 12,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "the jobs table stayed (D240) and is ported: 13 of 14 methods in test/jobs/queue.spec.ts, named after them (:49 :73 :80 :90 :107 :119 :142 :162 :175 :186 :198 :235 :250). :267 reads the PHP source for BEGIN/COMMIT, which a Worker cannot do at runtime; the property is Sql's (no transaction at all). Scheduled because one method has no case.",
+   "state": "ported",
+   "target": "v4/test/jobs/queue.spec.ts",
+   "note": "the jobs table stayed (D240) and is ported: 13 of 14 methods in test/jobs/queue.spec.ts, named after them (:49 :73 :80 :90 :107 :119 :142 :162 :175 :186 :198 :235 :250). :267 has no v4 subject (D243): it greps the PHP source for BEGIN/COMMIT, where v4's `Sql` has no transaction at all — the property is the interface's, not a test's.",
    "kind": "retired"
   },
   {
    "path": "tests/Modules/Core/JobRunnerTest.php",
    "methods": 8,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "the runner is ported: 7 of 8 methods in test/jobs/runner.spec.ts, named after them (:46 :55 :62 :69 :80 :103 :127). :143 (work()'s polling limits) has no v4 subject: there is no CLI worker; an alarm runs one job. Scheduled because one method has no case.",
+   "state": "ported",
+   "target": "v4/test/jobs/runner.spec.ts",
+   "note": "the runner is ported: 7 of 8 methods in test/jobs/runner.spec.ts, named after them (:46 :55 :62 :69 :80 :103 :127). :143 (`work()`'s polling limits) has no v4 subject (D243): there is no CLI worker; an alarm runs one job.",
    "kind": "retired"
   },
   {
    "path": "tests/Modules/Core/JobsCliTest.php",
    "methods": 5,
    "dataProviders": 1,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "no CLI in v4: the alarm (src/jobs/trigger.ts) replaces `php spark jobs:work` (D240)",
+   "state": "dropped",
+   "target": "",
+   "note": "no CLI in v4 (D243): `php spark jobs:work` does not exist here, and the Installation DO's alarm (`src/jobs/trigger.ts`) replaces it — one job per firing, then `nextAlarm()` decides whether to arm again (D240). The five methods assert a command line that this build has no counterpart for.",
    "kind": "retired"
   },
   {
@@ -1340,16 +1340,16 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P5",
-   "note": "jobs API",
+   "note": "the jobs GET is ported (S6a, D241): its visibility half — starter or admin, and the same 404 for a stranger, a viewer, a missing id and a type with no permission — and :86 whole are carried in v4/test/http/jobs-api.spec.ts against php-jobs.json's 12 captured answers. Scheduled because two methods are about routes S5 owns: :102 (the unknown-id answer on every import route) and :123 (the import permission and CSRF on `commit`), and :45's other half starts a job through `POST /api/v1/imports/{id}/commit`, which does not exist in v4 yet.",
    "kind": "retired"
   },
   {
    "path": "tests/Unit/Ci4ApiRestoreJobTest.php",
    "methods": 1,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "restore job",
+   "state": "ported",
+   "target": "v4/test/http/jobs-api.spec.ts",
+   "note": "the build's one method is ported (S6a): `:42` is carried whole in v4/test/http/jobs-api.spec.ts — confirm answers 202 with the job, the alarm runs it, the GET shows `done` with `{done:1,total:1}` and `result.restored`, and a second confirm keeps the outcome with exactly one `restore.confirm` row.",
    "kind": "retired"
   },
   {

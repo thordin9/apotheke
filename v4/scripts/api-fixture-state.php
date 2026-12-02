@@ -86,6 +86,40 @@ switch ($verb) {
         echo 'id=', $db->lastInsertRowID(), "\n";
         break;
 
+    case 'job':
+        // A row in `jobs`, as `JobQueue::enqueue()` would have left it — for the states a capture has
+        // to start from and no route can produce without running a worker (plan §5 Phase 5 S6a).
+        //   php api-fixture-state.php job '{"type":"import.commit","status":"queued","actor":"ed", ...}'
+        $spec = json_decode((string) ($argv[2] ?? ''), true, 512, JSON_THROW_ON_ERROR);
+        $db = $open();
+        $statement = $db->prepare(
+            'INSERT INTO jobs (type, status, payload, checkpoint, result, error, attempts, max_attempts,
+                actor, run_after, created_at, updated_at, started_at, finished_at)
+             VALUES (:type, :status, :payload, :checkpoint, :result, :error, :attempts, :max_attempts,
+                :actor, :run_after, :created, :updated, :started, :finished)'
+        );
+        $text = static fn (string $key): ?string => isset($spec[$key]) && $spec[$key] !== null
+            ? json_encode($spec[$key], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+            : null;
+        $stamp = (string) ($spec['at'] ?? '2026-01-01 00:00:00');
+        $statement->bindValue(':type', (string) $spec['type']);
+        $statement->bindValue(':status', (string) ($spec['status'] ?? 'queued'));
+        $statement->bindValue(':payload', $text('payload') ?? '{}');
+        $statement->bindValue(':checkpoint', $text('checkpoint'), SQLITE3_TEXT);
+        $statement->bindValue(':result', $text('result'), SQLITE3_TEXT);
+        $statement->bindValue(':error', isset($spec['error']) ? (string) $spec['error'] : null, SQLITE3_TEXT);
+        $statement->bindValue(':attempts', (int) ($spec['attempts'] ?? 0), SQLITE3_INTEGER);
+        $statement->bindValue(':max_attempts', (int) ($spec['max_attempts'] ?? 3), SQLITE3_INTEGER);
+        $statement->bindValue(':actor', isset($spec['actor']) ? (string) $spec['actor'] : null, SQLITE3_TEXT);
+        $statement->bindValue(':run_after', $stamp);
+        $statement->bindValue(':created', $stamp);
+        $statement->bindValue(':updated', $stamp);
+        $statement->bindValue(':started', $stamp, SQLITE3_TEXT);
+        $statement->bindValue(':finished', isset($spec['finished_at']) ? (string) $spec['finished_at'] : null, SQLITE3_TEXT);
+        $statement->execute();
+        echo 'id=', $db->lastInsertRowID(), "\n";
+        break;
+
     case 'pacing':
         $cases = [];
         foreach ([0, 1, 399, 400, 1000, 5000, 10_000, 10_001] as $configured) {
@@ -100,6 +134,6 @@ switch ($verb) {
         break;
 
     default:
-        fwrite(STDERR, "usage: api-fixture-state.php settings|set|user|pacing\n");
+        fwrite(STDERR, "usage: api-fixture-state.php settings|set|user|job|pacing\n");
         exit(2);
 }

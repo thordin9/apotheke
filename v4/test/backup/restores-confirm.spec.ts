@@ -12,7 +12,7 @@
 //
 // **What confirms and what does not.** `confirm()` is dead code until S4: on every backend v4 ships,
 // `RestoreConfirmJob::asynchronous()` is true (`Sql` has no `connection()`), so v3's controller answers
-// 202 and queues the job instead of restoring in the request, and the route here still answers 501.
+// 202 and queues the job instead of restoring in the request; the jobs GET it points at is S6a's.
 // This file therefore drives the store directly, with the restore it is handed standing in for the
 // job's call — which is exactly how v3's own case drives it (a `Closure` that records what it got).
 //

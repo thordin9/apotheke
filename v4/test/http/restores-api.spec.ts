@@ -13,8 +13,8 @@
 // normalised), so `<id>` and `<short>` are replaced as the run makes them.
 //
 // `POST …/finish` is not here: it is S3b's, and `test/http/restores-finish.spec.ts` replays its own
-// capture against it. `POST …/confirm` still answers 501 (S4, D228), which is why `router.spec.ts`'s sweep
-// sees that one route refuse rather than answer.
+// capture against it. `POST …/confirm` is S4's and answers 202; its own spec is
+// `test/http/restores-confirm.spec.ts`.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";

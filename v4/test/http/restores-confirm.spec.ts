@@ -5,8 +5,8 @@
 // `RestoresController::confirm()`/`queued()`/`accepted()` ported, driven through the real chain.
 //
 // Seven cases:
-//   * the 202, `Location: /api/v1/jobs/<id>` and `Job::view()`'s six fields — the route S6 owns is not
-//     fetched, only minted (D241);
+//   * the 202, `Location: /api/v1/jobs/<id>` and `Job::view()`'s six fields — the header is minted here
+//     and answered by S6a's own spec (D241);
 //   * a second confirm of the same upload answers the same job, not a second one (v3's `queued()`);
 //   * `{"confirm": true}` is required: anything else is v3's 422 with the sentence on `errors.upload`;
 //   * a `failed` record answers 422 with the kept message on `errors.upload` — **D232's coercion**, which

@@ -10,10 +10,9 @@
 //   POST   /api/v1/restores/{id}/finish     → the same view, plus `backup`: the dry run (S3b)
 //   DELETE /api/v1/restores/{id}            → 204, no body
 //
-// `POST …/confirm` still answers 501: D228 moves the route to S4, because v4 has no synchronous
-// confirm at all (`Sql` has no `connection()`, so v3's `asynchronous()` is true on every backend it
-// ships). S3c landed the store's side of it — `RestoreUploads.confirm()` and its protocol — with no
-// route to call it, the same way S2 landed a writer with no route.
+// `POST …/confirm` answers **202 and a job** since S4 (D228: `Sql` has no `connection()`, so v3's
+// `asynchronous()` is true on every backend v4 ships), and the `Location` it mints is answered by S6a's
+// `src/jobs/api.ts`.
 //
 // **`finish` is the first route whose refusal is on the field `backup` rather than `upload`.** v3
 // calls `answer($run, true)` for it, so a 422 from the archive itself carries `errors.backup` while the
@@ -99,8 +98,12 @@ const ownerKey = (ctx: Ctx) => async (): Promise<string | null> => {
 	return made === null ? null : `user:${actor.id}:${await sha256Hex(made)}`;
 };
 
-/** The store this Worker's installation writes: `uploads/restore/…` under the prefix `Blobs` applies. */
-const store = (ctx: Ctx): RestoreUploads =>
+/**
+ * The store this Worker's installation writes: `uploads/restore/…` under the prefix `Blobs` applies.
+ * Exported since S6a: `GET /api/v1/jobs/{id}` builds the same store, because recovery reconciles a
+ * `restore.confirm` row against the manifest in it (`src/jobs/api.ts`).
+ */
+export const restoreStore = (ctx: Ctx): RestoreUploads =>
 	new RestoreUploads(new R2Blobs(env.BLOBS, INSTALLATION_ID), {
 		chunkBytes: effectiveChunk(
 			(ctx.config.restoreChunkKb ?? CONFIG_DEFAULTS.uploads.restoreChunkKb) * 1024,
@@ -190,7 +193,7 @@ export const apiRestoreCreate = async (ctx: Ctx): Promise<Response> => {
 		return problem(ctx.path, ctx.config.https, 400, "bad_request", "The body is not valid JSON.");
 	}
 	return answer(ctx, async () => {
-		const [id, manifest] = await store(ctx).create(body.size ?? null, body.sha256 ?? null);
+		const [id, manifest] = await restoreStore(ctx).create(body.size ?? null, body.sha256 ?? null);
 		return view(ctx, id, manifest, 201, { Location: `/api/v1/restores/${id}` });
 	});
 };
@@ -199,7 +202,7 @@ export const apiRestoreCreate = async (ctx: Ctx): Promise<Response> => {
 export const apiRestoreShow = async (ctx: Ctx): Promise<Response> =>
 	answer(ctx, async () => {
 		const id = ctx.path.replace(/^\/api\/v1\/restores\//, "");
-		return view(ctx, id, await store(ctx).get(id));
+		return view(ctx, id, await restoreStore(ctx).get(id));
 	});
 
 /** `POST /api/v1/restores/{id}/chunks/{n}` */
@@ -208,7 +211,7 @@ export const apiRestoreChunk = async (ctx: Ctx): Promise<Response> =>
 		const match = /^\/api\/v1\/restores\/([^/]+)\/chunks\/([0-9]+)$/.exec(ctx.path);
 		const id = match?.[1] ?? "";
 		const index = match?.[2] ?? "";
-		const uploads = store(ctx);
+		const uploads = restoreStore(ctx);
 		// Not found before anything about the body (v3 does the same, and `:62` pins it).
 		await uploads.get(id);
 		let file: File | null = null;
@@ -234,7 +237,7 @@ export const apiRestoreChunk = async (ctx: Ctx): Promise<Response> =>
 export const apiRestoreDelete = async (ctx: Ctx): Promise<Response> =>
 	answer(ctx, async () => {
 		const id = ctx.path.replace(/^\/api\/v1\/restores\//, "");
-		await store(ctx).delete(id);
+		await restoreStore(ctx).delete(id);
 		return new Response(null, { status: 204 });
 	});
 
@@ -256,7 +259,7 @@ export const apiRestoreFinish = async (ctx: Ctx): Promise<Response> =>
 		ctx,
 		async () => {
 			const id = ctx.path.replace(/^\/api\/v1\/restores\//, "").replace(/\/finish$/, "");
-			const uploads = store(ctx);
+			const uploads = restoreStore(ctx);
 			const sql = ctx.session.sql;
 			const opened = await uploads.finish(id, (zip) =>
 				openBackup(zip, {
@@ -294,8 +297,8 @@ export const apiRestoreFinish = async (ctx: Ctx): Promise<Response> =>
  * v3's `RestoresController::confirm()` and its `queued()`/`accepted()`/`confirmed()` helpers, in v3's
  * order. On every backend v4 ships the answer is **202 and a job** (`asynchronous()` is true where
  * `Sql` has no `connection()`), and the body is `Job::view()`'s six fields, with
- * `Location: /api/v1/jobs/<id>` pointing at a route **S6 owns** — that GET still answers 501, and this
- * file mints the header without claiming to answer it (D241).
+ * `Location: /api/v1/jobs/<id>`, answered since S6a by `src/jobs/api.ts` — S4 mints the header and does
+ * not answer it itself (D241).
  *
  * **The coercion is this route's, not the store's (D232).** v3's store throws `UserError` with no code
  * for a `failed` record; `answer()` above turns any status outside `CODES` into 422 with the sentence on
@@ -336,7 +339,7 @@ const restorer =
 /** `RestoresController::accepted()`: the row is re-read and reconciled before it is shown (D242). */
 const accepted = async (ctx: Ctx, job: Job, queue: JobQueue): Promise<Response> => {
 	const row = await queue.find(job.id);
-	const recovery = new RestoreConfirmRecovery(queue, store(ctx));
+	const recovery = new RestoreConfirmRecovery(queue, restoreStore(ctx));
 	const shown = row === null ? jobView(job) : jobView(await recovery.recover(row));
 	return new Response(JSON.stringify(shown), {
 		status: 202,
@@ -350,7 +353,7 @@ const accepted = async (ctx: Ctx, job: Job, queue: JobQueue): Promise<Response> 
 
 /** `RestoresController::confirmed()`: the outcome already kept on the upload; no second restore. */
 const confirmed = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
-	const done = await store(ctx).confirm(id, (zip, manifest) =>
+	const done = await restoreStore(ctx).confirm(id, (zip, manifest) =>
 		restorer(ctx)(zip, manifest, { settings, upload: id, by: actorName(ctx) }),
 	);
 	const body = {
@@ -368,7 +371,7 @@ const confirmed = async (ctx: Ctx, id: string, settings: boolean): Promise<Respo
 
 /** `RestoresController::queued()`: 202 and the existing job when one is already queued or running. */
 const queued = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
-	const uploads = store(ctx);
+	const uploads = restoreStore(ctx);
 	const queue = new JobQueue(ctx.session.sql);
 	const owner = await ownerKey(ctx)();
 	if (owner === null) {
@@ -409,7 +412,7 @@ export const apiRestoreConfirm = async (ctx: Ctx): Promise<Response> => {
 	}
 	return await answer(ctx, async () => {
 		const id = ctx.path.replace(/^\/api\/v1\/restores\//, "").replace(/\/confirm$/, "");
-		const uploads = store(ctx);
+		const uploads = restoreStore(ctx);
 		// v3 reads the upload first, and tolerates a 409 only when a job is already holding it — the
 		// store's own lock, not this route's (RestoresController::confirm(), `:106-112`).
 		try {

@@ -38,6 +38,7 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
+import { apiJobShow } from "../jobs/api";
 import { openapi } from "../openapi";
 import { SessionRequest } from "../session/request";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
@@ -148,13 +149,16 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::show/$1", apiBackup],
 	// P5 S3a/S3b/S4, D218/D223/D228: all six of the restore upload's routes (`restore`) — the four
 	// bookkeeping ones, `finish` (the dry run) and `confirm`, which on this database always answers 202
-	// and queues the job (D228); the jobs GET it points at is S6's and still answers 501 (D241).
+	// and queues the job (D228).
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::create", apiRestoreCreate],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::show/$1", apiRestoreShow],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::chunk/$1/$2", apiRestoreChunk],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::finish/$1", apiRestoreFinish],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::confirm/$1", apiRestoreConfirm],
 	["\\Apotheke\\Backup\\Controllers\\Api\\RestoresController::delete/$1", apiRestoreDelete],
+	// P5 S6a, D241/D246: the 202's `Location` answered (`view`) — v3's `JobsController::show`, which
+	// reconciles the row before it shows it and collapses four causes into one 404.
+	["\\Apotheke\\Auth\\Controllers\\Api\\JobsController::show/$1", apiJobShow],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],

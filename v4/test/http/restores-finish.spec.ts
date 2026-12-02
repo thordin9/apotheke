@@ -11,9 +11,9 @@
 // fixture holds `<datetime>` because the value is a clock reading, and this file asserts that v4
 // answers the literal the archive carries (`fixture.clock`) *and* that the rest of the body matches.
 //
-// `confirm` is not replayed: it is S4 (D228 — v4 has no synchronous confirm) and still answers 501. Its captured 409
-// (`finish_after_confirm`) is reproduced by seeding the record's status, which is the state confirm
-// leaves behind.
+// `confirm` is not replayed here: it is S4's and answers 202 (D228 — v4 has no synchronous confirm). Its
+// captured 409 (`finish_after_confirm`) is reproduced by seeding the record's status, which is the state
+// confirm leaves behind.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
