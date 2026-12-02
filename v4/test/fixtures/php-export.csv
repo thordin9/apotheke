@@ -1,0 +1,10 @@
+﻿id,name,location,category,quantity,notes,image,created_at,updated_at,tags,value,currency,purchase_date,serial,min_qty,lent_to,lent_at,lent_due,expires_on,barcode
+8,Ångström,Attic,Books,1,,,"2026-01-01 00:00:00","2026-01-01 00:00:00",,,,,,,,,,,
+3,"''=not a formula",Attic,,3,,,"2026-01-01 00:00:00","2026-01-01 00:00:00",,10000.00,EUR,,,,Ada,"2025-12-01 09:00:00",2025-12-20,,
+5,"Café cup",Café,Books,1,,,"2026-01-01 00:00:00","2026-01-01 00:00:00",,3.50,EUR,,,,,,,,
+7,apple,Garage,Tools,5,,,"2026-01-01 00:00:00","2026-01-01 00:00:00",,0.00,EUR,,,,,,,,
+4,"Bolt, 8mm ""heavy"" \ steel",Garage,Tools,10,"Line one
+line two",bolt.jpg,"2026-01-01 00:00:00","2026-01-01 00:00:00","Blue, red",0.05,EUR,,,0,,,,2027-06-30,
+1,Sledgehammer,Garage,Tools,2,"Heavy head.",,"2026-01-01 00:00:00","2026-01-01 00:00:00","red, zebra",24.99,EUR,2025-03-04,SN-1,1,,,,,4006381333931
+6,Zebra,,Books,0,,,"2026-01-01 00:00:00","2026-01-01 00:00:00",zebra,,,,,,,,,,
+2,'=SUM(A1:A2),,,1,,,"2026-01-01 00:00:00","2026-01-01 00:00:00",,,,,,,,,,,

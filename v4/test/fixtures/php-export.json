@@ -1,0 +1,68 @@
+{
+	"generatedBy": "v4/scripts/gen-export-fixture.sh",
+	"php": "8.4.23",
+	"note": "v3's bytes for `GET /export.csv` (`modules/ImportExport/Controllers/ImportController.php:94-106` with `CsvExport` and `CsvCells`), captured over HTTP from a migrated and seeded SQLite install whose eight items `v4/scripts/export-fixture-state.php` wrote, with `APOTHEKE_CLOCK=2026-01-02T10:00:00Z`, `TZ=Europe/Athens` and `CURRENCY=EUR`. `php-export.csv` is that body verbatim: the UTF-8 BOM, the twenty-column header, then every item by location, category and name, `fputcsv()`-quoted with a backslash escape character, final newline included. `states.export` repeats the bytes as a string so the fixture is one file's worth of evidence on its own; `states.empty` is the same route with every item deleted (BOM and header only); `states.head` is a HEAD, which keeps the headers and sends no body; `states.guest` is the refusal an anonymous client gets, captured before signing in. Nothing is normalised: `today` in the filename is the pinned clock's date in the app's zone.",
+	"sources": {
+		"modules/ImportExport/CsvCells.php": "93bceaa2ec605d057a38df47f8ca89263e84f921b9f8d5c63d5fd65d2f694f4c",
+		"modules/ImportExport/CsvExport.php": "6dd38befac334f417bd95b440152e2b4181da971fd3e82bbde4375e7260e8af6",
+		"modules/ImportExport/Controllers/ImportController.php": "c69463d225ea4f015bba0545ead3cadccd20fa5e7691381b6eda9ead3c6dd1a0",
+		"modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
+		"modules/Catalog/Calendar.php": "106ab760d5c1aef6aff9e015e2835e1aea5fca342e847ad67734f9ebe2a35b59",
+		"modules/Core/Http/StreamedResponse.php": "5c768a767e18c14c00c1b5eb22f24b1d45da0192b44986f1c8b7e2bebe5f8891",
+		"modules/Core/Http/SecurityPolicy.php": "406a9cf49000d3b89db109ae3aed2555fc15fab3d54df2a83e7eebc7965747dd",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec"
+	},
+	"bytes": 1024,
+	"sha256": "b7bcc3408b1e426cda104be82ab306d15c77b098af2f84bc7028aa4c854ffee1",
+	"states": {
+		"export": {
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-disposition": "attachment; filename=\"apotheke-2026-01-02.csv\"",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/csv; charset=utf-8",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "﻿id,name,location,category,quantity,notes,image,created_at,updated_at,tags,value,currency,purchase_date,serial,min_qty,lent_to,lent_at,lent_due,expires_on,barcode\n8,Ångström,Attic,Books,1,,,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",,,,,,,,,,,\n3,\"''=not a formula\",Attic,,3,,,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",,10000.00,EUR,,,,Ada,\"2025-12-01 09:00:00\",2025-12-20,,\n5,\"Café cup\",Café,Books,1,,,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",,3.50,EUR,,,,,,,,\n7,apple,Garage,Tools,5,,,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",,0.00,EUR,,,,,,,,\n4,\"Bolt, 8mm \"\"heavy\"\" \\ steel\",Garage,Tools,10,\"Line one\nline two\",bolt.jpg,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",\"Blue, red\",0.05,EUR,,,0,,,,2027-06-30,\n1,Sledgehammer,Garage,Tools,2,\"Heavy head.\",,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",\"red, zebra\",24.99,EUR,2025-03-04,SN-1,1,,,,,4006381333931\n6,Zebra,,Books,0,,,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",zebra,,,,,,,,,,\n2,'=SUM(A1:A2),,,1,,,\"2026-01-01 00:00:00\",\"2026-01-01 00:00:00\",,,,,,,,,,,\n"
+		},
+		"empty": {
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-disposition": "attachment; filename=\"apotheke-2026-01-02.csv\"",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/csv; charset=utf-8",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "﻿id,name,location,category,quantity,notes,image,created_at,updated_at,tags,value,currency,purchase_date,serial,min_qty,lent_to,lent_at,lent_due,expires_on,barcode\n"
+		},
+		"head": {
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-disposition": "attachment; filename=\"apotheke-2026-01-02.csv\"",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/csv; charset=utf-8",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			}
+		},
+		"guest": {
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			}
+		}
+	}
+}

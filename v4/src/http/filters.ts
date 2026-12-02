@@ -77,6 +77,8 @@ export interface Ctx {
 		readonly restoreMaxMb?: number;
 		/** `uploads.restore_max_uploads` (S3a): how many restore uploads may be open at once. */
 		readonly restoreMaxUploads?: number;
+		/** `APOTHEKE_CLOCK` (S5a): the seam that pins "today" for `export.csv`'s filename. */
+		readonly appClock?: string | undefined;
 	};
 	/** Set by `publicbase`: the origin the app thinks it is served from. */
 	baseUrl: string;

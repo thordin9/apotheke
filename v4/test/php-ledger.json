@@ -969,9 +969,9 @@
    "path": "tests/Modules/ImportExport/CsvExportTest.php",
    "methods": 4,
    "dataProviders": 3,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "CSV import and export",
+   "state": "ported",
+   "target": "v4/test/import-export/export.spec.ts",
+   "note": "S5a: four methods. `:37` (a tab or CR is guarded), `:57` (the file starts with the generator, the BOM and the header, and the items read happens first) and `:111` (each batch reads only its own tags) are carried by `v4/test/import-export/export.spec.ts` and `cells.spec.ts`; `:154` (the PostgreSQL snapshot's bounds) is ruled no subject — v4 is SQLite-only (plan §10) and `CsvExport.php:49-51`'s two `SET LOCAL`s have nothing to bound. The bodies are compared with a real v3 file, `php-export.csv` (D248, D249).",
    "kind": "retired"
   },
   {
@@ -1905,9 +1905,9 @@
    "path": "tests/Unit/ExportMemoryTest.php",
    "methods": 1,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "export memory ceiling",
+   "state": "ported",
+   "target": "v4/test/import-export/export.spec.ts",
+   "note": "S5a: one method, no provider. The subject is that a failing read answers 500 before the first byte and that the file is produced row by row; both are carried in `v4/test/import-export/export.spec.ts` (`testAFailingReadIsA500BeforeTheFirstByte` and `testTheFileIsReadInPagesOfFiveHundred`). The 24 MB `memory_limit` the case sets is a PHP server knob v4 does not have; the bound it stands for is carried by keyset pages of 500 (D249).",
    "kind": "retired"
   },
   {
@@ -2248,6 +2248,10 @@
   {
    "path": "v4/scripts/branding-fixture-state.php",
    "reason": "D36a capture side: writes the settings rows and file times the branding capture asks its answers from, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/export-fixture-state.php",
+   "reason": "D36a capture side: writes the eight items the export fixture's bytes were captured from, run by hand, never in CI"
   }
  ]
 }

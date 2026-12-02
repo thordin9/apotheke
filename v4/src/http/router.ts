@@ -38,6 +38,7 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
+import { exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
 import { openapi } from "../openapi";
 import { SessionRequest } from "../session/request";
@@ -64,6 +65,12 @@ export interface RouterConfig {
 	};
 	/** `SettingsService::signInEnabled()`: `/login` redirects rather than renders when it is off. */
 	readonly signInEnabled: boolean;
+	/**
+	 * `APOTHEKE_CLOCK` (`src/platform/clock.ts`), carried so a handler that prints a *date* — the
+	 * export's filename (S5a) — can be pinned by a test the way the PHP app is pinned by `putenv()`.
+	 * `index.ts` passes the environment's value, so production reads the same seam it always has.
+	 */
+	readonly appClock?: string | undefined;
 	/**
 	 * `SignInPace::deadlineMs`: how long a failed sign-in is padded to. v3's 1000 ms; a test sets 0,
 	 * and the default is v3's, so production keeps the timing it had.
@@ -159,6 +166,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P5 S6a, D241/D246: the 202's `Location` answered (`view`) — v3's `JobsController::show`, which
 	// reconciles the row before it shows it and collapses four causes into one 404.
 	["\\Apotheke\\Auth\\Controllers\\Api\\JobsController::show/$1", apiJobShow],
+	// P5 S5a, D248: `GET|HEAD export.csv` (`export`) — v3's `ImportController::export`, the CSV
+	// streamed a page at a time. Both route rows share this handler string, so one entry answers both.
+	["\\Apotheke\\ImportExport\\Controllers\\ImportController::export", exportCsv],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],

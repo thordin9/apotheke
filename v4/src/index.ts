@@ -171,6 +171,7 @@ export default {
 					page: data.page,
 					login: { registrationOpen: data.registrationOpen, guestBrowsing: data.guestBrowsing },
 					signInEnabled: data.signInEnabled,
+					...(env.APOTHEKE_CLOCK === undefined ? {} : { appClock: env.APOTHEKE_CLOCK }),
 				},
 				session,
 			);
