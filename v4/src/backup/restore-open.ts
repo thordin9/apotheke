@@ -31,6 +31,10 @@ export interface Opened {
 	readonly created_at: string;
 	readonly driver: string;
 	readonly warnings: readonly string[];
+	/** Each table's columns (`scan()`'s `columns`), which the restore stages by (S3d). */
+	readonly columns: ReadonlyMap<string, readonly string[]>;
+	/** Whether the archive carries a `settings` object (`is_array($b['settings'])`). */
+	readonly hasSettings: boolean;
 }
 
 /** `extract()`'s damage sentence for this entry, which is v3's. */
@@ -44,8 +48,14 @@ export interface OpenDependencies {
 }
 
 /** `Restorer::open()`: the archive checked, `backup.json` scanned, the photos counted. */
-export const openBackup = async (source: ZipSource, deps: OpenDependencies): Promise<Opened> => {
-	const zip = await ZipReader.open(source);
+export const openBackup = async (source: ZipSource, deps: OpenDependencies): Promise<Opened> =>
+	await openArchive(await ZipReader.open(source), deps);
+
+/**
+ * The same over an archive already opened: the restore reads `backup.json` a second time for its rows
+ * (S3d), and opening the archive twice would decode the same directory twice for nothing.
+ */
+export const openArchive = async (zip: ZipReader, deps: OpenDependencies): Promise<Opened> => {
 	const entry = zip.entry("backup.json");
 	if (entry === undefined) {
 		// `ZipReader.open()` already refused an archive without it; this is the type narrowing.
@@ -93,5 +103,7 @@ export const openBackup = async (source: ZipSource, deps: OpenDependencies): Pro
 		created_at: scan.created_at,
 		driver: scan.driver,
 		warnings,
+		columns: scan.columns,
+		hasSettings: scan.hasSettings,
 	};
 };

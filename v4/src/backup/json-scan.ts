@@ -59,7 +59,9 @@ interface ScanState {
 	tablesSeen: boolean;
 	error: string | null;
 	counts: Map<string, number>;
+	columns: Map<string, readonly string[]>;
 	seenTables: Set<string>;
+	hasSettings: boolean;
 }
 
 /** What the scan answers: `scan()`'s return, without the parts only a restore needs. */
@@ -70,6 +72,10 @@ export interface ScanResult {
 	readonly attachmentFiles: readonly string[];
 	readonly created_at: string;
 	readonly driver: string;
+	/** Each table's columns, in the document's order (`scan()`'s `columns`). */
+	readonly columns: ReadonlyMap<string, readonly string[]>;
+	/** Whether the document carries a `settings` object (`is_array($b['settings'])`). */
+	readonly hasSettings: boolean;
 }
 
 export interface ScanOptions {
@@ -548,6 +554,7 @@ const scanTable = async (
 		return malformed;
 	}
 	state.counts.set(table, rows);
+	state.columns.set(table, columns as string[]);
 	return error;
 };
 
@@ -564,7 +571,9 @@ export const scanBackupJson = async (
 		tablesSeen: false,
 		error: null,
 		counts: new Map<string, number>(),
+		columns: new Map<string, readonly string[]>(),
 		seenTables: new Set<string>(),
+		hasSettings: false,
 	};
 	const files = { photo: new Set<string>(), attachment: new Set<string>() };
 	const top = new Map<string, unknown>();
@@ -601,7 +610,11 @@ export const scanBackupJson = async (
 					top.set(key, await readValue(pull, 1));
 					continue;
 				}
-				// `settings` among them: structure checked, value not built (see the header).
+				// `settings` among them: structure checked, value not built (see the header). Its presence is
+				// what the restore's warning branch asks, so that much is recorded.
+				if (key === "settings" && kind === 123) {
+					state.hasSettings = true;
+				}
 				await skipValue(pull, 1);
 				top.set(key, null);
 			}
@@ -650,6 +663,8 @@ export const scanBackupJson = async (
 		counts: [...state.counts.entries()],
 		photoFiles: sorts(files.photo),
 		attachmentFiles: sorts(files.attachment),
+		columns: state.columns,
+		hasSettings: state.hasSettings,
 		created_at: scalarText(top.get("created_at")),
 		driver:
 			top.get("driver") === undefined || top.get("driver") === null ? "?" : scalarText(top.get("driver")),
@@ -668,4 +683,98 @@ const scalarText = (value: unknown): string => {
 		return "1";
 	}
 	return "";
+};
+
+/**
+ * One table of `backup.json`, as a restore reads it: its `columns` and its `rows`, in the document's
+ * order. `Restorer::tableRows()`'s half of `scanTable()`, minus the checks — the scan has already been
+ * read over the same bytes and refused anything wrong.
+ */
+export interface TablePart {
+	readonly columns: readonly string[];
+	readonly rows: AsyncIterable<readonly unknown[]>;
+}
+
+export type TableVisitor = (table: string, part: TablePart) => Promise<void>;
+
+/** The rows of the array at the cursor, one value per column, each row built as it is read. */
+async function* rowsAt(pull: Pull, depth: number): AsyncGenerator<readonly unknown[]> {
+	for await (const _index of keys(pull, depth)) {
+		const row = await readValue(pull, depth + 1);
+		if (!Array.isArray(row)) {
+			bad();
+		}
+		yield row as readonly unknown[];
+	}
+}
+
+/** One table's `columns` and `rows`, handed to the visitor while the cursor is inside the object. */
+const walkTable = async (pull: Pull, table: string, depth: number, visit: TableVisitor): Promise<void> => {
+	if ((await pull.ws()) !== 123) {
+		await skipValue(pull, depth);
+		return;
+	}
+	let columns: readonly string[] | null = null;
+	for await (const key of keys(pull, depth)) {
+		if (key === "columns") {
+			const value = await readValue(pull, depth + 1);
+			if (Array.isArray(value) && value.every((column) => typeof column === "string")) {
+				columns = value as string[];
+			}
+			continue;
+		}
+		if (key === "rows" && columns !== null) {
+			// `Restorer::tableRows()`: the rows, a value at a time. The visitor must take them all before
+			// the walk can continue — it does, and anything it leaves is drained here so the cursor is
+			// where the object's next key expects it.
+			const rows = rowsAt(pull, depth + 1);
+			await visit(table, { columns, rows });
+			for await (const _left of rows) {
+				// a visitor that stopped early: the rest is skipped, and `scan()` has already checked it
+			}
+			continue;
+		}
+		await skipValue(pull, depth);
+	}
+};
+
+/**
+ * `Restorer::tableRows()` over the stream, for a restore: `scan()` has been read over the same bytes and
+ * answered, so this walk only parses — a table the document does not carry is never visited, and one it
+ * carries without `columns` is skipped (the scan refused that shape before anything was staged).
+ */
+export const walkTableRows = async (
+	source: AsyncIterable<Uint8Array>,
+	options: { readonly tables: readonly string[] },
+	visit: TableVisitor,
+): Promise<void> => {
+	const pull = new Pull(source);
+	try {
+		if ((await pull.ws()) !== 123) {
+			await skipValue(pull, 0);
+			return;
+		}
+		for await (const key of keys(pull, 1)) {
+			const kind = await pull.ws();
+			if (key === "tables" && kind === 123) {
+				for await (const table of keys(pull, 2)) {
+					if (!options.tables.includes(table)) {
+						await skipValue(pull, 2);
+						continue;
+					}
+					await walkTable(pull, table, 3, visit);
+				}
+				continue;
+			}
+			await skipValue(pull, 1);
+		}
+		if ((await pull.ws()) !== -1) {
+			bad();
+		}
+	} catch (error) {
+		if (error instanceof BadJson) {
+			throw new UserError("backup.json is not valid JSON.", 422);
+		}
+		throw error;
+	}
 };

@@ -240,9 +240,12 @@ export class RestoreStage {
 	 * signature kept whole: only its PostgreSQL branch read it (`json_populate_recordset` wants an
 	 * object, not an array), so on the only dialect v4 has it is not needed.
 	 */
-	bytes(_columns: readonly string[], rows: Iterable<StagedRow>): number {
+	async bytes(
+		_columns: readonly string[],
+		rows: Iterable<StagedRow> | AsyncIterable<StagedRow>,
+	): Promise<number> {
 		let n = 0;
-		for (const row of rows) {
+		for await (const row of rows) {
 			n += byteLength(json(values(row))) + 1;
 		}
 		return n;
@@ -345,7 +348,7 @@ export class RestoreStage {
 	async stage(
 		table: string,
 		columns: readonly string[],
-		rows: Iterable<StagedRow>,
+		rows: Iterable<StagedRow> | AsyncIterable<StagedRow>,
 		beat?: () => void,
 	): Promise<number> {
 		const target = copy(table);
@@ -360,7 +363,7 @@ export class RestoreStage {
 		let n = 0;
 		let chunk: string[] = [];
 		let size = 0;
-		for (const row of rows) {
+		for await (const row of rows) {
 			if (row.length !== columns.length) {
 				throw new LogicError("A staged row must have one value per column.");
 			}
