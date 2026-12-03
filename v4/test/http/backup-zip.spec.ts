@@ -392,6 +392,22 @@ describe("GET|HEAD /backup.zip", () => {
 		expect(new TextDecoder().decode(dump?.data)).toBe(STATES.zip.empty.backup_json);
 	});
 
+	it("the filename's stamp is the app's zone, read from the setting", async () => {
+		// v3 formats `Calendar::now()` in the `timezone` setting. The pinned instant is 10:00 UTC, so
+		// the zone is not decoration: in `Europe/Athens` the stamp is 12:00.
+		await sql.batch([
+			{
+				sql: "UPDATE settings SET value = ? WHERE name = 'timezone'",
+				params: ['"Europe/Athens"'],
+			},
+		]);
+		const answer = await send(sql, "/backup.zip", { cookie: admin });
+		expect(answer.status).toBe(200);
+		expect(answer.headers.get("Content-Disposition")).toBe(
+			'attachment; filename="apotheke-backup-2026-01-02-120000.zip"',
+		);
+	});
+
 	it("a signed-out client is sent to the login page", async () => {
 		const answer = await send(sql, "/backup.zip");
 		expect(answer.status).toBe(STATES.signed_out.status);
@@ -417,7 +433,8 @@ describe("GET|HEAD /backup.zip", () => {
 		// truncated archive would only find out at restore time.
 		const broken: Sql = {
 			all: async (statement) => {
-				if (statement.sql.includes("FROM items")) {
+				// Late in the dump (`activity` is the ninth table), so parts exist before the failure.
+				if (statement.sql.includes("FROM activity")) {
 					throw new Error("read failed");
 				}
 				return sql.all(statement);
@@ -430,6 +447,46 @@ describe("GET|HEAD /backup.zip", () => {
 			rawMethod: "GET",
 		} as unknown as Ctx;
 		await expect(backupZip(ctx)).rejects.toThrowError("read failed");
+		expect(await tmpKeys()).toEqual([]);
+
+		// A failure *after* parts exist deletes them. The catalogue read above fails before the zip's
+		// own deflate stream has produced its first chunk (a stream emits on close), so with the whole
+		// catalogue in hand the only reachable failure here is the store's: a part that will not write.
+		// Three parts are written and the fourth refuses; all three are gone afterwards.
+		let puts = 0;
+		const store = {
+			get: async (key: string) => {
+				const object = await env.BLOBS.get(`${PREFIX}${key}`);
+				return object === null ? null : object.arrayBuffer();
+			},
+			put: async (key: string, body: Uint8Array) => {
+				puts += 1;
+				if (puts === 4) {
+					throw new Error("the store refused a part");
+				}
+				await env.BLOBS.put(`${PREFIX}${key}`, body);
+			},
+			delete: async (key: string) => {
+				await env.BLOBS.delete(`${PREFIX}${key}`);
+			},
+			list: async () => [],
+			head: async () => null,
+			putIf: async () => false,
+		};
+		const config = loadConfig({ CURRENCY: "EUR", TZ: "UTC" });
+		await expect(
+			spool(
+				{
+					sql,
+					blobs: store,
+					config,
+					clock: { now: () => new Date(CLOCK), stamp: () => "2026-01-02 10:00:00" },
+					driver: "sqlite",
+				},
+				64,
+			),
+		).rejects.toThrowError("the store refused a part");
+		expect(puts).toBe(4);
 		expect(await tmpKeys()).toEqual([]);
 	});
 

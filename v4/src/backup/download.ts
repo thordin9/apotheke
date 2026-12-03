@@ -43,6 +43,7 @@
 // never sent.
 
 import { env } from "cloudflare:workers";
+import { decodeSetting } from "../db/settings-schema";
 import type { Ctx } from "../http/filters";
 import { streamOf } from "../http/stream";
 import { type Blobs, INSTALLATION_ID, R2Blobs } from "../platform/blobs";
@@ -180,12 +181,9 @@ const timezoneOf = async (sql: import("../db/sql").Sql): Promise<string> => {
 	const rows = await sql.all({
 		sql: "SELECT value FROM settings WHERE name = 'timezone'",
 	});
-	const raw = rows[0]?.value;
-	if (typeof raw !== "string") {
-		return CONFIG_DEFAULTS.timezone;
-	}
-	const value = raw.trim();
-	return value === "" ? CONFIG_DEFAULTS.timezone : value;
+	// The stored form is JSON (`"UTC"`), decoded the way `settings.ts` and the CSV export decode it.
+	const value = decodeSetting(typeof rows[0]?.value === "string" ? (rows[0]?.value as string) : null);
+	return typeof value === "string" && value.trim() !== "" ? value : CONFIG_DEFAULTS.timezone;
 };
 
 /**
