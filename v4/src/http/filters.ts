@@ -100,6 +100,11 @@ export interface Ctx {
 	 * `sessioncsrf` is a filter and a filter cannot await. Empty for a safe method.
 	 */
 	post: FormPost;
+	/**
+	 * The files a multipart body carried, by field name (S6b.3): the router parses the body once, for
+	 * `sessioncsrf`, so this is where an upload lands rather than a second `formData()` in the handler.
+	 */
+	readonly files: Map<string, File>;
 	/** Filter names in the order they ran — the order test reads this. */
 	readonly trace: string[];
 	/** Filters that declared themselves deferred on this request. */

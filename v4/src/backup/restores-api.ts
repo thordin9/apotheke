@@ -242,7 +242,7 @@ export const apiRestoreDelete = async (ctx: Ctx): Promise<Response> =>
 	});
 
 /** `Backups::columns($t)`, from the live schema, with v3's own guard on the interpolation. */
-const columnsOf = async (sql: Sql, table: string): Promise<readonly string[]> => {
+export const columnsOf = async (sql: Sql, table: string): Promise<readonly string[]> => {
 	if (!/^[a-z_]+$/.test(table)) {
 		return [];
 	}
@@ -356,26 +356,31 @@ const accepted = async (ctx: Ctx, job: Job, queue: JobQueue): Promise<Response> 
 	});
 };
 
-/** `RestoresController::confirmed()`: the outcome already kept on the upload; no second restore. */
-const confirmed = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
+/** `RestoresController::confirmed()`'s body: the outcome already kept on the upload; no second restore. */
+const confirmNow = async (ctx: Ctx, id: string, settings: boolean): Promise<Record<string, unknown>> => {
 	const done = await restoreStore(ctx).confirm(id, (zip, manifest) =>
 		restorer(ctx)(zip, manifest, { settings, upload: id, by: actorName(ctx) }),
 	);
-	const body = {
+	return {
 		restored: true,
 		tables: done.tables ?? {},
 		photos: done.photos ?? 0,
 		warnings: done.warnings ?? [],
 		token_cleared: done.token_cleared ?? false,
 	};
-	return new Response(JSON.stringify(body), {
-		status: 200,
-		headers: { ...apiHeaders(ctx.config.https), "Content-Type": "application/json; charset=utf-8" },
-	});
 };
 
-/** `RestoresController::queued()`: 202 and the existing job when one is already queued or running. */
-const queued = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
+/**
+ * What a confirm produced, before it is an HTTP answer: the job to follow, or the outcome the upload
+ * already carried. `queued()` and the `/backup` page (S6b.3) both take this decision, which is why it
+ * is a function rather than a branch inside the API's answer.
+ */
+export type ConfirmOutcome =
+	| { readonly kind: "job"; readonly job: Job }
+	| { readonly kind: "done"; readonly result: Readonly<Record<string, unknown>> };
+
+/** v3's `queued()` decision, shared by the API's 202 and the page's redirect (S6b.3). */
+export const beginRestore = async (ctx: Ctx, id: string, settings: boolean): Promise<ConfirmOutcome> => {
 	const uploads = restoreStore(ctx);
 	const queue = new JobQueue(ctx.session.sql);
 	const owner = await ownerKey(ctx)();
@@ -390,14 +395,14 @@ const queued = async (ctx: Ctx, id: string, settings: boolean): Promise<Response
 		manifest = await uploads.get(id);
 	} catch (error) {
 		if (error instanceof UserError && error.status === 409 && running !== null) {
-			return await accepted(ctx, running, queue);
+			return { kind: "job", job: running };
 		}
 		throw error;
 	}
 	if (manifest.status !== "ready" || running !== null) {
 		return running !== null && manifest.status === "ready"
-			? await accepted(ctx, running, queue)
-			: await confirmed(ctx, id, settings);
+			? { kind: "job", job: running }
+			: { kind: "done", result: await confirmNow(ctx, id, settings) };
 	}
 	const created = await queue.find(await queue.enqueue(TYPE, one, actorName(ctx), ONCE));
 	if (created === null) {
@@ -406,7 +411,19 @@ const queued = async (ctx: Ctx, id: string, settings: boolean): Promise<Response
 	// The row is committed; the alarm is only what looks at it (D240). Awaited, so the 202 is answered
 	// after the alarm is set.
 	await wake();
-	return await accepted(ctx, created, queue);
+	return { kind: "job", job: created };
+};
+
+/** `RestoresController::queued()`: 202 and the job (or the upload's own outcome when it was applied). */
+const queued = async (ctx: Ctx, id: string, settings: boolean): Promise<Response> => {
+	const outcome = await beginRestore(ctx, id, settings);
+	if (outcome.kind === "job") {
+		return await accepted(ctx, outcome.job, new JobQueue(ctx.session.sql));
+	}
+	return new Response(JSON.stringify(outcome.result), {
+		status: 200,
+		headers: { ...apiHeaders(ctx.config.https), "Content-Type": "application/json; charset=utf-8" },
+	});
 };
 
 /** `POST /api/v1/restores/{id}/confirm` `{"confirm": true}`. */

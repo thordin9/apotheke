@@ -24,8 +24,12 @@ const unported = ROUTES.filter(
 		route.name !== "healthz" &&
 		// The five public branding paths answer since D200 (`src/brand/web.ts`), which is why they are
 		// named here rather than left to answer 501 like a page no slice has ported.
+		//
+		// `/backup/restore/check` answers since S6b.3 (D275): it is `none` on purpose (nginx asks it
+		// before accepting a large upload) and answers 204/401/403 itself.
 		!["theme.css", "labels.css", "manifest.webmanifest", "favicon.ico"].includes(route.name) &&
 		!route.name.startsWith("brand/") &&
+		route.name !== "backup/restore/check" &&
 		(route.permission === "none" || route.permission === "public"),
 );
 
@@ -39,10 +43,9 @@ const sample = (pattern: string): string =>
 describe("the unported page routes", () => {
 	it("are still a non-trivial list", () => {
 		// Guards against the assertion below going vacuous if the filter above stops matching. The
-		// bound is 3, not 5: D200 ported five of the nine rows this filter matched (the branding
-		// paths), so what is left is `/health`, `/register`, `/backup/restore/check` and
-		// `/upload/check`.
-		expect(unported.length).toBeGreaterThan(3);
+		// bound is 2: D200 ported five of the nine rows this filter matched (the branding paths) and
+		// S6b.3 the backup check, so what is left is `/health`, `/register` and `/upload/check`.
+		expect(unported.length).toBeGreaterThan(2);
 		expect(unported.map((route) => route.name)).toContain("register");
 	});
 

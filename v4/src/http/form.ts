@@ -58,18 +58,33 @@ class Fields extends Map<string, string> {
 /** No fields: the body of a request without one, and the `Ctx` a test may build by hand. */
 export const emptyFormPost = (): FormPost => new Fields(new Map());
 
-/** The fields of a urlencoded or multipart body; first value wins for `get()`, `all()` keeps the rest. */
-export const formFields = async (request: Request): Promise<FormPost> => {
+/** The two halves of a parsed body: the fields, and any uploaded files by field name. */
+export interface FormBody {
+	readonly post: FormPost;
+	readonly files: ReadonlyMap<string, File>;
+}
+
+/**
+ * The fields and the files of a urlencoded or multipart body; first value wins for `get()`, `all()`
+ * keeps the rest.
+ *
+ * The files are kept because a multipart body can carry one (the `/backup` page's restore upload,
+ * S6b.3) and `formData()` has already read the whole body to find the fields: parsing it a second time
+ * in the handler would buffer the same bytes twice. `ctx.files` is where the router puts them.
+ */
+export const formBody = async (request: Request): Promise<FormBody> => {
 	const collected = new Map<string, string[]>();
+	const files = new Map<string, File>();
 	const bracketed: string[] = [];
 	const type = (request.headers.get("content-type") ?? "").toLowerCase();
 	if (!type.includes("application/x-www-form-urlencoded") && !type.includes("multipart/form-data")) {
-		return new Fields(collected);
+		return { post: new Fields(collected), files };
 	}
 	try {
 		const form = await request.formData();
 		for (const [name, value] of form.entries()) {
 			if (typeof value !== "string") {
+				files.set(name, value);
 				continue;
 			}
 			const base = bracketBase(name);
@@ -86,8 +101,11 @@ export const formFields = async (request: Request): Promise<FormPost> => {
 	} catch {
 		// A malformed body is no fields.
 	}
-	return new Fields(collected, bracketed);
+	return { post: new Fields(collected, bracketed), files };
 };
+
+/** The fields alone (the callers that never see a file). */
+export const formFields = async (request: Request): Promise<FormPost> => (await formBody(request)).post;
 
 /** `name[0]` → `name`, `name[]` → `name`, `name` → `name`: PHP's array key without its subscript. */
 const bracketBase = (name: string): string => {

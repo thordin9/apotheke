@@ -28,6 +28,7 @@ import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../a
 import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { apiBackup, apiBackups } from "../backup/api";
 import { backupZip } from "../backup/download";
+import { backupCheck, backupConfirm, backupPageHandler, backupUpload } from "../backup/page";
 import {
 	apiRestoreChunk,
 	apiRestoreConfirm,
@@ -45,7 +46,7 @@ import { openapi } from "../openapi";
 import { SessionRequest } from "../session/request";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
-import { emptyFormPost, formFields } from "./form";
+import { emptyFormPost, formBody } from "./form";
 import { problem } from "./problem";
 import { allowedMethods, catchAllRoute, effectiveMethod, matchRoute } from "./route-table";
 
@@ -159,6 +160,12 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// whole catalogue as a zip. The route rows are `routes.generated.ts:83` and `:159`; the page, its
 	// restore POSTs and `backup/restore/check` are S6b.3 and stay 501.
 	["\\Apotheke\\Backup\\Controllers\\BackupController::download", backupZip],
+	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
+	// `none`). The restore form is the API's own upload and confirm, in process (D261).
+	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],
+	["\\Apotheke\\Backup\\Controllers\\BackupController::upload", backupUpload],
+	["\\Apotheke\\Backup\\Controllers\\BackupController::confirm", backupConfirm],
+	["\\Apotheke\\Backup\\Controllers\\BackupController::check", backupCheck],
 	// P5 S3a/S3b/S4, D218/D223/D228: all six of the restore upload's routes (`restore`) — the four
 	// bookkeeping ones, `finish` (the dry run) and `confirm`, which on this database always answers 202
 	// and queues the job (D228).
@@ -249,7 +256,11 @@ export const routeRequest = async (
 	const chain = beforeChain(path);
 	if (ctx.post.size === 0 && method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
 		if (chain.includes("sessioncsrf") || chain.includes("formfields")) {
-			ctx.post = await formFields(request.clone());
+			const body = await formBody(request.clone());
+			ctx.post = body.post;
+			for (const [name, file] of body.files) {
+				ctx.files.set(name, file);
+			}
 		}
 	}
 
@@ -308,6 +319,7 @@ export const createContext = (request: Request, config: RouterConfig, session?: 
 		identity: carried.identity,
 		actor: null,
 		post: emptyFormPost(),
+		files: new Map<string, File>(),
 		trace: [],
 		deferred: new Set<string>(),
 	};

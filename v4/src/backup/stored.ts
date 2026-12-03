@@ -34,9 +34,12 @@
 //     fills, and the size and the digest are counted on the way past (`Sha256`, because
 //     `crypto.subtle.digest` cannot be fed one chunk at a time).
 
+import type { Sql } from "../db/sql";
+import { statement } from "../db/sql";
 import type { Blobs } from "../platform/blobs";
 import { type Clock, systemClock } from "../platform/clock";
 import type { BackupWriter } from "./create";
+import { TABLES } from "./dump";
 import { Sha256, sha256Hex } from "./sha256";
 
 /** `StoredBackups::PREFIX`: every backup lives under this prefix, and nothing else does. */
@@ -225,6 +228,24 @@ export interface StoreWriting {
 	/** Bytes per part. v3's tests construct it with 1,000, which is why it is a parameter. */
 	readonly partBytes?: number;
 }
+
+/**
+ * `Backups::counts()`: `COUNT(*)` for each of the twelve tables, in `TABLES` order — the numbers the
+ * `/backup` page prints (S6b.3).
+ *
+ * v3's `tableExists()` guard before each count has no v4 subject: every backend v4 ships runs the
+ * same migrations, so all twelve tables exist by the time an install answers a request, and a table
+ * that did not would be a broken install rather than a page with fewer rows. A missing table therefore
+ * throws here instead of being quietly left out — the ordinary fail-loud answer.
+ */
+export const counts = async (sql: Sql): Promise<Record<string, number>> => {
+	const out: Record<string, number> = {};
+	for (const table of TABLES) {
+		const rows = await sql.all(statement(`SELECT COUNT(*) AS n FROM ${table}`));
+		out[table] = Number(rows[0]?.n ?? 0);
+	}
+	return out;
+};
 
 /** The store: v3's `StoredBackups`. Reads always; writes when it was given a writer. */
 export class StoredBackups {

@@ -2264,6 +2264,10 @@
   {
    "path": "v4/scripts/restore-media-fixture.php",
    "reason": "D36a capture side: writes the media and rows a real v3 backup is made of, edits the archive to the two states v3's writer never makes, and inventories what v3's own restore left, run by hand, never in CI (S3e)"
+  },
+  {
+   "path": "v4/scripts/backup-page-state.php",
+   "reason": "D36a capture side: writes the empty/one-item catalogues the /backup page fixture's four states were captured from and renders the hosted fragment a stub Page needs, run by hand, never in CI (S6b.3)"
   }
  ]
 }

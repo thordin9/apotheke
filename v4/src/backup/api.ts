@@ -35,7 +35,7 @@ import { CONFIG_DEFAULTS } from "../platform/config";
 import { IncompleteBackup, StoredBackups } from "./stored";
 
 /** The store this Worker's installation reads: `backups/<id>/…` under the prefix `Blobs` applies. */
-const store = (ctx: Ctx): StoredBackups =>
+export const backupStore = (ctx: Ctx): StoredBackups =>
 	new StoredBackups(
 		new R2Blobs(env.BLOBS, INSTALLATION_ID),
 		// `uploads.restore_keep_backups`, clamped 1–50 by the config loader. A `RouterConfig` built
@@ -50,7 +50,7 @@ const store = (ctx: Ctx): StoredBackups =>
  * and nothing about the parts.
  */
 export const apiBackups = async (ctx: Ctx): Promise<Response> => {
-	const stored = store(ctx);
+	const stored = backupStore(ctx);
 	const backups = (await stored.all()).map((manifest) => ({
 		id: manifest.id,
 		kind: manifest.kind,
@@ -66,7 +66,7 @@ export const apiBackups = async (ctx: Ctx): Promise<Response> => {
 /** `BackupsController::show($id)`: the zip, or v3's 404. */
 export const apiBackup = async (ctx: Ctx): Promise<Response> => {
 	const id = ctx.path.replace(/^\/api\/v1\/backups\//, "");
-	const stored = store(ctx);
+	const stored = backupStore(ctx);
 	const manifest = await stored.get(id);
 	if (manifest === null) {
 		return problem(ctx.path, ctx.config.https, 404, "not_found", "Backup not found.");

@@ -146,7 +146,12 @@ describe("every route in the table", () => {
 				// D200: and the branding refusal, which has no Content-Type *at all* - v3 removes it
 				// rather than setting one, so a name that is not in `BrandStore::FILES` answers 404 with
 				// nothing to sniff (captured: `test/fixtures/php-branding.json`, `/brand/evil.php`).
-				expect(label.includes("/media/") || label.includes("/brand/"), label).toBe(true);
+				// S6b.3: `/backup/restore/check` answers 401 with no body and no Content-Type at all —
+				// v3 sets the status on an empty `Response` (BackupController::check, `:147-160`).
+				expect(
+					label.includes("/media/") || label.includes("/brand/") || label.includes("/backup/restore/check"),
+					label,
+				).toBe(true);
 				continue;
 			}
 			if (type === "text/html; charset=UTF-8") {
