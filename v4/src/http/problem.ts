@@ -68,6 +68,10 @@ export type ProblemCode =
 	| "restore.conflict"
 	| "storage.insufficient"
 	| "upload.too_large"
+	/* The CSV import's two refusals (`ImportsController`, S5b): a done import, and a stored file
+	 * that is gone. */
+	| "import.done"
+	| "import.gone"
 	| "route.not_implemented"
 	/* `PlainHandler`'s own bucket for a status it has no name for: a UserError below 500. */
 	| "request.failed"

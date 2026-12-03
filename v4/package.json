@@ -16,7 +16,7 @@
     "assets:check": "node scripts/gen-assets.mjs --check",
     "openapi": "node scripts/gen-openapi.mjs",
     "openapi:check": "node scripts/gen-openapi.mjs --check",
-    "fixtures:check": "bash scripts/gen-html-fixtures.sh --check && bash scripts/gen-session-fixture.sh --check && bash scripts/gen-claim-fixture.sh --check && bash scripts/gen-security-fixture.sh --check && bash scripts/gen-permissions-fixture.sh --check && bash scripts/gen-api-fixture.sh --check && bash scripts/gen-account-fixture.sh --check && bash scripts/gen-branding-fixture.sh --check && bash scripts/gen-backups-fixture.sh --check && bash scripts/gen-restores-fixture.sh --check && bash scripts/gen-restore-finish-fixture.sh --check && bash scripts/gen-jobs-fixture.sh --check && bash scripts/gen-export-fixture.sh --check",
+    "fixtures:check": "bash scripts/gen-html-fixtures.sh --check && bash scripts/gen-session-fixture.sh --check && bash scripts/gen-claim-fixture.sh --check && bash scripts/gen-security-fixture.sh --check && bash scripts/gen-permissions-fixture.sh --check && bash scripts/gen-api-fixture.sh --check && bash scripts/gen-account-fixture.sh --check && bash scripts/gen-branding-fixture.sh --check && bash scripts/gen-backups-fixture.sh --check && bash scripts/gen-restores-fixture.sh --check && bash scripts/gen-restore-finish-fixture.sh --check && bash scripts/gen-jobs-fixture.sh --check && bash scripts/gen-export-fixture.sh --check && bash scripts/gen-imports-fixture.sh --check",
     "fixtures:capture": "bash scripts/fixtures-capture.sh",
     "typecheck": "tsc --noEmit",
     "lint": "biome check . && depcruise src",

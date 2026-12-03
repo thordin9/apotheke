@@ -1,0 +1,301 @@
+{
+	"generatedBy": "v4/scripts/gen-imports-fixture.sh",
+	"php": "8.4.23",
+	"note": "v3's answers for the three CSV API routes (`modules/ImportExport/Controllers/Api/ImportsController.php` `create|show|preview`, S5b): `POST /api/v1/imports` (multipart `file`), `GET /api/v1/imports/{id}` and `GET /api/v1/imports/{id}/preview`, captured over HTTP from a migrated and seeded SQLite install whose catalogue and three further `imports` rows `v4/scripts/imports-fixture-state.php` wrote. `csv` is the upload's bytes, exactly as sent and stored; import 1 is the row that upload created. The states cover a 201 with `Location`, a 200 with columns and a sample, a done import (no columns), a missing id and a stranger's (the same 404), a viewer's 403 and a signed-out 401, a swept file's 410, the dry run with and without a `map=` query (both `Link` directions), the two mapping refusals, and the three upload refusals. Only the clock is normalised (`<stamp>`): `Imports::upload()` stores `Clock::now()`, and v3's is the wall clock when `APOTHEKE_CLOCK` is unset. `id` is not normalised — the rows are inserted in a fixed order on a fresh database.",
+	"sources": {
+		"modules/ImportExport/Controllers/Api/ImportsController.php": "08b9860bf63c0732e48ef94a7b1cbe4b0113856f9cd63276e2495b205afcf7d5",
+		"modules/ImportExport/Imports.php": "7efb71d577ab670d65f26a6a1b434c791f8f1358b818aee46631496155538c14",
+		"modules/ImportExport/CsvCells.php": "93bceaa2ec605d057a38df47f8ca89263e84f921b9f8d5c63d5fd65d2f694f4c",
+		"modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
+		"modules/Catalog/Items/ItemInput.php": "fea6ac930660ecc6027c1935bd4ef0aaa49a018176473fdfd68ec56851c7665c",
+		"modules/Catalog/Items/ItemRepository.php": "e26cc611392ee1c4614a40d5cbe272bc5dbc8f69e1da1ebb7071de2325d5b3c9",
+		"modules/Taxonomy/TaxonomyRepository.php": "31e73971b95dbb59435246f2b3ddd52c780de051e3ac53d8f86b89c6079244b5",
+		"modules/Taxonomy/TagRepository.php": "ac1a5ac818f52848f70b4c20c2615e88309c548f8529a9e0cac096f440739b63",
+		"modules/Catalog/Calendar.php": "106ab760d5c1aef6aff9e015e2835e1aea5fca342e847ad67734f9ebe2a35b59",
+		"modules/Auth/Controllers/Api/JobsController.php": "8e94aed99d775a4acbce2cd02425669adb19c28c0a3df71d3fbbd5b4c5e1128e",
+		"modules/Core/Http/ApiResponse.php": "7876ed60ea917172758c6f7ae9893f81d7b2159acc590c200436e833d1397291",
+		"modules/Core/Http/ApiSecurityPolicy.php": "7f43e1ed7b268d0ff7d88d1a47406e56d633c5ed1b6c03a2a0be00c3053dc11a",
+		"modules/Core/Filters/ApiCsrfFilter.php": "396b84bd3053fb7868afd8cc757604e612dd56aa21613f98949eb51fff23be5d",
+		"modules/Core/Http/ApiCsrf.php": "f0aefa2f2b48ba37d583f979d3fdf65307649a6c57e7648e61fe8945fa8d0b2f",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec"
+	},
+	"csv": "id,name,location,category,quantity,notes,tags,value,purchase_date,serial,barcode,min_qty,expires_on,lent_to,lent_due\n,Lamp,Garage › Shelf 2,Kitchen,3,working lamp,kitchen;gift,12.50,2025-12-01,SN1,4006381333931,2,2027-01-01,,\n,Chair,Garage > Shelf 2,Kitchen,1,,kitchen,,,SN2,,,,,\n,Tent,Shed,Garden,2,,camping;outdoor,99.90,,,,,,,\n1,Mug,Garage,Kitchen,9,,,,,,,,,,\n,Bottle,,,many,,,,,,,,,,\n1,Mug,Garage,Kitchen,9,,,,,,,,,,\n",
+	"states": {
+		"create_nofile": {
+			"method": "POST",
+			"path": "/api/v1/imports",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"Choose a CSV file to import.\",\"code\":\"validation.failed\",\"errors\":{\"file\":\"Choose a CSV file to import.\"}}"
+		},
+		"create_notcsv": {
+			"method": "POST",
+			"path": "/api/v1/imports",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"That does not look like a CSV file.\",\"code\":\"validation.failed\",\"errors\":{\"file\":\"That does not look like a CSV file.\"}}"
+		},
+		"create_big": {
+			"method": "POST",
+			"path": "/api/v1/imports",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"That file is larger than 5 MB.\",\"code\":\"validation.failed\",\"errors\":{\"file\":\"That file is larger than 5 MB.\"}}"
+		},
+		"create": {
+			"method": "POST",
+			"path": "/api/v1/imports",
+			"status": 201,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"location": "/api/v1/imports/1",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"id\":1,\"file_name\":\"upload.csv\",\"status\":\"uploaded\",\"total_rows\":6,\"options\":{\"create\":true,\"skip_errors\":false},\"columns\":[{\"index\":0,\"header\":\"id\",\"field\":\"id\"},{\"index\":1,\"header\":\"name\",\"field\":\"name\"},{\"index\":2,\"header\":\"location\",\"field\":\"location\"},{\"index\":3,\"header\":\"category\",\"field\":\"category\"},{\"index\":4,\"header\":\"quantity\",\"field\":\"quantity\"},{\"index\":5,\"header\":\"notes\",\"field\":\"notes\"},{\"index\":6,\"header\":\"tags\",\"field\":\"tags\"},{\"index\":7,\"header\":\"value\",\"field\":\"value\"},{\"index\":8,\"header\":\"purchase_date\",\"field\":\"purchase_date\"},{\"index\":9,\"header\":\"serial\",\"field\":\"serial\"},{\"index\":10,\"header\":\"barcode\",\"field\":\"barcode\"},{\"index\":11,\"header\":\"min_qty\",\"field\":\"min_qty\"},{\"index\":12,\"header\":\"expires_on\",\"field\":\"expires_on\"},{\"index\":13,\"header\":\"lent_to\",\"field\":\"lent_to\"},{\"index\":14,\"header\":\"lent_due\",\"field\":\"lent_due\"}],\"sample\":[[\"\",\"Lamp\",\"Garage › Shelf 2\",\"Kitchen\",\"3\",\"working lamp\",\"kitchen;gift\",\"12.50\",\"2025-12-01\",\"SN1\",\"4006381333931\",\"2\",\"2027-01-01\",\"\",\"\"],[\"\",\"Chair\",\"Garage > Shelf 2\",\"Kitchen\",\"1\",\"\",\"kitchen\",\"\",\"\",\"SN2\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"Tent\",\"Shed\",\"Garden\",\"2\",\"\",\"camping;outdoor\",\"99.90\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"1\",\"Mug\",\"Garage\",\"Kitchen\",\"9\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"Bottle\",\"\",\"\",\"many\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"sample_formula\":[[],[],[],[],[]],\"fields\":[{\"key\":\"id\",\"label\":\"ID (update that item)\"},{\"key\":\"name\",\"label\":\"Name\"},{\"key\":\"location\",\"label\":\"Location\"},{\"key\":\"category\",\"label\":\"Category\"},{\"key\":\"quantity\",\"label\":\"Quantity\"},{\"key\":\"notes\",\"label\":\"Notes\"},{\"key\":\"tags\",\"label\":\"Tags\"},{\"key\":\"value\",\"label\":\"Value\"},{\"key\":\"purchase_date\",\"label\":\"Purchase date\"},{\"key\":\"serial\",\"label\":\"Serial number\"},{\"key\":\"barcode\",\"label\":\"Barcode\"},{\"key\":\"min_qty\",\"label\":\"Low-stock level\"},{\"key\":\"expires_on\",\"label\":\"Expires on\"},{\"key\":\"lent_to\",\"label\":\"Lent to\"},{\"key\":\"lent_due\",\"label\":\"Due back\"}],\"result\":null,\"created_at\":\"<stamp>\",\"finished_at\":null}"
+		},
+		"show": {
+			"method": "GET",
+			"path": "/api/v1/imports/1",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"id\":1,\"file_name\":\"upload.csv\",\"status\":\"uploaded\",\"total_rows\":6,\"options\":{\"create\":true,\"skip_errors\":false},\"columns\":[{\"index\":0,\"header\":\"id\",\"field\":\"id\"},{\"index\":1,\"header\":\"name\",\"field\":\"name\"},{\"index\":2,\"header\":\"location\",\"field\":\"location\"},{\"index\":3,\"header\":\"category\",\"field\":\"category\"},{\"index\":4,\"header\":\"quantity\",\"field\":\"quantity\"},{\"index\":5,\"header\":\"notes\",\"field\":\"notes\"},{\"index\":6,\"header\":\"tags\",\"field\":\"tags\"},{\"index\":7,\"header\":\"value\",\"field\":\"value\"},{\"index\":8,\"header\":\"purchase_date\",\"field\":\"purchase_date\"},{\"index\":9,\"header\":\"serial\",\"field\":\"serial\"},{\"index\":10,\"header\":\"barcode\",\"field\":\"barcode\"},{\"index\":11,\"header\":\"min_qty\",\"field\":\"min_qty\"},{\"index\":12,\"header\":\"expires_on\",\"field\":\"expires_on\"},{\"index\":13,\"header\":\"lent_to\",\"field\":\"lent_to\"},{\"index\":14,\"header\":\"lent_due\",\"field\":\"lent_due\"}],\"sample\":[[\"\",\"Lamp\",\"Garage › Shelf 2\",\"Kitchen\",\"3\",\"working lamp\",\"kitchen;gift\",\"12.50\",\"2025-12-01\",\"SN1\",\"4006381333931\",\"2\",\"2027-01-01\",\"\",\"\"],[\"\",\"Chair\",\"Garage > Shelf 2\",\"Kitchen\",\"1\",\"\",\"kitchen\",\"\",\"\",\"SN2\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"Tent\",\"Shed\",\"Garden\",\"2\",\"\",\"camping;outdoor\",\"99.90\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"1\",\"Mug\",\"Garage\",\"Kitchen\",\"9\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"Bottle\",\"\",\"\",\"many\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"sample_formula\":[[],[],[],[],[]],\"fields\":[{\"key\":\"id\",\"label\":\"ID (update that item)\"},{\"key\":\"name\",\"label\":\"Name\"},{\"key\":\"location\",\"label\":\"Location\"},{\"key\":\"category\",\"label\":\"Category\"},{\"key\":\"quantity\",\"label\":\"Quantity\"},{\"key\":\"notes\",\"label\":\"Notes\"},{\"key\":\"tags\",\"label\":\"Tags\"},{\"key\":\"value\",\"label\":\"Value\"},{\"key\":\"purchase_date\",\"label\":\"Purchase date\"},{\"key\":\"serial\",\"label\":\"Serial number\"},{\"key\":\"barcode\",\"label\":\"Barcode\"},{\"key\":\"min_qty\",\"label\":\"Low-stock level\"},{\"key\":\"expires_on\",\"label\":\"Expires on\"},{\"key\":\"lent_to\",\"label\":\"Lent to\"},{\"key\":\"lent_due\",\"label\":\"Due back\"}],\"result\":null,\"created_at\":\"<stamp>\",\"finished_at\":null}"
+		},
+		"show_done": {
+			"method": "GET",
+			"path": "/api/v1/imports/2",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"id\":2,\"file_name\":\"imported.csv\",\"status\":\"done\",\"total_rows\":1,\"options\":{\"create\":true,\"skip_errors\":false},\"columns\":[],\"sample\":[],\"sample_formula\":[],\"fields\":[{\"key\":\"id\",\"label\":\"ID (update that item)\"},{\"key\":\"name\",\"label\":\"Name\"},{\"key\":\"location\",\"label\":\"Location\"},{\"key\":\"category\",\"label\":\"Category\"},{\"key\":\"quantity\",\"label\":\"Quantity\"},{\"key\":\"notes\",\"label\":\"Notes\"},{\"key\":\"tags\",\"label\":\"Tags\"},{\"key\":\"value\",\"label\":\"Value\"},{\"key\":\"purchase_date\",\"label\":\"Purchase date\"},{\"key\":\"serial\",\"label\":\"Serial number\"},{\"key\":\"barcode\",\"label\":\"Barcode\"},{\"key\":\"min_qty\",\"label\":\"Low-stock level\"},{\"key\":\"expires_on\",\"label\":\"Expires on\"},{\"key\":\"lent_to\",\"label\":\"Lent to\"},{\"key\":\"lent_due\",\"label\":\"Due back\"}],\"result\":{\"created\":1,\"updated\":0,\"unchanged\":0,\"skipped\":0,\"made\":{\"location\":[],\"category\":[],\"tag\":[]}},\"created_at\":\"<stamp>\",\"finished_at\":\"<stamp>\"}"
+		},
+		"show_gone": {
+			"method": "GET",
+			"path": "/api/v1/imports/3",
+			"status": 410,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Gone\",\"status\":410,\"detail\":\"The uploaded file is gone – upload it again.\",\"code\":\"import.gone\"}"
+		},
+		"show_stranger": {
+			"method": "GET",
+			"path": "/api/v1/imports/4",
+			"status": 404,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Import not found.\",\"code\":\"not_found\"}"
+		},
+		"show_missing": {
+			"method": "GET",
+			"path": "/api/v1/imports/99",
+			"status": 404,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Import not found.\",\"code\":\"not_found\"}"
+		},
+		"show_viewer": {
+			"method": "GET",
+			"path": "/api/v1/imports/1",
+			"status": 403,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"detail\":\"Your role (Viewer) does not allow this – it needs the “Import” permission. Ask an admin.\",\"code\":\"permission.denied\"}"
+		},
+		"show_signed_out": {
+			"method": "GET",
+			"path": "/api/v1/imports/1",
+			"status": 401,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+		},
+		"preview": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"import_id\":1,\"mapping\":[\"id\",\"name\",\"location\",\"category\",\"quantity\",\"notes\",\"tags\",\"value\",\"purchase_date\",\"serial\",\"barcode\",\"min_qty\",\"expires_on\",\"lent_to\",\"lent_due\"],\"options\":{\"create\":true,\"skip_errors\":false},\"summary\":{\"rows\":6,\"created\":3,\"updated\":1,\"unchanged\":1,\"errors\":1,\"made\":{\"location\":[\"Shelf 2\",\"Shed\"],\"category\":[\"Garden\"],\"tag\":[\"kitchen\",\"gift\",\"outdoor\"]}},\"data\":[{\"line\":2,\"state\":\"new\",\"name\":\"Lamp\",\"error\":\"\",\"formula\":[]},{\"line\":3,\"state\":\"new\",\"name\":\"Chair\",\"error\":\"\",\"formula\":[]},{\"line\":4,\"state\":\"new\",\"name\":\"Tent\",\"error\":\"\",\"formula\":[]},{\"line\":5,\"state\":\"update\",\"name\":\"Mug\",\"error\":\"\",\"formula\":[]},{\"line\":6,\"state\":\"error\",\"name\":\"Bottle\",\"error\":\"Quantity “many” is not a whole number from 0 to 1,000,000.\",\"formula\":[]},{\"line\":7,\"state\":\"same\",\"name\":\"Mug\",\"error\":\"\",\"formula\":[]}],\"meta\":{\"page\":1,\"per_page\":50,\"total\":6},\"links\":{\"next\":null,\"prev\":null}}"
+		},
+		"preview_map1": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview?map=id,name,location,category,quantity,notes,tags,value,purchase_date,serial,barcode,min_qty,expires_on,lent_to,lent_due&create=1&skip_errors=1&per_page=2",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"link": "</api/v1/imports/1/preview?map=id%2Cname%2Clocation%2Ccategory%2Cquantity%2Cnotes%2Ctags%2Cvalue%2Cpurchase_date%2Cserial%2Cbarcode%2Cmin_qty%2Cexpires_on%2Clent_to%2Clent_due&create=1&skip_errors=1&per_page=2&page=2>; rel=\"next\"",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"import_id\":1,\"mapping\":[\"id\",\"name\",\"location\",\"category\",\"quantity\",\"notes\",\"tags\",\"value\",\"purchase_date\",\"serial\",\"barcode\",\"min_qty\",\"expires_on\",\"lent_to\",\"lent_due\"],\"options\":{\"create\":true,\"skip_errors\":true},\"summary\":{\"rows\":6,\"created\":3,\"updated\":1,\"unchanged\":1,\"errors\":1,\"made\":{\"location\":[\"Shelf 2\",\"Shed\"],\"category\":[\"Garden\"],\"tag\":[\"kitchen\",\"gift\",\"outdoor\"]}},\"data\":[{\"line\":2,\"state\":\"new\",\"name\":\"Lamp\",\"error\":\"\",\"formula\":[]},{\"line\":3,\"state\":\"new\",\"name\":\"Chair\",\"error\":\"\",\"formula\":[]}],\"meta\":{\"page\":1,\"per_page\":2,\"total\":6},\"links\":{\"next\":\"/api/v1/imports/1/preview?map=id%2Cname%2Clocation%2Ccategory%2Cquantity%2Cnotes%2Ctags%2Cvalue%2Cpurchase_date%2Cserial%2Cbarcode%2Cmin_qty%2Cexpires_on%2Clent_to%2Clent_due&create=1&skip_errors=1&per_page=2&page=2\",\"prev\":null}}"
+		},
+		"preview_page2": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview?map=id,name,location,category,quantity,notes,tags,value,purchase_date,serial,barcode,min_qty,expires_on,lent_to,lent_due&create=1&skip_errors=1&per_page=2&page=2",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"link": "</api/v1/imports/1/preview?map=id%2Cname%2Clocation%2Ccategory%2Cquantity%2Cnotes%2Ctags%2Cvalue%2Cpurchase_date%2Cserial%2Cbarcode%2Cmin_qty%2Cexpires_on%2Clent_to%2Clent_due&create=1&skip_errors=1&per_page=2&page=3>; rel=\"next\", </api/v1/imports/1/preview?map=id%2Cname%2Clocation%2Ccategory%2Cquantity%2Cnotes%2Ctags%2Cvalue%2Cpurchase_date%2Cserial%2Cbarcode%2Cmin_qty%2Cexpires_on%2Clent_to%2Clent_due&create=1&skip_errors=1&per_page=2&page=1>; rel=\"prev\"",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"import_id\":1,\"mapping\":[\"id\",\"name\",\"location\",\"category\",\"quantity\",\"notes\",\"tags\",\"value\",\"purchase_date\",\"serial\",\"barcode\",\"min_qty\",\"expires_on\",\"lent_to\",\"lent_due\"],\"options\":{\"create\":true,\"skip_errors\":true},\"summary\":{\"rows\":6,\"created\":3,\"updated\":1,\"unchanged\":1,\"errors\":1,\"made\":{\"location\":[\"Shelf 2\",\"Shed\"],\"category\":[\"Garden\"],\"tag\":[\"kitchen\",\"gift\",\"outdoor\"]}},\"data\":[{\"line\":4,\"state\":\"new\",\"name\":\"Tent\",\"error\":\"\",\"formula\":[]},{\"line\":5,\"state\":\"update\",\"name\":\"Mug\",\"error\":\"\",\"formula\":[]}],\"meta\":{\"page\":2,\"per_page\":2,\"total\":6},\"links\":{\"next\":\"/api/v1/imports/1/preview?map=id%2Cname%2Clocation%2Ccategory%2Cquantity%2Cnotes%2Ctags%2Cvalue%2Cpurchase_date%2Cserial%2Cbarcode%2Cmin_qty%2Cexpires_on%2Clent_to%2Clent_due&create=1&skip_errors=1&per_page=2&page=3\",\"prev\":\"/api/v1/imports/1/preview?map=id%2Cname%2Clocation%2Ccategory%2Cquantity%2Cnotes%2Ctags%2Cvalue%2Cpurchase_date%2Cserial%2Cbarcode%2Cmin_qty%2Cexpires_on%2Clent_to%2Clent_due&create=1&skip_errors=1&per_page=2&page=1\"}}"
+		},
+		"preview_nocreate": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview?map=id,name,location,category,quantity,notes,tags,value,purchase_date,serial,barcode,min_qty,expires_on,lent_to,lent_due&create=0&per_page=50",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/json; charset=utf-8",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"import_id\":1,\"mapping\":[\"id\",\"name\",\"location\",\"category\",\"quantity\",\"notes\",\"tags\",\"value\",\"purchase_date\",\"serial\",\"barcode\",\"min_qty\",\"expires_on\",\"lent_to\",\"lent_due\"],\"options\":{\"create\":false,\"skip_errors\":false},\"summary\":{\"rows\":6,\"created\":0,\"updated\":1,\"unchanged\":1,\"errors\":4,\"made\":{\"location\":[],\"category\":[],\"tag\":[]}},\"data\":[{\"line\":2,\"state\":\"error\",\"name\":\"Lamp\",\"error\":\"Unknown tag “kitchen”.\",\"formula\":[]},{\"line\":3,\"state\":\"error\",\"name\":\"Chair\",\"error\":\"Unknown tag “kitchen”.\",\"formula\":[]},{\"line\":4,\"state\":\"error\",\"name\":\"Tent\",\"error\":\"Unknown tag “outdoor”.\",\"formula\":[]},{\"line\":5,\"state\":\"update\",\"name\":\"Mug\",\"error\":\"\",\"formula\":[]},{\"line\":6,\"state\":\"error\",\"name\":\"Bottle\",\"error\":\"Quantity “many” is not a whole number from 0 to 1,000,000.\",\"formula\":[]},{\"line\":7,\"state\":\"same\",\"name\":\"Mug\",\"error\":\"\",\"formula\":[]}],\"meta\":{\"page\":1,\"per_page\":50,\"total\":6},\"links\":{\"next\":null,\"prev\":null}}"
+		},
+		"preview_two": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview?map=name,name,quantity",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"“Name” is chosen for two columns.\",\"code\":\"validation.failed\",\"errors\":{\"map\":\"“Name” is chosen for two columns.\"}}"
+		},
+		"preview_noname": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview?map=location,category,quantity",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unprocessable Content\",\"status\":422,\"detail\":\"Choose which column holds the item name.\",\"code\":\"validation.failed\",\"errors\":{\"map\":\"Choose which column holds the item name.\"}}"
+		},
+		"preview_done": {
+			"method": "GET",
+			"path": "/api/v1/imports/2/preview",
+			"status": 409,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"This file was imported already.\",\"code\":\"import.done\"}"
+		},
+		"preview_gone": {
+			"method": "GET",
+			"path": "/api/v1/imports/3/preview",
+			"status": 410,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Gone\",\"status\":410,\"detail\":\"The uploaded file is gone – upload it again.\",\"code\":\"import.gone\"}"
+		},
+		"preview_stranger": {
+			"method": "GET",
+			"path": "/api/v1/imports/4/preview",
+			"status": 404,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Import not found.\",\"code\":\"not_found\"}"
+		},
+		"preview_signed_out": {
+			"method": "GET",
+			"path": "/api/v1/imports/1/preview",
+			"status": 401,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+		}
+	}
+}

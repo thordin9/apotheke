@@ -987,9 +987,9 @@
    "path": "tests/Modules/ImportExport/ImportPreviewTest.php",
    "methods": 3,
    "dataProviders": 2,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "CSV import and export",
+   "state": "ported",
+   "target": "v4/test/import-export/preview.spec.ts",
+   "note": "S5b: three methods. :61 (the preview answers as the dry run), :76 (it writes nothing) and :98 (a done import is not previewed) are carried by v4/test/import-export/preview.spec.ts. Its two providers are the driver and create: the driver collapses to SQLite (v4 is SQLite-only, plan §10) and create is an option the case passes both ways. The dry run is row()'s $sim branch, which is D255 — S5c is only what writes.",
    "kind": "retired"
   },
   {
@@ -1329,9 +1329,9 @@
    "path": "tests/Unit/Ci4ApiImportsTest.php",
    "methods": 7,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "import API",
+   "state": "ported",
+   "target": "v4/test/http/api-imports.spec.ts",
+   "note": "S5b: seven methods, none of which commits. :44 (401 signed out, 403 for a viewer), :58 (an upload and its columns), :86 (the preview pages and writes nothing), :122 (only its uploaders or an admin), :139 (formula-like cells stay raw and are flagged), :155 (a done import) and :168 (an over-long name or notes is a row error, not cut short) — each a named case in v4/test/http/api-imports.spec.ts, with 21 answers captured from v3 in php-imports.json. The commit half of the flow is S5c and stays 501.",
    "kind": "retired"
   },
   {
@@ -2252,6 +2252,10 @@
   {
    "path": "v4/scripts/export-fixture-state.php",
    "reason": "D36a capture side: writes the eight items the export fixture's bytes were captured from, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/imports-fixture-state.php",
+   "reason": "D36a capture side: writes the tag, the item, the three extra imports rows and the stored files the CSV fixture's answers were captured from, run by hand, never in CI"
   }
  ]
 }

@@ -30,7 +30,8 @@
 // "stripped here".
 
 /** PCRE's `\s` under `/u`: HT LF VT FF CR, SP, NEL, U+180E, and the Zs/Zl/Zp set PCRE carries. */
-const PHP_SPACE = /[\t\n\v\f\r \u0085\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+/gu;
+export const PHP_SPACE =
+	/[\t\n\v\f\r \u0085\u00A0\u1680\u180E\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+/gu;
 
 /** PHP `trim()`'s characterlist, minus the members the collapse above has already turned into spaces. */
 const trimPhp = (text: string): string => {
@@ -49,3 +50,73 @@ const trimPhp = (text: string): string => {
 /** `Text::cleanLine(string $s, int $max)`: whitespace runs collapsed, trimmed, at most `max` characters. */
 export const cleanLine = (raw: string, max: number): string =>
 	[...trimPhp(raw.replace(PHP_SPACE, " "))].slice(0, max).join("");
+
+// `Text::fold()` (`modules/Core/Libraries/Text.php:25-29`, read at `5d65939e^`), added by S5b because
+// nothing before the CSV import folded a name. It is `strtr(mb_strtolower($s), FOLD)`: the table below
+// is v3's `FOLD` constant key for key and value for value, applied per character after the lower-case
+// pass — which is what `strtr()` does with an array of single-code-point keys.
+//
+// `Text::tags()` is **not** here, and the reason is a boundary rather than a preference: it throws
+// `UserError`, which lives in `auth/users.ts`, and `auth/users.ts` imports *this* file for
+// `cleanLine()` — so putting `tags()` here would be a cycle the dependency graph forbids. It sits in
+// `import-export/imports.ts`, beside its only caller, with v3's sentences unchanged.
+//
+// One measured difference, named rather than papered over: JavaScript's `toLowerCase()` and PHP's
+// `mb_strtolower()` both apply Unicode's default full case mapping, so they agree on every character
+// this app stores; the class where they can differ is a titlecase letter whose lowercase is two code
+// points (U+0130), which no name `validName()` accepts reaches, and a two-code-point result would
+// still fold to the same key.
+
+/** v3's `Text::FOLD` (`modules/Core/Libraries/Text.php:25-29`), verbatim. */
+const FOLD: Readonly<Record<string, string>> = {
+	ά: "α",
+	έ: "ε",
+	ή: "η",
+	ί: "ι",
+	ό: "ο",
+	ύ: "υ",
+	ώ: "ω",
+	ϊ: "ι",
+	ΐ: "ι",
+	ϋ: "υ",
+	ΰ: "υ",
+	ς: "σ",
+	à: "a",
+	á: "a",
+	â: "a",
+	ã: "a",
+	ä: "a",
+	å: "a",
+	ç: "c",
+	è: "e",
+	é: "e",
+	ê: "e",
+	ë: "e",
+	ì: "i",
+	í: "i",
+	î: "i",
+	ï: "i",
+	ñ: "n",
+	ò: "o",
+	ó: "o",
+	ô: "o",
+	õ: "o",
+	ö: "o",
+	ø: "o",
+	ù: "u",
+	ú: "u",
+	û: "u",
+	ü: "u",
+	ý: "y",
+	ÿ: "y",
+	ß: "ss",
+};
+
+/** `Text::fold()`: the case- and accent-insensitive key a name is compared by. */
+export const fold = (text: string): string => {
+	let out = "";
+	for (const ch of text.toLowerCase()) {
+		out += FOLD[ch] ?? ch;
+	}
+	return out;
+};

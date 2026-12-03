@@ -38,7 +38,7 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import type { PageSettings } from "../html/page";
-import { exportCsv } from "../import-export/api";
+import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
 import { openapi } from "../openapi";
 import { SessionRequest } from "../session/request";
@@ -169,6 +169,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P5 S5a, D248: `GET|HEAD export.csv` (`export`) — v3's `ImportController::export`, the CSV
 	// streamed a page at a time. Both route rows share this handler string, so one entry answers both.
 	["\\Apotheke\\ImportExport\\Controllers\\ImportController::export", exportCsv],
+	// P5 S5b, D255: the CSV API's three reads and its upload (`import`) — v3's
+	// `ImportsController::create|show|preview`. `commit` is S5c and stays 501.
+	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::create", apiImportCreate],
+	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::show/$1", apiImportShow],
+	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::preview/$1", apiImportPreview],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],
