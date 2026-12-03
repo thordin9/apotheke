@@ -19,11 +19,15 @@
 //   * `parse()` disables the escape character — `fgetcsv($fh, null, $delim, '"', '')` — so a backslash
 //     inside a quoted field is a backslash, and a field is quoted only when the quote is the field's
 //     *first* character. `a"b` stays the literal `a"b`; `"a"b` is `ab`.
-//   * Windows-1252 is a table, not `TextDecoder('windows-1252')`. PHP's mbstring maps the five bytes
-//     CP1252 leaves undefined (`0x81 0x8D 0x8F 0x90 0x9D`) to the C1 control characters themselves
-//     (`U+0081` …), where WHATWG's decoder — what `TextDecoder` implements — answers `U+FFFD`.
-//     Measured on the bulk binary: `mb_convert_encoding("\x80…\x9F", 'UTF-8', 'Windows-1252')` is 32
-//     characters, and byte 6 of that string is `c281`.
+//   * Windows-1252 is a table rather than `TextDecoder('windows-1252')`, for determinism and not
+//     because the two disagree. Both map the five bytes CP1252 leaves undefined
+//     (`0x81 0x8D 0x8F 0x90 0x9D`) to the C1 control characters themselves — `U+0081 U+008D U+008F
+//     U+0090 U+009D`. Measured 2026-12-03 (D251): the WHATWG index's entries 1, 13, 15, 16 and 29 are
+//     exactly those code points, and `new TextDecoder('windows-1252').decode([0x81,0x8d,0x8f,0x90,
+//     0x9d])` on node 22 is exactly those five. PHP agrees: `mb_convert_encoding("\x80…\x9F",
+//     'UTF-8', 'Windows-1252')` is 32 characters on the bulk binary, and byte 6 of that string is
+//     `c281`. The table is written out so the result cannot depend on the engine's build; an earlier
+//     wording here said WHATWG answers `U+FFFD`, which was false and is corrected forward.
 //
 // And one name that means two things in the PHP app: `Text::cleanLine()` collapses whitespace runs and
 // trims (`preg_replace('/\s+/u', ' ', $s)` then `trim`), which is what an import header needs, while
@@ -68,7 +72,9 @@ export const unprotect = (text: string): string =>
  * sentence does not depend on the runtime's locale data. */
 const numberFormat = (value: number): string => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-/** CP1252's `0x80`–`0x9F`, with PHP's five C1 fallbacks rather than WHATWG's replacements. */
+/** CP1252's `0x80`–`0x9F`. The five bytes CP1252 leaves undefined are the C1 controls, which is what
+ * PHP's mbstring and the WHATWG index both give (D251, measured); the table is written out so the
+ * answer cannot depend on the engine's build. */
 const CP1252_HIGH =
 	"\u20AC\u0081\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u008D\u017D\u008F" +
 	"\u0090\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u009D\u017E\u0178";
