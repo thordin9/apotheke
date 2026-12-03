@@ -171,8 +171,8 @@ describe("the toast table", () => {
 
 describe("the sections whose extras are not ported", () => {
 	it("refuses them by name rather than printing a page without its card", () => {
-		for (const section of ["appearance", "items", "system"]) {
-			expect(() => sectionPage(deps, section)).toThrow(/is not ported yet/);
+		for (const section of ["appearance", "items", "system", "autofill", "security"]) {
+			expect(() => sectionPage(deps, section)).toThrow(/is not ported here yet/);
 		}
 	});
 });

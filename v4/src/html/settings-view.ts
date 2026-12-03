@@ -192,6 +192,15 @@ export const field = (
 	}
 };
 
+/**
+ * The sections this view cannot draw yet: `appearance` (the logo card), `items` (the default
+ * location and category card), `system` (the read-only table) and `autofill` (`AutofillView`'s choice
+ * fields and token card) add parts `sectionPage` does not build, and `security` is `SecurityView`'s
+ * page in v3, not this one's. Refusing them is the difference between an unfinished port and a page
+ * that silently differs from v3's.
+ */
+const UNPORTED_SECTIONS: readonly string[] = ["appearance", "items", "system", "autofill", "security"];
+
 /** `ControlPanelView::section()` `:61-104`: the whole document. */
 export const settingsSectionPage = (
 	settings: PageSettings,
@@ -228,10 +237,11 @@ export const settingsSectionPage = (
 	out += "  ";
 	out += "  ";
 	out += "  ";
-	if (section === "appearance" || section === "items" || section === "system") {
-		// Named rather than stubbed: the extras are their own slices, and a page missing its logo card
-		// would be a different page, not a partial one.
-		throw new Error(`the ${section} section's extra card is not ported yet (S2.1d-b ports data)`);
+	if (UNPORTED_SECTIONS.includes(section)) {
+		// Named rather than stubbed: the extras are their own slices, and a page missing its logo card,
+		// its default-taxonomy card or its AI autofill cards would be a different page, not a partial
+		// one. `security` is not this view's at all — v3 draws it from `SecurityView` (`html/security-view.ts`).
+		throw new Error(`the ${section} section is not ported here yet (S2.1d-b ports data)`);
 	}
 	if (section === "data") {
 		out += data(tok);
