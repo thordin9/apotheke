@@ -36,18 +36,11 @@ export const WRONG = "Wrong user name or password.";
 /** `Accounts::admit()`'s refusal for an account an admin has not approved. */
 export const PENDING = "Your account is waiting for an admin’s approval.";
 
-/** `Text::cleanLine()`: control characters out, trimmed, and at most `max` characters. */
-export const cleanLine = (raw: string, max: number): string => {
-	let out = "";
-	for (const ch of raw) {
-		const code = ch.codePointAt(0) ?? 0;
-		if (code < 0x20 || code === 0x7f) {
-			continue;
-		}
-		out += ch;
-	}
-	return [...out].slice(0, max).join("");
-};
+/**
+ * `Text::cleanLine()` — PHP's rule, one implementation (`platform/text.ts`, D252). Re-exported
+ * because `session-routes.ts` and `api-session.ts` import it from this module.
+ */
+export { cleanLine } from "../platform/text";
 
 /** `ClientAddress`: Cloudflare's header, then the first forwarded value, then nothing. */
 export const clientAddress = (ctx: Ctx): string => {

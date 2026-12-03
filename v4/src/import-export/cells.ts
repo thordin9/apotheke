@@ -33,6 +33,9 @@
 // header cell names.
 
 import { UserError } from "../auth/users";
+// The header cells take PHP's `Text::cleanLine()` — one implementation, shared with the auth
+// pages (D252), because `\s` and `trim()` are not the same sets on the two runtimes.
+import { cleanLine } from "../platform/text";
 
 /** `CsvCells::MAX_ROWS`: more rows than this is refused rather than read. */
 export const MAX_ROWS = 5000;
@@ -60,14 +63,6 @@ export const formulaLike = (text: string): boolean => FORMULA.test(text);
 /** `CsvCells::unprotect()`: one apostrophe off, when and only when `protect()` put one on. */
 export const unprotect = (text: string): string =>
 	text.startsWith("'") && FORMULA.test(text) ? text.slice(1) : text;
-
-/**
- * `Text::cleanLine()`: whitespace runs collapsed to one space, trimmed, at most `max` characters.
- * `\s` in PHP's `/u` mode is the Unicode whitespace set, which is the set JavaScript's `\s` matches
- * for the characters this app deals with; the slice counts characters, as `mb_substr()` does.
- */
-const cleanLine = (text: string, max: number): string =>
-	[...text.replace(/\s+/gu, " ").trim()].slice(0, max).join("");
 
 /** `number_format(5000)` without decimals: `5,000`. A grouping regex, not `toLocaleString()`, so the
  * sentence does not depend on the runtime's locale data. */

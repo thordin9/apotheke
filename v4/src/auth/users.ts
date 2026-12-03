@@ -41,18 +41,12 @@ export const SHAPE = `User names use letters, digits and . _ @ - (at most ${USER
 /** `UserRepository::key()`: `mb_strtolower(trim($name))`. */
 export const accountKey = (raw: string): string => raw.trim().toLowerCase();
 
-/** `Text::cleanLine()`: control characters out, trimmed, at most `max` characters. */
-export const cleanLine = (raw: string, max: number): string => {
-	let out = "";
-	for (const ch of raw) {
-		const code = ch.codePointAt(0) ?? 0;
-		if (code < 0x20 || code === 0x7f) {
-			continue;
-		}
-		out += ch;
-	}
-	return [...out].slice(0, max).join("");
-};
+/**
+ * `Text::cleanLine()`, from `platform/text.ts` — PHP's rule, not a control-character filter (D252).
+ * Re-exported because `roles.ts` has imported it from this module since S1.3; the implementation
+ * exists once.
+ */
+export { cleanLine } from "../platform/text";
 
 /**
  * `Accounts::nameValid()`: NUL refused before trimming, then the shape, then the name being free.
