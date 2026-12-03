@@ -127,11 +127,15 @@ export const rewrite = async (sql: Sql, plan: Plan, now: string, guard?: Guard):
 	} catch (error) {
 		// v3 rethrows these unchanged (`:109-110`): a refusal keeps its status and its sentence.
 		//
-		// Delta, named (D248's rule): v3's `$uow->assert(..., $busy)` raises the guard's own error from
-		// PHP (`modules/Backup/OpsBackups.php:121`), and v4's guard is a statement whose refusal arrives
-		// from the engine (`src/db/guard.ts`). Swallowing it here would turn S6b.2's 409 "backup in
-		// progress" into the 500 sentence, so `GuardFailed` travels the same way `LeaseDenied` does and
-		// the caller maps it — it is the one class the three backends raise identically.
+		// Delta, named (D248's rule, corrected by D268): v3's guard is a closure that may throw, and the
+		// one that does is the restore fence — `RestoreFence::assert()` `:107-111` raises `LeaseDenied`.
+		// v4's fence is a statement instead (`RestoreFence::guard()` `:114-120`, the same `uow_guard`
+		// insert `src/db/guard.ts` builds), so its refusal arrives from the engine as `GuardFailed`.
+		// That is v4's spelling of v3's `:110` rethrow, not a widening: spreading it to the 500 sentence
+		// here would turn a fenced write into "Could not save the settings." with the status of a
+		// failure. (The ops lease is *not* an example of this: `OpsBackups::claim()` `:115-127` and
+		// `settle()` `:130-141` call `units->run('settings', …)` themselves and never come through
+		// here — see `src/backup/ops.ts`.)
 		if (error instanceof UserError || error instanceof LeaseDenied || error instanceof GuardFailed)
 			throw error;
 		throw new Error(SAVE_FAILED, { cause: error });

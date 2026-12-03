@@ -240,18 +240,18 @@
    "path": "tests/Modules/Backup/OpsBackupHttpTest.php",
    "methods": 3,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "state": "dropped",
+   "target": "",
+   "note": "D270: the ops endpoint, its filter and OpsSignature have no v4 subject — §5's Phase 6 has the `Ops` entrypoint call object methods directly, with no `ops.internal` HMAC; its replacement is P6's entrypoint (S6b.2)",
    "kind": "retired"
   },
   {
    "path": "tests/Modules/Backup/OpsBackupsTest.php",
    "methods": 12,
    "dataProviders": 7,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "state": "ported",
+   "target": "v4/test/backup/ops.spec.ts",
+   "note": "the lease protocol, not the endpoint: one backup per job, a running claim is 409 until stale, a failure leaves nothing, a removed backup is 410, the deadline and both takeovers — 5 methods no subject (the four endpoint/signature cases, D270, and testParallelRequestsOnPostgres, Postgres-only §10) (S6b.2)",
    "kind": "retired"
   },
   {

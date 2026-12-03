@@ -347,13 +347,18 @@ export class StoredBackups {
 	 * `partBytes` as it fills — no file, no whole zip in memory, the digest and the size counted on the
 	 * way past. `proceed` runs before every part and once before the manifest, exactly where v3 calls
 	 * it, so a caller can stop a backup that should no longer run (S3's restore fence and the ops path
-	 * both need it).
+	 * both need it). It may be async — the ops lease (`ops.ts`, S6b.2) re-reads its claim inside it,
+	 * which v3's closure could do because PHP's `$this->row()` is synchronous (D271).
 	 *
 	 * The manifest is written **last**: a backup is listed only once every part is stored. Any failure
 	 * before that deletes what was written and answers `BackupFailed`, so a failed attempt leaves no
 	 * listing behind — only parts, and only until the next `store()`'s sweep takes them.
 	 */
-	async store(kind: string, by: string | null, proceed?: () => void): Promise<BackupManifest> {
+	async store(
+		kind: string,
+		by: string | null,
+		proceed?: () => void | Promise<void>,
+	): Promise<BackupManifest> {
 		const writer = this.writing?.writer;
 		if (writer === undefined) {
 			throw new Error("StoredBackups::store() needs a writer: this store was built for reads");
@@ -368,7 +373,7 @@ export class StoredBackups {
 		let pendingLength = 0;
 
 		const emit = async (bytes: Uint8Array): Promise<void> => {
-			tick();
+			await tick();
 			parts += 1;
 			await this.blobs.put(partKey(id, parts), bytes);
 			files.push({ key: partName(parts), size: bytes.length, sha256: sha256Hex(bytes) });
@@ -415,7 +420,7 @@ export class StoredBackups {
 				pendingLength = 0;
 				await emit(rest);
 			}
-			tick();
+			await tick();
 			manifest = {
 				id,
 				created_at: this.clock.stamp(),
