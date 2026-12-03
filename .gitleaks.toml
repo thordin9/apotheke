@@ -99,3 +99,35 @@ description = "v4 wrangler.jsonc: APP_KEY dev default, base64 of a sha256 of a s
 condition = "AND"
 paths = ['''^v4/wrangler\.jsonc$''']
 regexes = ['''^k\+5r\+\+/Wg74Gd/XmNDDEfN8Ob7Shh6pX8\+usbXG4wPU=$''']
+# ---- 2026-12-03: the Phase 5 fixtures, the same class as the block above, found late
+# because ci.yml runs on pull_request and on push to main only, so a branch push scans
+# nothing (D253). Found by the builder with this file's pinned binary (gitleaks 8.30.1) during
+# S5a: 12 findings in four fixtures - php-restores.json 4, php-backups.json 3,
+# php-restore-finish.json 3, php-jobs.json 2 - in four distinct values, every one a sha256
+# provenance digest of a v3 source. The fixtures were added by b13e282a (php-backups,
+# 2026-11-29), 837b31ed (php-restores, 2026-11-30), 1f481197 (php-restore-finish, 2026-11-30)
+# and 3cad80ee (php-jobs, 2026-12-02); every commit stays in history: no rebase, no filter,
+# --exit-code 1 unchanged. php-export.json, added in S5a, adds no finding.
+#
+# SCOPED BY VALUE, NOT BY PATH, AND THAT IS A MEASUREMENT RATHER THAN A PREFERENCE. The blocks
+# above say "both the path and the exact secret must match"; on gitleaks 8.30.1 that is not
+# what an entry does. Measured on php-backups.json with minimal configs (file and dir modes,
+# 2026-12-03):
+#   path matching + a value that appears nowhere  ->  0 findings (the whole file is allowed)
+#   path matching + a value that does appear      ->  0 findings (same)
+#   path not matching + a value that does appear  ->  3 findings (the path is what is checked)
+#   no paths, values only, one that appears       ->  exactly that one suppressed, 2 remain
+# So an entry carrying `paths` allows every finding in a matching file whatever its `regexes`
+# say, and an entry with `regexes` alone is value-exact. This block therefore has no `paths`:
+# it allows four 64-hex digests and nothing else, in any file, which is narrower in the way
+# that matters - a real credential pasted into one of these four fixtures is still a finding.
+# (The consequence for the /api block above is that it is file-scoped in this binary; that is
+# pre-existing and reported, not changed here.)
+[[allowlists]]
+description = "v4 Phase 5 fixture provenance digests: four v3 source sha256 values, flagged by generic-api-key (D253)."
+regexes = [
+    '''^396b84bd3053fb7868afd8cc757604e612dd56aa21613f98949eb51fff23be5d$''',
+    '''^74c9b7d53b61fd96813ea591fa00f39833c6d7be788233168983ce128a9645ea$''',
+    '''^7876ed60ea917172758c6f7ae9893f81d7b2159acc590c200436e833d1397291$''',
+    '''^7f43e1ed7b268d0ff7d88d1a47406e56d633c5ed1b6c03a2a0be00c3053dc11a$''',
+]
