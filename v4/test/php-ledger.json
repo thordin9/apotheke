@@ -1149,9 +1149,9 @@
    "path": "tests/Modules/Settings/SettingsWriteFailureTest.php",
    "methods": 2,
    "dataProviders": 1,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "state": "ported",
+   "target": "v4/test/db/settings-write.spec.ts",
+   "note": "the write half only — `replace()` and `rewrite()` (S2.1, D267): `:40` carried twice, once per failure class its provider names (a delete, an insert), each showing two rows and a mid-unit failure leaving neither; `:55` has no subject (it markTestSkips unless pgsql is a driver, and v4 never speaks Postgres §10). `SettingsService` and the rest of the page stay P2",
    "kind": "retired"
   },
   {
