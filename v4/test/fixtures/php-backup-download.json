@@ -1,0 +1,620 @@
+{
+	"generatedBy": "v4/scripts/gen-backup-download-fixture.sh",
+	"php": "8.4.23",
+	"note": "v3's answers for `GET /backup.zip` and `HEAD /backup.zip` (`modules/Backup/Controllers/BackupController.php:52-73`, `StreamedResponse` and `Backups::create()`), captured over HTTP from a migrated and seeded SQLite install whose catalogue `v4/scripts/backup-download-state.php` wrote, with `APOTHEKE_CLOCK=\"2026-01-02 10:00:00\"` (the stored form v3 answers verbatim) and `TZ=UTC`. `states.zip.archive` and `states.zip.empty` are what PHP's `ZipArchive` reads back out of v3's two archives — every entry's name, method, size and crc32, and `backup.json`'s text — because the archive's own bytes are not reproducible (a temp file's mtime, and libzip's DEFLATE). `Content-Length` is captured as evidence that v3 sends one; the number is libzip's, so the case compares v4's header with v4's own body. `states.signed_out` is the 303 to `/login`, `states.denied` the permission filter's 403 page and its sentence. Every header value is v3's; `Date`, `Expires`, `Pragma` and `X-Powered-By` are the server's and are not kept.",
+	"sources": {
+		"modules/Backup/Controllers/BackupController.php": "5d7379601739441b75dbea0a43220af9c7f3901c82f15a8586d988abaa5ffde0",
+		"modules/Backup/Backups.php": "739fcbab40f164e5ed4ca36818e3023738257d778236729b43b2b7bf0ea5617f",
+		"modules/Backup/StoredBackups.php": "4044162eace4543bec1b2780518ceb1ad7015dcda1cb1f338906231592bab2f1",
+		"modules/Core/Http/StreamedResponse.php": "5c768a767e18c14c00c1b5eb22f24b1d45da0192b44986f1c8b7e2bebe5f8891",
+		"modules/Core/Http/SecurityPolicy.php": "406a9cf49000d3b89db109ae3aed2555fc15fab3d54df2a83e7eebc7965747dd",
+		"modules/Catalog/Calendar.php": "106ab760d5c1aef6aff9e015e2835e1aea5fca342e847ad67734f9ebe2a35b59",
+		"modules/Core/Libraries/Clock.php": "59fdfb9fade3f8be7c5d693d1fdc9ae99eefb737dc19857ea7de07c43dd12598",
+		"modules/Auth/Permissions.php": "7e84a491e17d33b02f85c965c204cb957cb446f525c6b02cf86fdb038b18e38b",
+		"modules/Auth/PermissionCheck.php": "a1c05d0434851eb936c0e5b9b052cb585f46c6b1217588c286ec26ff0fcd4d05",
+		"modules/Auth/Filters/PermissionFilter.php": "a2fba8ef175a6ed484c89068d438a731ffc453ea70b4b2011937a8a93d3657de",
+		"modules/Core/Exceptions/PlainHandler.php": "a705a55c5ac1b2f15c00d8577938a6cf4634a024cb92383f4f689acee6381555",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec",
+		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801"
+	},
+	"clock": "2026-01-02 10:00:00",
+	"states": {
+		"archive": {
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-disposition": "attachment; filename=\"apotheke-backup-2026-01-02-100000.zip\"",
+				"content-length": "1693",
+				"content-type": "application/zip"
+			},
+			"bytes": 1693,
+			"sha256": "5c27c0c7978f620bdb5b8ccab28620396030dd24be3b4bb3b934bf3057cee3bc"
+		},
+		"head": {
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-disposition": "attachment; filename=\"apotheke-backup-2026-01-02-100000.zip\"",
+				"content-length": "1693",
+				"content-type": "application/zip"
+			}
+		},
+		"empty": {
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-disposition": "attachment; filename=\"apotheke-backup-2026-01-02-100000.zip\"",
+				"content-length": "1270",
+				"content-type": "application/zip"
+			},
+			"bytes": 1270,
+			"sha256": "32c14853344f2cea436d1611dd5e97c8071f7f5e5c1008c7ebae194903edc011"
+		},
+		"signed_out": {
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-type": "text/html; charset=UTF-8",
+				"location": "/login"
+			}
+		},
+		"denied": {
+			"status": 403,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-type": "text/html; charset=UTF-8"
+			},
+			"sentences": [
+				"Your role (Guest) does not allow this – it needs the “Backup” permission. Ask an admin."
+			]
+		},
+		"zip": {
+			"archive": {
+				"entries": [
+					{
+						"name": "backup.json",
+						"method": 8,
+						"size": 4697,
+						"compressed": 1573,
+						"crc": "8c78fe3c"
+					}
+				],
+				"backup_json": "{\"format\":\"apotheke-backup\",\"version\":1,\"created_at\":\"2026-01-02 10:00:00\",\"app\":\"Apotheke\",\"driver\":\"sqlite\",\"schema\":[\"0001\",\"0002\",\"0003\",\"0004\",\"0005\",\"0006\",\"0007\",\"0008\",\"0009\",\"0010\",\"0011\",\"0012\",\"0013\",\"0014\",\"0015\",\"0016\",\"0017\",\"0018\",\"0019\",\"0020\",\"0021\",\"0022\",\"0023\",\"0024\",\"0025\",\"0026\",\"0027\",\"0028\"],\"tables\":{\"locations\":{\"columns\":[\"id\",\"name\",\"name_key\",\"is_default\",\"created_at\",\"sort_key\",\"parent_id\"],\"rows\":[[1,\"Box 1\",\"box 1\",1,\"2026-01-02 10:00:00\",\"box 000000000001\",null],[2,\"Living room\",\"living room\",0,\"2026-01-02 10:00:00\",\"living room\",null],[3,\"Kitchen\",\"kitchen\",0,\"2026-01-02 10:00:00\",\"kitchen\",null],[4,\"Garage\",\"garage\",0,\"2026-01-02 10:00:00\",\"garage\",null],[5,\"Basement\",\"basement\",0,\"2026-01-02 10:00:00\",\"basement\",null],[6,\"Attic\",\"attic\",0,\"2026-01-02 10:00:00\",\"attic\",null],[7,\"Shed\",\"shed\",0,\"2026-01-02 10:00:00\",\"\",null]]},\"categories\":{\"columns\":[\"id\",\"name\",\"name_key\",\"is_default\",\"created_at\",\"sort_key\"],\"rows\":[[1,\"General\",\"general\",1,\"2026-01-02 10:00:00\",\"general\"],[2,\"Tools\",\"tools\",0,\"2026-01-02 10:00:00\",\"tools\"],[3,\"Electronics\",\"electronics\",0,\"2026-01-02 10:00:00\",\"electronics\"],[4,\"Kitchen\",\"kitchen\",0,\"2026-01-02 10:00:00\",\"kitchen\"],[5,\"Documents\",\"documents\",0,\"2026-01-02 10:00:00\",\"documents\"],[6,\"Hobby\",\"hobby\",0,\"2026-01-02 10:00:00\",\"hobby\"],[7,\"Clothing\",\"clothing\",0,\"2026-01-02 10:00:00\",\"clothing\"],[8,\"Shoes\",\"shoes\",0,\"2026-01-02 10:00:00\",\"shoes\"],[9,\"Books\",\"books\",0,\"2026-01-02 10:00:00\",\"books\"],[10,\"Lighting\",\"lighting\",0,\"2026-01-02 10:00:00\",\"lighting\"]]},\"tags\":{\"columns\":[\"id\",\"name\",\"name_key\",\"sort_key\",\"created_at\"],\"rows\":[[1,\"camping\",\"camping\",\"camping\",\"2026-01-02 10:00:00\"],[2,\"gift\",\"gift\",\"gift\",\"2026-01-02 10:00:00\"]]},\"items\":{\"columns\":[\"id\",\"name\",\"location_id\",\"quantity\",\"notes\",\"image\",\"search\",\"created_at\",\"updated_at\",\"category_id\",\"sort_key\",\"value_cents\",\"purchase_date\",\"serial\",\"min_qty\",\"lent_to\",\"lent_at\",\"lent_due\",\"expires_on\",\"barcode\",\"favourite\"],\"rows\":[[1,\"Torch\",4,2,\"The red one\",null,\"torch the red one\",\"2026-01-02 10:00:00\",\"2026-01-02 10:00:00\",2,\"torch\",null,null,\"\",null,null,null,null,null,null,0],[2,\"Battery\",null,8,\"\",null,\"battery \",\"2026-01-02 10:00:00\",\"2026-01-02 10:00:00\",null,\"battery\",null,null,\"\",null,null,null,null,null,null,0],[3,\"Rope, 10 m\",7,1,\"Climbing\",null,\"rope, 10 m climbing\",\"2026-01-02 10:00:00\",\"2026-01-02 10:00:00\",null,\"rope, 000000000010 m\",2599,null,\"SN-4\",null,null,null,null,null,null,0]]},\"item_photos\":{\"columns\":[\"id\",\"item_id\",\"file\",\"position\",\"created_at\",\"version\",\"edited_at\"],\"rows\":[]},\"item_tags\":{\"columns\":[\"item_id\",\"tag_id\"],\"rows\":[[1,1],[1,2],[3,1]]},\"item_attachments\":{\"columns\":[\"id\",\"item_id\",\"file\",\"name\",\"mime\",\"size\",\"created_at\"],\"rows\":[]},\"app_settings\":{\"columns\":[\"name\",\"value\"],\"rows\":[[\"seeded_defaults\",\"2026-01-02 10:00:00\"]]},\"activity\":{\"columns\":[\"id\",\"item_id\",\"item_name\",\"action\",\"details\",\"created_at\",\"actor\"],\"rows\":[]},\"saved_filters\":{\"columns\":[\"id\",\"name\",\"name_key\",\"query\",\"sort_key\",\"created_at\"],\"rows\":[]},\"stocktakes\":{\"columns\":[\"id\",\"location_id\",\"location_name\",\"status\",\"started_at\",\"finished_at\",\"moves_applied\",\"summary\"],\"rows\":[]},\"stocktake_lines\":{\"columns\":[\"id\",\"stocktake_id\",\"item_id\",\"item_name\",\"expected\",\"home_location_id\",\"home_location\",\"found\",\"found_at\",\"moved\"],\"rows\":[]}},\"settings\":{\"app_name\":\"Apotheke\",\"app_tagline\":\"the storehouse for your stuff\",\"public_url\":\"\",\"accent\":\"#5b3b8e\",\"theme_default\":\"auto\",\"icon_background\":\"#FBF1E3\",\"currency\":\"EUR\",\"money_format\":\"en\",\"currency_position\":\"after\",\"date_format\":\"Y-m-d\",\"time_format\":\"H:i\",\"timezone\":\"UTC\",\"page_size\":60,\"default_sort\":\"recent\",\"list_view\":\"grid\",\"recent_limit\":8,\"recent_scope\":\"device\",\"search_typos\":true,\"overview_open\":true,\"default_quantity\":1,\"default_min_qty\":null,\"default_tags\":\"\",\"default_notes\":\"\",\"default_purchase_today\":false,\"default_expiry_months\":null,\"label_width_mm\":60,\"label_height_mm\":70,\"label_columns\":3,\"label_gap_mm\":4,\"label_show_sub\":true,\"label_show_url\":true,\"label_border\":true,\"expiry_soon_days\":30,\"lend_due_days\":null,\"saved_filters_max\":50,\"undo_seconds\":30,\"stocktake_apply_moves\":true,\"max_photos\":12,\"max_upload_mb\":20,\"image_full_max\":1600,\"image_thumb_max\":480,\"jpeg_quality\":82,\"attach_types\":\"pdf_images\",\"attach_max_mb\":10,\"attach_max_per_item\":10,\"autofill_enabled\":false,\"autofill_auto\":false,\"autofill_url\":\"\",\"autofill_timeout\":50,\"autofill_model\":\"\",\"autofill_image_size\":0,\"autofill_max_image_bytes\":\"auto\",\"auth_guest_disabled\":true,\"auth_register_disabled\":true,\"auth_register_role\":\"viewer\",\"auth_register_approval\":false,\"session_days\":30,\"session_idle_hours\":168,\"trust_proxy\":false,\"import_create_missing\":true}}"
+			},
+			"empty": {
+				"entries": [
+					{
+						"name": "backup.json",
+						"method": 8,
+						"size": 3083,
+						"compressed": 1150,
+						"crc": "6aad02f3"
+					}
+				],
+				"backup_json": "{\"format\":\"apotheke-backup\",\"version\":1,\"created_at\":\"2026-01-02 10:00:00\",\"app\":\"Apotheke\",\"driver\":\"sqlite\",\"schema\":[\"0001\",\"0002\",\"0003\",\"0004\",\"0005\",\"0006\",\"0007\",\"0008\",\"0009\",\"0010\",\"0011\",\"0012\",\"0013\",\"0014\",\"0015\",\"0016\",\"0017\",\"0018\",\"0019\",\"0020\",\"0021\",\"0022\",\"0023\",\"0024\",\"0025\",\"0026\",\"0027\",\"0028\"],\"tables\":{\"locations\":{\"columns\":[\"id\",\"name\",\"name_key\",\"is_default\",\"created_at\",\"sort_key\",\"parent_id\"],\"rows\":[]},\"categories\":{\"columns\":[\"id\",\"name\",\"name_key\",\"is_default\",\"created_at\",\"sort_key\"],\"rows\":[]},\"tags\":{\"columns\":[\"id\",\"name\",\"name_key\",\"sort_key\",\"created_at\"],\"rows\":[]},\"items\":{\"columns\":[\"id\",\"name\",\"location_id\",\"quantity\",\"notes\",\"image\",\"search\",\"created_at\",\"updated_at\",\"category_id\",\"sort_key\",\"value_cents\",\"purchase_date\",\"serial\",\"min_qty\",\"lent_to\",\"lent_at\",\"lent_due\",\"expires_on\",\"barcode\",\"favourite\"],\"rows\":[]},\"item_photos\":{\"columns\":[\"id\",\"item_id\",\"file\",\"position\",\"created_at\",\"version\",\"edited_at\"],\"rows\":[]},\"item_tags\":{\"columns\":[\"item_id\",\"tag_id\"],\"rows\":[]},\"item_attachments\":{\"columns\":[\"id\",\"item_id\",\"file\",\"name\",\"mime\",\"size\",\"created_at\"],\"rows\":[]},\"app_settings\":{\"columns\":[\"name\",\"value\"],\"rows\":[[\"seeded_defaults\",\"2026-01-02 10:00:00\"]]},\"activity\":{\"columns\":[\"id\",\"item_id\",\"item_name\",\"action\",\"details\",\"created_at\",\"actor\"],\"rows\":[]},\"saved_filters\":{\"columns\":[\"id\",\"name\",\"name_key\",\"query\",\"sort_key\",\"created_at\"],\"rows\":[]},\"stocktakes\":{\"columns\":[\"id\",\"location_id\",\"location_name\",\"status\",\"started_at\",\"finished_at\",\"moves_applied\",\"summary\"],\"rows\":[]},\"stocktake_lines\":{\"columns\":[\"id\",\"stocktake_id\",\"item_id\",\"item_name\",\"expected\",\"home_location_id\",\"home_location\",\"found\",\"found_at\",\"moved\"],\"rows\":[]}},\"settings\":{\"app_name\":\"Apotheke\",\"app_tagline\":\"the storehouse for your stuff\",\"public_url\":\"\",\"accent\":\"#5b3b8e\",\"theme_default\":\"auto\",\"icon_background\":\"#FBF1E3\",\"currency\":\"EUR\",\"money_format\":\"en\",\"currency_position\":\"after\",\"date_format\":\"Y-m-d\",\"time_format\":\"H:i\",\"timezone\":\"UTC\",\"page_size\":60,\"default_sort\":\"recent\",\"list_view\":\"grid\",\"recent_limit\":8,\"recent_scope\":\"device\",\"search_typos\":true,\"overview_open\":true,\"default_quantity\":1,\"default_min_qty\":null,\"default_tags\":\"\",\"default_notes\":\"\",\"default_purchase_today\":false,\"default_expiry_months\":null,\"label_width_mm\":60,\"label_height_mm\":70,\"label_columns\":3,\"label_gap_mm\":4,\"label_show_sub\":true,\"label_show_url\":true,\"label_border\":true,\"expiry_soon_days\":30,\"lend_due_days\":null,\"saved_filters_max\":50,\"undo_seconds\":30,\"stocktake_apply_moves\":true,\"max_photos\":12,\"max_upload_mb\":20,\"image_full_max\":1600,\"image_thumb_max\":480,\"jpeg_quality\":82,\"attach_types\":\"pdf_images\",\"attach_max_mb\":10,\"attach_max_per_item\":10,\"autofill_enabled\":false,\"autofill_auto\":false,\"autofill_url\":\"\",\"autofill_timeout\":50,\"autofill_model\":\"\",\"autofill_image_size\":0,\"autofill_max_image_bytes\":\"auto\",\"auth_guest_disabled\":true,\"auth_register_disabled\":true,\"auth_register_role\":\"viewer\",\"auth_register_approval\":false,\"session_days\":30,\"session_idle_hours\":168,\"trust_proxy\":false,\"import_create_missing\":true}}"
+			}
+		},
+		"seed": {
+			"tables": {
+				"locations": [
+					{
+						"id": 1,
+						"name": "Box 1",
+						"name_key": "box 1",
+						"is_default": 1,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "box 000000000001",
+						"parent_id": null
+					},
+					{
+						"id": 2,
+						"name": "Living room",
+						"name_key": "living room",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "living room",
+						"parent_id": null
+					},
+					{
+						"id": 3,
+						"name": "Kitchen",
+						"name_key": "kitchen",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "kitchen",
+						"parent_id": null
+					},
+					{
+						"id": 4,
+						"name": "Garage",
+						"name_key": "garage",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "garage",
+						"parent_id": null
+					},
+					{
+						"id": 5,
+						"name": "Basement",
+						"name_key": "basement",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "basement",
+						"parent_id": null
+					},
+					{
+						"id": 6,
+						"name": "Attic",
+						"name_key": "attic",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "attic",
+						"parent_id": null
+					},
+					{
+						"id": 7,
+						"name": "Shed",
+						"name_key": "shed",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "",
+						"parent_id": null
+					}
+				],
+				"categories": [
+					{
+						"id": 1,
+						"name": "General",
+						"name_key": "general",
+						"is_default": 1,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "general"
+					},
+					{
+						"id": 2,
+						"name": "Tools",
+						"name_key": "tools",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "tools"
+					},
+					{
+						"id": 3,
+						"name": "Electronics",
+						"name_key": "electronics",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "electronics"
+					},
+					{
+						"id": 4,
+						"name": "Kitchen",
+						"name_key": "kitchen",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "kitchen"
+					},
+					{
+						"id": 5,
+						"name": "Documents",
+						"name_key": "documents",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "documents"
+					},
+					{
+						"id": 6,
+						"name": "Hobby",
+						"name_key": "hobby",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "hobby"
+					},
+					{
+						"id": 7,
+						"name": "Clothing",
+						"name_key": "clothing",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "clothing"
+					},
+					{
+						"id": 8,
+						"name": "Shoes",
+						"name_key": "shoes",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "shoes"
+					},
+					{
+						"id": 9,
+						"name": "Books",
+						"name_key": "books",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "books"
+					},
+					{
+						"id": 10,
+						"name": "Lighting",
+						"name_key": "lighting",
+						"is_default": 0,
+						"created_at": "2026-01-02 10:00:00",
+						"sort_key": "lighting"
+					}
+				],
+				"tags": [
+					{
+						"id": 1,
+						"name": "camping",
+						"name_key": "camping",
+						"sort_key": "camping",
+						"created_at": "2026-01-02 10:00:00"
+					},
+					{
+						"id": 2,
+						"name": "gift",
+						"name_key": "gift",
+						"sort_key": "gift",
+						"created_at": "2026-01-02 10:00:00"
+					}
+				],
+				"items": [
+					{
+						"id": 1,
+						"name": "Torch",
+						"location_id": 4,
+						"quantity": 2,
+						"notes": "The red one",
+						"image": null,
+						"search": "torch the red one",
+						"created_at": "2026-01-02 10:00:00",
+						"updated_at": "2026-01-02 10:00:00",
+						"category_id": 2,
+						"sort_key": "torch",
+						"value_cents": null,
+						"purchase_date": null,
+						"serial": "",
+						"min_qty": null,
+						"lent_to": null,
+						"lent_at": null,
+						"lent_due": null,
+						"expires_on": null,
+						"barcode": null,
+						"favourite": 0
+					},
+					{
+						"id": 2,
+						"name": "Battery",
+						"location_id": null,
+						"quantity": 8,
+						"notes": "",
+						"image": null,
+						"search": "battery ",
+						"created_at": "2026-01-02 10:00:00",
+						"updated_at": "2026-01-02 10:00:00",
+						"category_id": null,
+						"sort_key": "battery",
+						"value_cents": null,
+						"purchase_date": null,
+						"serial": "",
+						"min_qty": null,
+						"lent_to": null,
+						"lent_at": null,
+						"lent_due": null,
+						"expires_on": null,
+						"barcode": null,
+						"favourite": 0
+					},
+					{
+						"id": 3,
+						"name": "Rope, 10 m",
+						"location_id": 7,
+						"quantity": 1,
+						"notes": "Climbing",
+						"image": null,
+						"search": "rope, 10 m climbing",
+						"created_at": "2026-01-02 10:00:00",
+						"updated_at": "2026-01-02 10:00:00",
+						"category_id": null,
+						"sort_key": "rope, 000000000010 m",
+						"value_cents": 2599,
+						"purchase_date": null,
+						"serial": "SN-4",
+						"min_qty": null,
+						"lent_to": null,
+						"lent_at": null,
+						"lent_due": null,
+						"expires_on": null,
+						"barcode": null,
+						"favourite": 0
+					}
+				],
+				"item_photos": [],
+				"item_tags": [
+					{
+						"item_id": 1,
+						"tag_id": 1
+					},
+					{
+						"item_id": 1,
+						"tag_id": 2
+					},
+					{
+						"item_id": 3,
+						"tag_id": 1
+					}
+				],
+				"item_attachments": [],
+				"app_settings": [
+					{
+						"name": "seeded_defaults",
+						"value": "2026-01-02 10:00:00"
+					}
+				],
+				"activity": [],
+				"saved_filters": [],
+				"stocktakes": [],
+				"stocktake_lines": []
+			},
+			"settings": [
+				{
+					"name": "accent",
+					"value": "\"#5b3b8e\""
+				},
+				{
+					"name": "app_name",
+					"value": "\"Apotheke\""
+				},
+				{
+					"name": "app_tagline",
+					"value": "\"the storehouse for your stuff\""
+				},
+				{
+					"name": "attach_max_mb",
+					"value": "10"
+				},
+				{
+					"name": "attach_max_per_item",
+					"value": "10"
+				},
+				{
+					"name": "attach_types",
+					"value": "\"pdf_images\""
+				},
+				{
+					"name": "auth_enabled",
+					"value": "true"
+				},
+				{
+					"name": "auth_guest_disabled",
+					"value": "true"
+				},
+				{
+					"name": "auth_register_approval",
+					"value": "false"
+				},
+				{
+					"name": "auth_register_disabled",
+					"value": "true"
+				},
+				{
+					"name": "auth_register_role",
+					"value": "\"viewer\""
+				},
+				{
+					"name": "autofill_auto",
+					"value": "false"
+				},
+				{
+					"name": "autofill_enabled",
+					"value": "false"
+				},
+				{
+					"name": "autofill_image_size",
+					"value": "0"
+				},
+				{
+					"name": "autofill_max_image_bytes",
+					"value": "\"auto\""
+				},
+				{
+					"name": "autofill_model",
+					"value": "\"\""
+				},
+				{
+					"name": "autofill_timeout",
+					"value": "50"
+				},
+				{
+					"name": "autofill_token",
+					"value": "\"\""
+				},
+				{
+					"name": "autofill_url",
+					"value": "\"\""
+				},
+				{
+					"name": "currency",
+					"value": "\"EUR\""
+				},
+				{
+					"name": "currency_position",
+					"value": "\"after\""
+				},
+				{
+					"name": "date_format",
+					"value": "\"Y-m-d\""
+				},
+				{
+					"name": "default_expiry_months",
+					"value": "null"
+				},
+				{
+					"name": "default_min_qty",
+					"value": "null"
+				},
+				{
+					"name": "default_notes",
+					"value": "\"\""
+				},
+				{
+					"name": "default_purchase_today",
+					"value": "false"
+				},
+				{
+					"name": "default_quantity",
+					"value": "1"
+				},
+				{
+					"name": "default_sort",
+					"value": "\"recent\""
+				},
+				{
+					"name": "default_tags",
+					"value": "\"\""
+				},
+				{
+					"name": "expiry_soon_days",
+					"value": "30"
+				},
+				{
+					"name": "icon_background",
+					"value": "\"#FBF1E3\""
+				},
+				{
+					"name": "image_full_max",
+					"value": "1600"
+				},
+				{
+					"name": "image_thumb_max",
+					"value": "480"
+				},
+				{
+					"name": "import_create_missing",
+					"value": "true"
+				},
+				{
+					"name": "jpeg_quality",
+					"value": "82"
+				},
+				{
+					"name": "label_border",
+					"value": "true"
+				},
+				{
+					"name": "label_columns",
+					"value": "3"
+				},
+				{
+					"name": "label_gap_mm",
+					"value": "4"
+				},
+				{
+					"name": "label_height_mm",
+					"value": "70"
+				},
+				{
+					"name": "label_show_sub",
+					"value": "true"
+				},
+				{
+					"name": "label_show_url",
+					"value": "true"
+				},
+				{
+					"name": "label_width_mm",
+					"value": "60"
+				},
+				{
+					"name": "lend_due_days",
+					"value": "null"
+				},
+				{
+					"name": "list_view",
+					"value": "\"grid\""
+				},
+				{
+					"name": "logo",
+					"value": "\"\""
+				},
+				{
+					"name": "max_photos",
+					"value": "12"
+				},
+				{
+					"name": "max_upload_mb",
+					"value": "20"
+				},
+				{
+					"name": "money_format",
+					"value": "\"en\""
+				},
+				{
+					"name": "overview_open",
+					"value": "true"
+				},
+				{
+					"name": "page_size",
+					"value": "60"
+				},
+				{
+					"name": "password_hash",
+					"value": "\"\""
+				},
+				{
+					"name": "public_url",
+					"value": "\"\""
+				},
+				{
+					"name": "recent_limit",
+					"value": "8"
+				},
+				{
+					"name": "recent_scope",
+					"value": "\"device\""
+				},
+				{
+					"name": "saved_filters_max",
+					"value": "50"
+				},
+				{
+					"name": "search_typos",
+					"value": "true"
+				},
+				{
+					"name": "session_days",
+					"value": "30"
+				},
+				{
+					"name": "session_idle_hours",
+					"value": "168"
+				},
+				{
+					"name": "stocktake_apply_moves",
+					"value": "true"
+				},
+				{
+					"name": "theme_default",
+					"value": "\"auto\""
+				},
+				{
+					"name": "time_format",
+					"value": "\"H:i\""
+				},
+				{
+					"name": "timezone",
+					"value": "\"UTC\""
+				},
+				{
+					"name": "trust_proxy",
+					"value": "false"
+				},
+				{
+					"name": "undo_seconds",
+					"value": "30"
+				}
+			]
+		}
+	}
+}

@@ -27,6 +27,7 @@ import { roleHandler, securityPageHandler, userHandler } from "../auth/security-
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
 import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { apiBackup, apiBackups } from "../backup/api";
+import { backupZip } from "../backup/download";
 import {
 	apiRestoreChunk,
 	apiRestoreConfirm,
@@ -154,6 +155,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::show/$1", apiBackup],
+	// P5 S6b.1, D259/D262: `GET|HEAD backup.zip` (`backup`) — v3's `BackupController::download`, the
+	// whole catalogue as a zip. The route rows are `routes.generated.ts:83` and `:159`; the page, its
+	// restore POSTs and `backup/restore/check` are S6b.3 and stay 501.
+	["\\Apotheke\\Backup\\Controllers\\BackupController::download", backupZip],
 	// P5 S3a/S3b/S4, D218/D223/D228: all six of the restore upload's routes (`restore`) — the four
 	// bookkeeping ones, `finish` (the dry run) and `confirm`, which on this database always answers 202
 	// and queues the job (D228).

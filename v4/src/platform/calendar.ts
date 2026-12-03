@@ -30,3 +30,29 @@ export const todayIn = (zone: string, instant: Date): string => {
 /** `$calendar->now()->modify('+86400 seconds')->format('Y-m-d')`: tomorrow's date in `zone`. */
 export const tomorrowIn = (zone: string, instant: Date): string =>
 	todayIn(zone, new Date(instant.getTime() + 86_400_000));
+
+/**
+ * `$calendar->now()->format('Y-m-d-His')`: the backup download's filename stamp (S6b.1), in `zone`.
+ * `h23` so midnight is `00` and never `24`, which is what PHP's `H` prints; a zone the runtime does
+ * not know falls back to UTC, as `todayIn()` does.
+ */
+export const stampIn = (zone: string, instant: Date): string => {
+	const pad = (n: string): string => n.padStart(2, "0");
+	try {
+		const parts = new Intl.DateTimeFormat("en-CA", {
+			timeZone: zone,
+			year: "numeric",
+			month: "2-digit",
+			day: "2-digit",
+			hour: "2-digit",
+			minute: "2-digit",
+			second: "2-digit",
+			hourCycle: "h23",
+		}).formatToParts(instant);
+		const at = (kind: string): string => parts.find((part) => part.type === kind)?.value ?? "";
+		return `${at("year")}-${at("month")}-${at("day")}-${pad(at("hour"))}${pad(at("minute"))}${pad(at("second"))}`;
+	} catch {
+		const iso = instant.toISOString();
+		return `${iso.slice(0, 10)}-${iso.slice(11, 13)}${iso.slice(14, 16)}${iso.slice(17, 19)}`;
+	}
+};

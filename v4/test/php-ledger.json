@@ -834,9 +834,9 @@
    "path": "tests/Modules/Core/StreamedResponseTest.php",
    "methods": 2,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "streamed responses (ZIP/exports)",
+   "state": "ported",
+   "target": "v4/test/http/stream.spec.ts",
+   "note": "the two properties v4 keeps: status/headers and order; one chunk per read, no output buffer (S6b.1)",
    "kind": "retired"
   },
   {
@@ -1293,9 +1293,9 @@
    "path": "tests/Unit/BackupMemoryTest.php",
    "methods": 1,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup memory ceiling",
+   "state": "ported",
+   "target": "v4/test/http/backup-zip.spec.ts",
+   "note": "the 24 MB memory_limit is a PHP knob; the bound is the 8 MiB part — the archive is spooled and served one part at a time (S6b.1)",
    "kind": "retired"
   },
   {
@@ -1572,9 +1572,9 @@
    "path": "tests/Unit/Ci4JobsWorkTest.php",
    "methods": 3,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "jobs",
+   "state": "dropped",
+   "target": "",
+   "note": "all three spawn `spark jobs:work` (--once at :33, SIGTERM at :42 and :52), JobsCliTest's class (D243); the alarm replaced the worker (D240), so a process-signal test has no subject (D260)",
    "kind": "retired"
   },
   {
@@ -2256,6 +2256,10 @@
   {
    "path": "v4/scripts/imports-fixture-state.php",
    "reason": "D36a capture side: writes the tag, the item, the three extra imports rows and the stored files the CSV fixture's answers were captured from, run by hand, never in CI"
+  },
+  {
+   "path": "v4/scripts/backup-download-state.php",
+   "reason": "D36a capture side: writes the catalogue the backup-download fixture's two archives are made of, run by hand, never in CI (S6b.1)"
   }
  ]
 }
