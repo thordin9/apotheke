@@ -70,6 +70,15 @@ export interface SettingField {
 	readonly value: unknown;
 }
 
+/**
+ * PHP's truthiness for a field's value, which is what `($value ? ' checked' : '')` asks: `''`, `'0'`,
+ * `0`, `null`, `false` and an empty array are false, and a non-empty string is true. JS differs on
+ * exactly one of those — the string `'0'` is truthy — and that is the one a refused save sends back,
+ * because an unchecked switch posts its hidden `0`.
+ */
+const phpTruthy = (value: unknown): boolean =>
+	!(value === null || value === undefined || value === false || value === 0 || value === "" || value === "0");
+
 /** `ControlPanelView::str()`: an array reads as `Array`, a scalar as PHP casts it, anything else empty. */
 export const phpStr = (value: unknown): string => {
 	if (Array.isArray(value) || (typeof value === "object" && value !== null)) {
@@ -160,7 +169,7 @@ export const field = (
 		case "bool":
 			return (
 				`<div class="${cls} set-bool"><label class="switch" for="${id}"><input type="hidden" name="${f.key}" value="0">` +
-				`<input type="checkbox" role="switch" name="${f.key}" id="${id}" value="1"${value ? " checked" : ""}${aria}>` +
+				`<input type="checkbox" role="switch" name="${f.key}" id="${id}" value="1"${phpTruthy(value) ? " checked" : ""}${aria}>` +
 				`<span class="switch-ui" aria-hidden="true"></span><span class="switch-label">${e(f.label)}</span></label>${wrapD}${err}</div>`
 			);
 		case "enum":
@@ -241,7 +250,7 @@ export const settingsSectionPage = (
 		// Named rather than stubbed: the extras are their own slices, and a page missing its logo card,
 		// its default-taxonomy card or its AI autofill cards would be a different page, not a partial
 		// one. `security` is not this view's at all — v3 draws it from `SecurityView` (`html/security-view.ts`).
-		throw new Error(`the ${section} section is not ported here yet (S2.1d-b ports data)`);
+		throw new Error(`the ${section} section is not ported here yet (S2.1d-e ports the extras)`);
 	}
 	if (section === "data") {
 		out += data(tok);
@@ -256,13 +265,16 @@ export const settingsSectionPage = (
 			`  <form method="post" action="/settings/${section}" class="setform" id="setform" novalidate>\n` +
 			`    <input type="hidden" name="csrf" value="${tok}">\n` +
 			"    ";
+		// `:82-85`, per iteration: the line's six spaces, the field, then the accent line's six and
+		// the `endforeach` line's four (both `?>` eat their newline, so nothing else is emitted).
 		for (const f of view.fields) {
 			out += "      ";
 			out += field(f, view.errors[f.key] ?? null, view.timezones, view.publicBase);
 			out += "      ";
 			out += "    ";
-			out += "    ";
 		}
+		// `:86`: the `items` line's four spaces when it prints nothing, then `:87`'s.
+		out += "    ";
 		out +=
 			`    <div class="set-actions"><button class="btn btn-primary btn-wide" id="set-save">${icon("check")} Save</button></div>\n` +
 			"    " +

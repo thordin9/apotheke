@@ -25,7 +25,9 @@
 //     `:520-522` and of the two sign-in questions (`:291`, `:309`). P6's, and `HostedLimits` has no v4
 //     subject. `save()` therefore has no `hostedProblem()` step, which is exactly v3's behaviour on a
 //     self-hosted install (`HostedLimits::off()`), not a narrowing.
-//   * **`resetSection()`** `:354` — it clears the brand store (`BrandStore::clear()`, S5c's block).
+//   * **`resetSection('appearance')`** `:354-368` — carried for every other section since S2.1d-d
+//     (D343); the `appearance` branch also clears the brand store (`BrandStore::clear()`, S5c's
+//     block), so that one section is refused by name rather than half-reset.
 //   * **`rotateSecrets()`** `:246`, `secretStorageWarning()` `:228`, `sealPlaintextRows()` `:544` — the
 //     three that need `SecretBox::key()`/`problem()`/`label()` and a write inside a read. `store()`'s
 //     and `values()`'s *own* seal/open step is not among them: see the delta below.
@@ -59,7 +61,7 @@ import type { Sql } from "../db/sql";
 import type { AppConfig } from "../platform/config";
 import type { Secrets } from "../platform/secrets";
 import { type Guard, type Rows, rows as readRows, replace } from "../settings-write";
-import { INVALID, SettingsSchema } from "./schema";
+import { INVALID, SECTIONS, SettingsSchema } from "./schema";
 
 /** What the service needs: the database, the config, this install's roles and the clock. */
 export interface SettingsDeps {
@@ -114,6 +116,12 @@ export interface Settings {
 		raw: Readonly<Record<string, unknown>>,
 		extra?: Readonly<Record<string, SettingValue>>,
 	): Promise<Record<string, string>>;
+	/**
+	 * `resetSection()` `:354-368`: back to the config/built-in defaults for one section. v3 also
+	 * clears the brand store for `appearance`; that store is S2.1d-e's (D343), so this refuses the
+	 * section by name rather than storing half of what v3 stores.
+	 */
+	resetSection(section: string): Promise<void>;
 	store(values: Readonly<Record<string, SettingValue>>, guard?: Guard): Promise<boolean>;
 	export(): Promise<SettingsExport>;
 	import(json: string, maxBytes?: number | null, guard?: Guard): Promise<SettingsImportResult>;
@@ -395,6 +403,22 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 				}
 			}
 			return errors;
+		},
+		async resetSection(section) {
+			if (!SECTIONS.some(([key]) => key === section)) {
+				throw new UserError("Unknown section.", 404);
+			}
+			if (section === "appearance") {
+				// `:355-360` also clears the brand store (`BrandStore::clear()`) and stores an empty
+				// `logo`. Both are the brand store's, which v4 does not have yet (S2.1d-e, D343): a
+				// reset that stored the colours and left the logo behind would be a different state.
+				throw new Error("resetSection('appearance') needs the brand store (S2.1d-e)");
+			}
+			const values: Record<string, SettingValue> = {};
+			for (const key of schema().sectionKeys(section)) {
+				values[key] = schema().default(key, deps.config);
+			}
+			await store(values);
 		},
 		store,
 		export: exportSettings,

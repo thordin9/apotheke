@@ -77,6 +77,10 @@ const write = ([dir, out, root, php, ...sources]) => {
 	};
 	const exported = page("settingsExport");
 	const settings = JSON.parse(exported.body).settings;
+	// The origin the section pages were served on: `general`'s `url` field prints `public_url('')`
+	// as its placeholder, and with `public_url` empty that is the request's own base (D343).
+	const publicBase = readFileSync(join(dir, "base.txt"), "utf8").trim();
+	const values = (file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
 	// The two import payloads the script posts, kept with their answers so the fixture says what was
 	// uploaded rather than leaving it to the script's heredoc (plan S2.1d-c, D336).
 	const payload = (file) => readFileSync(join(dir, file), "utf8");
@@ -86,7 +90,7 @@ const write = ([dir, out, root, php, ...sources]) => {
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app: GET /login (200), GET /nope (404), POST /settings (405), GET /settings/data (200) and POST /settings/import (200, accepted; 422, refused) as the signed-in admin with consent given. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages.",
+		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -98,12 +102,29 @@ const write = ([dir, out, root, php, ...sources]) => {
 			settingsSource: "GET /settings/export.json, same server, before the page",
 			seed: "spark apotheke:migrate, then spark apotheke:seed",
 			assets: "every bundled asset's mtime pinned to 0",
+			publicBase,
+			// The `app/Config/ApothekeConfig.php` values that reach a page's bytes: the `timezone`
+			// setting's `Default:` line (and the stored row, via the seed) is this one.
+			appConfig: values("app-config.json"),
 		},
 		settings,
 		// Named by file and by bytes: the two uploads behind the import pages below.
 		imports: {
 			accepted: { file: "import-ok.json", body: payload("import-ok.json") },
 			refused: { file: "import-foreign.json", body: payload("import-foreign.json") },
+		},
+		// The three writes behind the two `general` state pages and the refused one (plan S2.1d-d): the
+		// values the page's own form posted, recorded so the golden test submits what v3 submitted
+		// rather than a value of its own choosing.
+		writes: {
+			saved: {
+				path: "/settings/general",
+				values: values("save-values.json"),
+				status: 303,
+				location: "/settings/general?done=saved",
+			},
+			reset: { path: "/settings/general/reset", status: 303, location: "/settings/general?done=reset" },
+			refused: { path: "/settings/general", values: values("refused-values.json"), status: 422 },
 		},
 		sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 		pages: {
@@ -113,6 +134,17 @@ const write = ([dir, out, root, php, ...sources]) => {
 			settingsData: page("settingsData"),
 			importOk: page("importOk"),
 			importRefused: page("importRefused"),
+			// The seven plain sections at default, then `general` in its two post-write states and one
+			// refused save (plan S2.1d-d, D343).
+			settingsGeneral: page("settingsGeneral"),
+			settingsLocale: page("settingsLocale"),
+			settingsList: page("settingsList"),
+			settingsLimits: page("settingsLimits"),
+			settingsLabels: page("settingsLabels"),
+			settingsUploads: page("settingsUploads"),
+			settingsSaved: page("settingsSaved"),
+			settingsReset: page("settingsReset"),
+			settingsRefused: page("settingsRefused"),
 		},
 	};
 	writeFileSync(out, `${JSON.stringify(fixture, null, "\t")}\n`);

@@ -39,8 +39,9 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
-import { settingsDataPage, settingsImport } from "../control-panel/data";
+import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
+import { PLAIN_SECTIONS, sectionReset, sectionSave, sectionShow } from "../control-panel/sections";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
@@ -110,6 +111,23 @@ const notPorted: Handler = (ctx) => {
 	);
 };
 
+/**
+ * The seven plain settings sections (plan S2.1d-d, D343): one handler per verb, keyed by the handler
+ * name v3's route table gives each row — `show/<section>` for GET|HEAD, `save/<section>` and
+ * `reset/<section>` for the two POSTs. The section is closed over rather than parsed out of the
+ * route: the generated paths are literals (`settings/general`), so there is no `$1` to read.
+ */
+const SETTINGS_SECTION_HANDLERS: readonly (readonly [string, Handler])[] = PLAIN_SECTIONS.flatMap(
+	(section): (readonly [string, Handler])[] => [
+		[`\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::show/${section}`, sectionShow(section)],
+		[`\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::save/${section}`, sectionSave(section)],
+		[
+			`\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::reset/${section}`,
+			sectionReset(section),
+		],
+	],
+);
+
 /** `Permissions::NONE` and the API's `public`: a route that answers before a permission check. */
 const NO_PERMISSION_NEEDS: readonly string[] = ["none", "public"];
 
@@ -157,11 +175,14 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.1d-a, D310: `GET|HEAD settings/export.json` (`settings`) — v3's
 	// `ControlPanelController::export`, every readable setting as a download.
 	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::export", settingsExport],
-	// P2 S2.1d-c, D336: the page those rows render and its import — `settings/data` GET `:65` and
-	// HEAD `:141` (`show/data`), and `POST settings/import` `:190`. The section's write family
-	// (`save/data` `:214`, `reset/data` `:215`) is NOT registered and stays 501.
-	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::show/data", settingsDataPage],
+	// P2 S2.1d-c, D336: `POST settings/import` `:190`. The `data` section's own page, save and reset
+	// are the seven plain sections' (S2.1d-d) and are registered below with them.
 	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::import", settingsImport],
+	// P2 S2.1d-d, D343: the seven plain sections end to end — GET|HEAD `show` and the two POSTs — 26
+	// route rows. The four sections whose page needs a reader v4 does not have yet (`appearance`,
+	// `items`, `system`, `autofill`) and the home page and logo pair stay 501, and
+	// `test/http/settings-sections.spec.ts` proves both sides of that line through the router.
+	...SETTINGS_SECTION_HANDLERS,
 	// P5 S1, D210: the two stored-backup reads (`backup`) — the list the install keeps and one
 	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],

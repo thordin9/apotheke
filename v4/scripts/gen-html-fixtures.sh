@@ -42,6 +42,7 @@ SOURCES=(
   "modules/Core/Filters/RouteMethodFilter.php"
   "modules/Core/Exceptions/PlainHandler.php"
   "modules/Settings/SettingsSchema.php"
+  "modules/Settings/SettingsService.php"
   "modules/Core/Config/ApothekeConfig.php"
   "modules/ControlPanel/Controllers/ControlPanelPages.php"
   "modules/ControlPanel/Views/ControlPanelView.php"
@@ -97,7 +98,10 @@ find "$ROOT/public/assets" -maxdepth 1 -type f -exec touch -d @0 {} +
 export DATA_DIR="$DATA/data"
 export DB_DRIVER=sqlite
 export APP_PASSWORD=${APP_PASSWORD:-fixture-password}
-export TZ=Europe/Athens
+# The config the pages are rendered under, pinned to v4's own default (`src/platform/config.ts`
+# `CONFIG_DEFAULTS.timezone`): the `timezone` setting's `Default:` line prints it, so a capture under
+# another TZ would make `locale`'s page a config difference rather than a render one (D326).
+export TZ=UTC
 export CI_ENVIRONMENT=production
 mkdir -p "$DATA_DIR"
 
@@ -146,6 +150,16 @@ capture_jar settingsData /settings/data
 # The values the page rendered with, recorded so the v4 render is driven by them and not by this box.
 capture_jar settingsExport /settings/export.json
 
+# The seven plain sections, end to end (plan S2.1d-d, D343): each page as v3 answers it at default.
+# `data` is the one captured above; the other six are here, before anything is written, so every
+# default page is the seeded state.
+capture_jar settingsGeneral /settings/general
+capture_jar settingsLocale /settings/locale
+capture_jar settingsList /settings/list
+capture_jar settingsLimits /settings/limits
+capture_jar settingsLabels /settings/labels
+capture_jar settingsUploads /settings/uploads
+
 # The page prints the session's CSRF token in its meta tag and in four hidden fields. It is the only
 # value normalised (D326): the fixture stores `<csrf>` where the token was, and the golden test does
 # the same to the render, so a regenerated fixture differs only in the pages' own bytes.
@@ -170,5 +184,55 @@ post_jar() { # name payload — multipart, the page's own form
 
 post_jar importOk "$DATA/import-ok.json"
 post_jar importRefused "$DATA/import-foreign.json"
+
+# The write family (plan S2.1d-d, D343): a save followed to its redirect, a reset followed to its,
+# and one refused save. The values are the page's own three fields for `general`, read out of the
+# export so the script never invents a default it could have asked the app for.
+TAGLINE=$(node -p "JSON.parse(require('fs').readFileSync('$DATA/settingsExport.html','utf8')).settings.app_tagline")
+PUBLIC_URL=$(node -p "JSON.parse(require('fs').readFileSync('$DATA/settingsExport.html','utf8')).settings.public_url")
+SAVED_NAME="Apotheke Fixture"
+LONG_NAME=$(node -p "'x'.repeat(41)")
+node -e "require('fs').writeFileSync(process.argv[4], JSON.stringify({app_name: process.argv[1], app_tagline: process.argv[2], public_url: process.argv[3]}))" \
+  "$SAVED_NAME" "$TAGLINE" "$PUBLIC_URL" "$DATA/save-values.json"
+node -e "require('fs').writeFileSync(process.argv[4], JSON.stringify({app_name: process.argv[1], app_tagline: process.argv[2], public_url: process.argv[3]}))" \
+  "$LONG_NAME" "$TAGLINE" "$PUBLIC_URL" "$DATA/refused-values.json"
+
+post_general() { # name field-value-pairs... — the page's own form, followed by its answer's headers
+  local name="$1"; shift
+  local body=()
+  for pair in "$@"; do body+=(--data-urlencode "$pair"); done
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$name.headers" -o "$DATA/$name.html" -w '%{http_code}' \
+    -H "Origin: $BASE" -H "Referer: $BASE/settings/general" \
+    --data-urlencode "csrf=$TOKEN" "${body[@]}" "$BASE/settings/general"
+}
+
+post_reset() { # name
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$1.headers" -o "$DATA/$1.html" -w '%{http_code}' \
+    -H "Origin: $BASE" -H "Referer: $BASE/settings/general" \
+    --data-urlencode "csrf=$TOKEN" "$BASE/settings/general/reset"
+}
+
+STATUS=$(post_general savePost "app_name=$SAVED_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
+[ "$STATUS" = "303" ] || { echo "the save answered $STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/general?done=saved" "$DATA/savePost.headers" ||
+  { echo "the save did not redirect to ?done=saved: see $DATA/savePost.headers" >&2; exit 1; }
+capture_jar settingsSaved "/settings/general?done=saved"
+
+STATUS=$(post_reset resetPost)
+[ "$STATUS" = "303" ] || { echo "the reset answered $STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/general?done=reset" "$DATA/resetPost.headers" ||
+  { echo "the reset did not redirect to ?done=reset: see $DATA/resetPost.headers" >&2; exit 1; }
+capture_jar settingsReset "/settings/general?done=reset"
+
+STATUS=$(post_general settingsRefused "app_name=$LONG_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
+[ "$STATUS" = "422" ] || { echo "the refused save answered $STATUS, not 422" >&2; exit 1; }
+
+# The config values the pages' own bytes depend on, recorded rather than assumed (D326).
+printf '{"timezone":"%s"}' "$TZ" > "$DATA/app-config.json"
+
+# The origin the pages were served on: `general`'s `url` field prints `public_url('')` as its
+# placeholder, and with an empty setting that is this request's own base. Recorded so the golden test
+# drives the render from the capture rather than from whatever host it runs under.
+printf '%s' "$BASE" > "$DATA/base.txt"
 
 node "$ROOT/v4/scripts/fixtures.mjs" write "$DATA" "$OUT" "$ROOT" "$("$PHP" -r 'echo PHP_VERSION;')" "${SOURCES[@]}"

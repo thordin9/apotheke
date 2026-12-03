@@ -23,8 +23,9 @@
 //   * the security section (SEC-M1) exercised through HTTP three ways: the admin applies, a role
 //     that may open the page but is not `admin` gets the key ignored, and the sign-in-off anonymous
 //     admin applies it (D300) — never by calling `import()` directly;
-//   * the two remaining rows still 501 — `POST settings/data` `:214` and `POST settings/data/reset`
-//     `:215` — and the 419 the write chain puts in front of them.
+//   * the write chain in front of the two rows this slice left on 501 (`POST settings/data` `:214`
+//     and `POST settings/data/reset` `:215`, wired by S2.1d-d): no token is 419, with one is a
+//     redirect, and `test/http/settings-sections.spec.ts` owns the twenty rows still unported.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -454,7 +455,7 @@ describe("POST /settings/import", () => {
 	});
 });
 
-describe("the rows this slice leaves on 501", () => {
+describe("the rows around the import", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -466,17 +467,19 @@ describe("the rows this slice leaves on 501", () => {
 		admin = await sessionCookie(sql, "admin");
 	});
 
-	it("leaves exactly the section's write family: POST save and POST reset", async () => {
+	it("answers the page, and both of the section's POSTs since S2.1d-d", async () => {
 		expect((await send(sql, "/settings/data", { cookie: admin })).status).toBe(200);
-		expect((await send(sql, "/settings/data", { cookie: admin, method: "HEAD" })).status).toBe(200);
+		// S2.1d-d wired the section's write family: a save and a reset are 303s to their own
+		// `?done=` page, not 501. `test/http/settings-sections.spec.ts` proves both end to end.
 		for (const path of ["/settings/data", "/settings/data/reset"]) {
 			const out = await send(sql, path, {
 				cookie: admin,
 				method: "POST",
-				headers: { "x-csrf-token": CSRF },
+				headers: { "content-type": "application/x-www-form-urlencoded", "x-csrf-token": CSRF },
+				body: new URLSearchParams(),
 			});
-			expect(out.status, `POST ${path}`).toBe(501);
-			expect((JSON.parse(out.text) as { code: string }).code).toBe("route.not_implemented");
+			expect(out.status, `POST ${path}`).toBe(303);
+			expect(out.headers.get("location")).toMatch(/^\/settings\/data(\/reset)?\?done=/);
 		}
 	});
 

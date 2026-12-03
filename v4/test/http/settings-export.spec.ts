@@ -304,8 +304,8 @@ describe("the rows around the export", () => {
 	it("answers 200 on the two export rows and on the page they belong to", async () => {
 		expect((await send(sql, "/settings/export.json", { cookie: admin })).status).toBe(200);
 		expect((await send(sql, "/settings/export.json", { cookie: admin, method: "HEAD" })).status).toBe(200);
-		// S2.1d-c wired the page and the import; the section's write family is still 501 and is
-		// proven so, with the page and import answers, in `test/http/settings-import.spec.ts`.
+		// S2.1d-c wired the page and the import, and S2.1d-d the section's write family; this file
+		// only needs the page to answer, and the write chain's 419s below are its share of the proof.
 		expect((await send(sql, "/settings/data", { cookie: admin })).status).toBe(200);
 	});
 
