@@ -1,0 +1,273 @@
+// Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
+// `5d65939e^`, the last commit before the PHP app was retired.
+//
+// The settings section page (plan §5 Phase 2 S2.1d-b), a port of
+// `modules/ControlPanel/Views/ControlPanelView.php`'s `section()` `:61-104`, `field()` `:107-152` and
+// `data()` `:216-228`. One section — `data` — is what this slice proves: `test/fixtures/php-html.json`
+// holds v3's own `GET /settings/data` (captured by `v4/scripts/gen-html-fixtures.sh` from the real app,
+// signed in as the admin) and `test/html/settings-data.spec.ts` compares this file's document with it
+// byte for byte.
+//
+// Byte identity, again, is the point: `?>` swallows the newline that follows it, so the indentation of
+// a PHP line whose block prints nothing still lands in the output. The runs that look accidental below
+// are that artifact, computed the way PHP computes them — the capture is what says so.
+//
+// What is NOT ported, and cannot render a wrong page silently:
+//   * the section extras of `appearance` (`ConfigView`: the logo card), `items` (the default location
+//     and category card), `system` (the read-only table) and `autofill` (`AutofillView`'s choice
+//     fields and token card) — `sectionPage` refuses those sections by name until their own slices
+//     port the views;
+//   * `accentPreview()` `:155-174`, which only `appearance` prints.
+//
+// The `field()` arms are all here because the page's form is one function in v3 and half a form is not
+// a page. The capture proves the `bool` arm (`import_create_missing` is the `data` section's only
+// key); the other six are transcription, named as unproven where they stand.
+
+import { e } from "./escape";
+import { icon } from "./icons";
+import { type MenuViewer, simpleHeader } from "./menu";
+import { type PageSettings, pageEnd, pageStart } from "./page";
+
+/** `SettingsSchema`'s fourteen type names (`definitions.ts`), as the view switches on them. */
+export type SettingType =
+	| "string"
+	| "int"
+	| "bool"
+	| "enum"
+	| "color"
+	| "timezone"
+	| "url"
+	| "tags"
+	| "secret"
+	| "internal"
+	| "role"
+	| "af_model"
+	| "af_size"
+	| "af_bytes";
+
+/** The per-type options bag `SettingsSchema`'s definitions carry (`DefinitionOptions`). */
+export interface SettingOptions {
+	readonly min?: number;
+	readonly max?: number;
+	readonly nullable?: boolean;
+	readonly required?: boolean;
+	readonly options?: Readonly<Record<string, string>>;
+	readonly placeholder?: string;
+}
+
+/**
+ * One row of the form: v3's `['key'=>…, 'label'=>…, 'type'=>…, 'default'=>…, 'help'=>…,
+ * 'options'=>…, 'value'=>…]`, built by `sectionPage` from the schema and the stored values.
+ */
+export interface SettingField {
+	readonly key: string;
+	readonly label: string;
+	readonly type: SettingType;
+	/** `SettingsSchema::default()`: the value `Default:` prints, not necessarily the stored one. */
+	readonly def: unknown;
+	readonly help: string;
+	readonly options: SettingOptions;
+	readonly value: unknown;
+}
+
+/** `ControlPanelView::str()`: an array reads as `Array`, a scalar as PHP casts it, anything else empty. */
+export const phpStr = (value: unknown): string => {
+	if (Array.isArray(value) || (typeof value === "object" && value !== null)) {
+		return "Array";
+	}
+	if (value === null || value === undefined) {
+		return "";
+	}
+	if (typeof value === "boolean") {
+		// `(string)true` is `"1"` and `(string)false` is `""` — not JS's `"true"`/`"false"`.
+		return value ? "1" : "";
+	}
+	return String(value);
+};
+
+/** The section's own parts, as `section()` receives them: `['label', 'desc']` from `SECTIONS`. */
+export interface SectionText {
+	readonly label: string;
+	readonly desc: string;
+}
+
+/** What the section page renders. Only what `data` needs is required; the rest are the other sections'. */
+export interface SettingsSectionView {
+	readonly section: string;
+	readonly text: SectionText;
+	readonly fields: readonly SettingField[];
+	/** `$errors` by key; `'_'` is the general sentence appended to the box. */
+	readonly errors: Readonly<Record<string, string>>;
+	readonly toast: string | null;
+	readonly notes: readonly string[];
+	/** `DateTimeZone::listIdentifiers()`, for the `timezone` select — injected, never read here. */
+	readonly timezones: readonly string[];
+	/** `public_url('')`: the configured address, or the one the request came in on (`url`'s placeholder). */
+	readonly publicBase: string;
+}
+
+/**
+ * `ControlPanelView::data()` `:216-228`: the two cards the `data` section prints above its form. The
+ * whitespace is literal; every icon is `Icons::svg()`'s.
+ */
+const data = (tok: string): string =>
+	'<section class="set-card"><h2 class="set-h">Your catalogue</h2><div class="set-links">' +
+	`<a class="btn btn-wide" href="/backup" id="d-backup">${icon("archive")} Backup &amp; restore</a>` +
+	`<a class="btn btn-wide" href="/export.csv" id="d-csv">${icon("download")} Export CSV</a>` +
+	`<a class="btn btn-wide" href="/import" id="d-import">${icon("archive")} Import CSV…</a></div></section>` +
+	'<section class="set-card"><h2 class="set-h">Settings file</h2>' +
+	'<p class="hint">Download every setting as JSON (the password and the logo are not included), or load such a file. Invalid values in the file are skipped and listed.</p>' +
+	`<a class="btn btn-wide" href="/settings/export.json" id="d-export" download>${icon("download")} Export settings (JSON)</a>` +
+	`<form method="post" action="/settings/import" enctype="multipart/form-data" class="setform" id="import-form"><input type="hidden" name="csrf" value="${tok}">` +
+	'<label class="field"><span>Import settings</span><input type="file" name="file" id="import-file" accept="application/json,.json" required></label>' +
+	`<button class="btn btn-primary btn-wide" id="import-go">${icon("undo")} Import settings</button></form></section>`;
+
+/**
+ * `ControlPanelView::field()` `:107-152`: one field of the section form.
+ *
+ * The `bool` arm is the one the `data` section renders and the one the capture pins. The other six are
+ * this file's transcription of the same function and are not exercised by the fixture until the
+ * sections that print them arrive (`appearance`, `locale`, `general`, …).
+ */
+export const field = (
+	f: SettingField,
+	error: string | null,
+	timezones: readonly string[],
+	publicBase: string,
+): string => {
+	const id = `s-${f.key}`;
+	const err = error === null ? "" : `<p class="field-err" id="${id}-err">${e(error)}</p>`;
+	const help = f.help !== "" ? `<small class="field-help">${e(f.help)}</small>` : "";
+	const options: Readonly<Record<string, string>> = f.options.options ?? {};
+	const defText = ((): string => {
+		if (f.type === "bool") {
+			return f.def ? "on" : "off";
+		}
+		if (f.type === "enum") {
+			const key = phpStr(f.def);
+			return options[key] ?? phpStr(f.def);
+		}
+		const text = phpStr(f.def);
+		return text === "" ? "empty" : text;
+	})();
+	const desc = `${help}<small class="field-def">Default: ${e(defText)}</small>`;
+	const aria = ` aria-describedby="${id}-d"${error === null ? "" : ' aria-invalid="true"'}`;
+	const wrapD = `<div class="field-desc" id="${id}-d">${desc}</div>`;
+	const cls = `field set-field${error === null ? "" : " has-err"}`;
+	const value = f.value;
+
+	switch (f.type) {
+		case "bool":
+			return (
+				`<div class="${cls} set-bool"><label class="switch" for="${id}"><input type="hidden" name="${f.key}" value="0">` +
+				`<input type="checkbox" role="switch" name="${f.key}" id="${id}" value="1"${value ? " checked" : ""}${aria}>` +
+				`<span class="switch-ui" aria-hidden="true"></span><span class="switch-label">${e(f.label)}</span></label>${wrapD}${err}</div>`
+			);
+		case "enum":
+		case "timezone": {
+			const opts: Readonly<Record<string, string>> =
+				f.type === "enum" ? options : Object.fromEntries(timezones.map((zone) => [zone, zone]));
+			let sel = "";
+			for (const [key, label] of Object.entries(opts)) {
+				sel += `<option value="${e(key)}"${key === phpStr(value) ? " selected" : ""}>${e(phpStr(label))}</option>`;
+			}
+			return `<div class="${cls}"><label class="field-l" for="${id}">${e(f.label)}</label><select name="${f.key}" id="${id}"${aria}>${sel}</select>${wrapD}${err}</div>`;
+		}
+		case "int":
+			return (
+				`<div class="${cls}"><label class="field-l" for="${id}">${e(f.label)}</label><input type="number" name="${f.key}" id="${id}" value="${e(value === null ? "" : phpStr(value))}` +
+				`" min="${phpStr(f.options.min ?? "")}" max="${phpStr(f.options.max ?? "")}" step="1" inputmode="numeric"${f.options.nullable ? ' placeholder="empty"' : " required"}${aria}>${wrapD}${err}</div>`
+			);
+		case "color":
+			return (
+				`<div class="${cls}"><label class="field-l" for="${id}">${e(f.label)}</label><div class="colorrow"><input type="color" id="${id}-pick" value="${e(phpStr(value).toLowerCase())}" aria-label="${e(f.label)} picker" data-color-for="#${id}">` +
+				`<input type="text" name="${f.key}" id="${id}" value="${e(phpStr(value))}" maxlength="7" pattern="#?[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?" autocomplete="off" spellcheck="false"${aria}></div>${wrapD}${err}</div>`
+			);
+		case "url":
+			return `<div class="${cls}"><label class="field-l" for="${id}">${e(f.label)}</label><input type="url" name="${f.key}" id="${id}" value="${e(phpStr(value))}" maxlength="200" placeholder="${e(phpStr(f.options.placeholder ?? publicBase))}" autocomplete="off"${aria}>${wrapD}${err}</div>`;
+		case "af_bytes":
+			return `<div class="${cls}"><label class="field-l" for="${id}">${e(f.label)}</label><input type="text" name="${f.key}" id="${id}" value="${e(phpStr(value))}" maxlength="10" spellcheck="false" autocomplete="off" placeholder="auto"${aria}>${wrapD}${err}</div>`;
+		default:
+			return `<div class="${cls}"><label class="field-l" for="${id}">${e(f.label)}</label><input type="text" name="${f.key}" id="${id}" value="${e(phpStr(value))}" maxlength="${f.options.max ?? 200}"${f.options.required ? " required" : ""} autocomplete="off"${aria}>${wrapD}${err}</div>`;
+	}
+};
+
+/** `ControlPanelView::section()` `:61-104`: the whole document. */
+export const settingsSectionPage = (
+	settings: PageSettings,
+	viewer: MenuViewer | null,
+	view: SettingsSectionView,
+): string => {
+	const { section, text } = view;
+	const head =
+		pageStart(settings, `${text.label} · Settings`, "page-settings") +
+		simpleHeader(settings, text.label, "/settings", viewer);
+	const tok = e(settings.csrf);
+
+	let out = head + `<main class="wrap narrow set-${section}">\n` + `  <p class="hint">${e(text.desc)}</p>\n`;
+
+	// `:71`: `  <?php if ($errors): ?><div …><?php endif; ?>` — and `?>` eats the newline, so only the
+	// line's own two spaces survive when there is no error.
+	out += "  ";
+	const errorCount = Object.keys(view.errors).length;
+	if (errorCount > 0) {
+		const count = errorCount;
+		const general = view.errors._ === undefined ? "" : ` ${e(view.errors._)}`;
+		out += `<div class="err" role="alert" id="set-errors">Please check the highlighted ${count === 1 ? "field" : "fields"}.${general}</div>`;
+	}
+
+	// `:72`: the notes, one box each.
+	out += "  ";
+	for (const note of view.notes) {
+		out += `<p class="warnbox" role="status">${icon("alert")} <span>${e(note)}</span></p>`;
+	}
+
+	// `:73` is a blank line, and `:74-77` are four lines whose blocks print nothing for `data` bar one:
+	// the appearance, comment and data lines' two spaces each, then the system line's.
+	out += "\n";
+	out += "  ";
+	out += "  ";
+	out += "  ";
+	if (section === "appearance" || section === "items" || section === "system") {
+		// Named rather than stubbed: the extras are their own slices, and a page missing its logo card
+		// would be a different page, not a partial one.
+		throw new Error(`the ${section} section's extra card is not ported yet (S2.1d-b ports data)`);
+	}
+	if (section === "data") {
+		out += data(tok);
+	}
+	out += "  ";
+	out += "\n";
+
+	// `:79`: `  <?php if ($fields): ?>` — the line's own two spaces, then the form's.
+	out += "  ";
+	if (view.fields.length > 0) {
+		out +=
+			`  <form method="post" action="/settings/${section}" class="setform" id="setform" novalidate>\n` +
+			`    <input type="hidden" name="csrf" value="${tok}">\n` +
+			"    ";
+		for (const f of view.fields) {
+			out += "      ";
+			out += field(f, view.errors[f.key] ?? null, view.timezones, view.publicBase);
+			out += "      ";
+			out += "    ";
+			out += "    ";
+		}
+		out +=
+			`    <div class="set-actions"><button class="btn btn-primary btn-wide" id="set-save">${icon("check")} Save</button></div>\n` +
+			"    " +
+			"  </form>\n" +
+			"  " +
+			`  <form method="post" action="/settings/${section}/reset" class="set-reset" data-confirm="Reset “${e(text.label)}” to the defaults from config.php?">\n` +
+			`    <input type="hidden" name="csrf" value="${tok}">\n` +
+			`    <button class="btn btn-wide" id="set-reset">${icon("undo")} Reset this section to defaults</button>\n` +
+			"  </form>\n" +
+			"  ";
+	}
+	out += "</main>\n";
+
+	if (view.toast !== null) {
+		out += `<div class="toast" role="status">${e(view.toast)}</div>`;
+	}
+	return out + pageEnd();
+};

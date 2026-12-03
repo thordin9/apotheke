@@ -18,7 +18,9 @@
 # the committed bytes — `md5("0" . size)` — which is exactly what `scripts/gen-assets.mjs` computes
 # for the Worker. The mtimes stay pinned; git does not track them.
 #
-# Requirements: PHP 8.4 CLI with `intl`, `pdo_sqlite` and `sqlite3`; `curl`. Point `PHP` at the binary.
+# Requirements: PHP 8.4 CLI with `intl` and `sqlite3`; `curl`. Point `PHP` at the binary.
+# `pdo_sqlite` is deliberately NOT required: CI4's SQLite driver goes through `ext-sqlite3`, and this
+# box proved it (35 migrations, the seed and every capture below ran without it) — D325.
 
 set -euo pipefail
 
@@ -40,6 +42,10 @@ SOURCES=(
   "modules/Core/Filters/RouteMethodFilter.php"
   "modules/Core/Exceptions/PlainHandler.php"
   "modules/Settings/SettingsSchema.php"
+  "modules/Core/Config/ApothekeConfig.php"
+  "modules/ControlPanel/Controllers/ControlPanelPages.php"
+  "modules/ControlPanel/Views/ControlPanelView.php"
+  "modules/Auth/Controllers/SecurityController.php"
   "app/Config/Consent.php"
   "public/assets/app.css"
   "public/assets/app.js"
@@ -71,8 +77,8 @@ fi
 for tool in "$PHP" curl sha256sum; do
   command -v "$tool" >/dev/null || { echo "missing $tool" >&2; exit 1; }
 done
-"$PHP" -r 'exit(extension_loaded("intl") && extension_loaded("pdo_sqlite") ? 0 : 1);' ||
-  { echo "$PHP needs the intl and pdo_sqlite extensions" >&2; exit 1; }
+"$PHP" -r 'exit(extension_loaded("intl") && extension_loaded("sqlite3") ? 0 : 1);' ||
+  { echo "$PHP needs the intl and sqlite3 extensions" >&2; exit 1; }
 
 DATA=$(mktemp -d /tmp/apotheke-fixture.XXXXXX)
 SERVER_LOG="$DATA/server.log"
@@ -111,5 +117,40 @@ capture() { # name method path
 capture login GET /login
 capture notFound GET /nope
 capture methodNotAllowed POST /settings
+
+# The section page (plan S2.1d, D322-D326): an admin, consent already given (so the notice is not in
+# the bytes), and the session that a signed-in viewer needs. `POST /consent` is strictly same-origin
+# (`SameOrigin::strict`), so it carries Origin and Referer; the sign-in carries the CSRF token the
+# login page printed in its meta tag. Neither step is optional: without consent no session is created,
+# and without a session `/settings/data` answers the sign-in redirect instead of the page.
+BASE="http://127.0.0.1:$PORT"
+JAR="$DATA/jar"
+curl -sS -c "$JAR" -b "$JAR" -o /dev/null -X POST \
+  -H "Origin: $BASE" -H "Referer: $BASE/login" \
+  --data-urlencode "consent=accept" --data-urlencode "return=/" "$BASE/consent"
+curl -sS -c "$JAR" -b "$JAR" -o "$DATA/login-form.html" "$BASE/login"
+CSRF=$(sed -n 's/.*<meta name="csrf" content="\([^"]*\)".*/\1/p' "$DATA/login-form.html" | head -1)
+[ -n "$CSRF" ] || { echo "no CSRF token on the login page" >&2; exit 1; }
+curl -sS -c "$JAR" -b "$JAR" -o /dev/null -D "$DATA/login-post.headers" \
+  -H "Origin: $BASE" -H "Referer: $BASE/login" \
+  --data-urlencode "csrf=$CSRF" --data-urlencode "username=admin" \
+  --data-urlencode "password=$APP_PASSWORD" "$BASE/login"
+grep -qi "^location: /" "$DATA/login-post.headers" ||
+  { echo "sign-in did not redirect: see $DATA/login-post.headers" >&2; exit 1; }
+
+capture_jar() { # name path — with the signed-in session
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$1.headers" -o "$DATA/$1.html" "$BASE$2"
+}
+
+capture_jar settingsData /settings/data
+# The values the page rendered with, recorded so the v4 render is driven by them and not by this box.
+capture_jar settingsExport /settings/export.json
+
+# The page prints the session's CSRF token in its meta tag and in four hidden fields. It is the only
+# value normalised (D326): the fixture stores `<csrf>` where the token was, and the golden test does
+# the same to the render, so a regenerated fixture differs only in the pages' own bytes.
+TOKEN=$(sed -n 's/.*<meta name="csrf" content="\([^"]*\)".*/\1/p' "$DATA/settingsData.html" | head -1)
+[ -n "$TOKEN" ] || { echo "no CSRF token on /settings/data" >&2; exit 1; }
+printf '%s' "$TOKEN" > "$DATA/csrf.txt"
 
 node "$ROOT/v4/scripts/fixtures.mjs" write "$DATA" "$OUT" "$ROOT" "$("$PHP" -r 'echo PHP_VERSION;')" "${SOURCES[@]}"
