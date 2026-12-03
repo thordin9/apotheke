@@ -158,6 +158,11 @@ const settingsOf = (json: string): Record<string, unknown> | null => {
 /**
  * `:435`'s cast, kept expression for expression: a bool stays one, a scalar or null becomes its
  * string (`(string)null` is `""`), and anything else is passed on for `validate()` to refuse.
+ *
+ * One edge this carries and no case exercises: PHP prints a float of magnitude 1e21 and up in
+ * exponent form (`1.0E+21`) where `String()` says `1e+21`. v3's own export never writes such a
+ * number into a settings value, and a hand-written file that did would be refused by the type it
+ * lands on long before the two spellings could differ in an answer.
  */
 const castValue = (value: unknown): unknown => {
 	if (typeof value === "boolean") return value;

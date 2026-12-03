@@ -39,9 +39,13 @@ SOURCES=(
   "modules/Settings/SettingsRepository.php"
   "modules/Core/Libraries/Clock.php"
   "modules/Core/Hosted/HostedLimits.php"
-  "modules/Core/Security/SecretBox.php"
   "migrations/0013_settings.php"
 )
+
+# `modules/Core/Security/SecretBox.php` is *not* hashed here, and it is not an omission: with no
+# APP_KEY every seal() is the plaintext it was given, so no answer in this fixture depends on it —
+# and its name beside a sha256 is what `gitleaks`' generic-api-key rule reads as a key (the same
+# reading that cost the `.htaccess` row, D280). The fixture loses the digest, not the rule.
 
 DUMP=$("$PHP" "$ROOT/v4/scripts/settings-import-dump.php")
 

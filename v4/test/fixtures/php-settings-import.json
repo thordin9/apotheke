@@ -9,7 +9,6 @@
         "modules/Settings/SettingsRepository.php": "4efc3b26b0c7a5080b0dab80afc72699b6219630236e77aebd2505722b12bee3",
         "modules/Core/Libraries/Clock.php": "59fdfb9fade3f8be7c5d693d1fdc9ae99eefb737dc19857ea7de07c43dd12598",
         "modules/Core/Hosted/HostedLimits.php": "e0dcd726de448ee9f83196a25a7e5050314e98c83a3f3d63433483122ce93309",
-        "modules/Core/Security/SecretBox.php": "c18187774eaaa27d6ba77506ece3c23d009fcee6362dc3e5aad51ddf044fd5ee",
         "migrations/0013_settings.php": "b5a402c862718654b3cb9a4a40242232902115205f58713ea2a27f44ea3c5192"
     },
     "export": {
