@@ -23,11 +23,15 @@
 //
 // **What is not carried, and why it is named rather than stubbed:**
 //
-//   * **the media** (`restorePhotos`, `restoreAttachments`, `restoreOriginals`, `linkOriginals` and the
-//     eight helpers they need: 394 lines, thirteen methods) is **S3e**, behind D200's image decoder. So
-//     the answer's `photos` is 0 here: v3 counted the files it wrote, and nothing is written yet. The
-//     *warnings* are still v3's, because v3 takes them from `inspect()` (`$warnings = $b['warnings']`) —
-//     a photo or attachment the archive does not hold is reported before any file is written.
+//   * **the media** (`restorePhotos`, `restoreAttachments`, `restoreOriginals`, `linkOriginals`) is
+//     `restore-media.ts` (S3e, D276) and runs here at v3's three points: photos → attachments →
+//     originals **before** the rows (`:441-447`, inside the fence), and the camera-original link map
+//     **after** the rows (`:471-472`). `photos` is now the count v3 returned — one per photo that passed
+//     the JPEG check. What has no v4 subject is named in that file: no thumbnail is drawn (D276), so a
+//     photo whose archive has no thumbnail is counted and reported once per restore; `overDecodeLimits()`
+//     and the data directory's folders, modes, temp copies and links have nothing to guard or write.
+//     The media are **required** of a caller (`RestoreDependencies.media`): a restore that silently
+//     wrote no files would be D266's kind of default, so there is no "skip the media" branch.
 //   * **the settings import** (`$this->settings->import(...)`) is Phase 1's `SettingsService`, which v4
 //     does not have: `src/db/settings-schema.ts` ports the *defaults* and says so in its header
 //     ("Readers, forms and validation arrive with the Control Panel"). `import()` needs
@@ -57,11 +61,22 @@ import { UserError } from "../auth/users";
 import type { Sql } from "../db/sql";
 import { statement, utcNow } from "../db/sql";
 import { strip } from "../log/redact";
+import { LeaseDenied } from "../platform/lease";
 import { TABLES } from "./dump";
 import { walkTableRows } from "./json-scan";
 import { RestoreFence } from "./restore-fence";
+import {
+	type CreatedMedia,
+	discard,
+	linkOriginals,
+	type MediaStores,
+	restoreAttachments,
+	restoreOriginals,
+	restorePhotos,
+	thumbsNotDrawn,
+} from "./restore-media";
 import { type OpenDependencies, type Opened, openArchive } from "./restore-open";
-import { LogicError, RestoreStage, type StagedTable } from "./restore-stage";
+import { BUSY, LogicError, RestoreStage, type StagedTable } from "./restore-stage";
 import { FAILED, ZipReader, type ZipSource } from "./zip-read";
 
 /** `Restorer::CATALOG` and `::RESTORED_ACTION`: the activity row of a restore. */
@@ -85,6 +100,11 @@ export interface RestoreDependencies extends OpenDependencies {
 	readonly now?: () => Date;
 	/** v3's `$this->log`: one line per failed restore. Absent: `console.error`, redacted. */
 	readonly log?: (line: string) => void;
+	/**
+	 * v3's `$this->data` and `$this->originals`: the stores the media half writes. Required — see the
+	 * header — because a restore that quietly wrote no files is a silent default, not a shape.
+	 */
+	readonly media: MediaStores;
 }
 
 export interface RestoreOptions {
@@ -161,17 +181,59 @@ const restoreLocked = async (
 		const zip = await ZipReader.open(source);
 		const opened = await openArchive(zip, { known: deps.known, columns: deps.columns });
 		const warnings = [...opened.warnings];
-		at.step = "rows";
-		await restoreStaged(zip, deps, options, opened, run, fence, at);
+		// Files this restore creates (removed again if it fails) and the camera-original links it will
+		// write (`$created`/`$links`, `:412-413`).
+		const created: CreatedMedia[] = [];
+		let written = 0;
+		const links = new Map<string, string>();
+		const fenceNow = async (): Promise<void> => {
+			const rows = await deps.sql.all(
+				statement("SELECT 1 AS ok FROM restore_marker WHERE run = 'fence' AND sha256 = ?", [fence]),
+			);
+			if (rows.length === 0) {
+				throw new LeaseDenied("The lease is held.");
+			}
+		};
+		const media = { ...deps.media, fence: fenceNow };
+		try {
+			// `:441-447`, in this order, inside the fence: the files go in before the rows that name them.
+			await fenceNow();
+			at.step = "photos";
+			const restored = await restorePhotos(zip, opened.photoFiles, media, warnings, created);
+			written = restored.written;
+			if (restored.notDrawn > 0) {
+				warnings.push(thumbsNotDrawn(restored.notDrawn));
+			}
+			at.step = "attachments";
+			await restoreAttachments(zip, opened.attachmentFiles, media, warnings, created);
+			at.step = "camera originals";
+			await restoreOriginals(zip, opened.photoFiles, media, warnings, created, links);
+			at.step = "rows";
+			await restoreStaged(zip, deps, options, opened, run, fence, at);
+		} catch (error) {
+			// `:460-461`: what this restore wrote goes again, under the fence it still holds.
+			await discard(created, fenceNow);
+			throw error;
+		}
+		// `:471-472`: one last fence, then the links — after the rows, so the pointer is only written for
+		// a restore that committed, and **outside** the discard above, as v3's `linkOriginals()` is.
+		await fenceNow();
+		await linkOriginals(links, media, warnings);
 		// `is_array($b['settings']) && !$settings`: the branch v4 can answer. (`$settings` true is refused
 		// before anything is claimed — see the header.)
 		if (opened.hasSettings) {
 			warnings.push(SETTINGS_NOT_PERMITTED);
 		}
 		await logRestore(deps, options.by ?? null, opened.tables);
-		return { tables: opened.tables, photos: 0, warnings, token_cleared: false };
+		return { tables: opened.tables, photos: written, warnings, token_cleared: false };
 	} catch (error) {
-		const out = error instanceof UserError ? error : new UserError(FAILED, 422);
+		// v3's `restore()` `:264-266`: a lost lease is `BUSY` 409, not `FAILED`.
+		const out =
+			error instanceof LeaseDenied
+				? new UserError(BUSY, 409)
+				: error instanceof UserError
+					? error
+					: new UserError(FAILED, 422);
 		if (out.message === FAILED) {
 			logFailure(deps, at.step, error);
 		}

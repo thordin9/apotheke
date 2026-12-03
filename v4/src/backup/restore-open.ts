@@ -35,6 +35,13 @@ export interface Opened {
 	readonly columns: ReadonlyMap<string, readonly string[]>;
 	/** Whether the archive carries a `settings` object (`is_array($b['settings'])`). */
 	readonly hasSettings: boolean;
+	/**
+	 * The served photos the rows name, sorted byte-wise (`Restorer::inspect()`'s `photoFiles`): S3e's
+	 * restore writes each one, and `originals/index.json` is checked against the same list.
+	 */
+	readonly photoFiles: readonly string[];
+	/** The attachments the rows name, sorted byte-wise (`$b['attachmentFiles']`). */
+	readonly attachmentFiles: readonly string[];
 }
 
 /** `extract()`'s damage sentence for this entry, which is v3's. */
@@ -105,5 +112,7 @@ export const openArchive = async (zip: ZipReader, deps: OpenDependencies): Promi
 		warnings,
 		columns: scan.columns,
 		hasSettings: scan.hasSettings,
+		photoFiles: scan.photoFiles,
+		attachmentFiles: scan.attachmentFiles,
 	};
 };

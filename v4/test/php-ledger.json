@@ -303,9 +303,9 @@
    "path": "tests/Modules/Backup/RestorerFatalCleanupTest.php",
    "methods": 3,
    "dataProviders": 3,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "backup/restore: ZIP, staged restore, fence and sweep",
+   "state": "ported",
+   "target": "v4/test/backup/restore-media.spec.ts",
+   "note": "the three fatal-cleanup points, v4's way: `:42` (a fatal while the backup is read) has no subject — `restore-open.ts` reads the upload twice and keeps no temp copy of `backup.json` (S3b); `:78` (a fatal right after a file is written) is carried by `discard()`'s case, where a store that refuses the third write leaves exactly the two objects written and removes both under the fence; `:113` (a fatal right after a drawn thumbnail) is carried as D276's branch — the thumbnail is not drawn at all, one warning counts it, and the object is absent from a comparison with v3's own restore (S3e)",
    "kind": "retired"
   },
   {
@@ -2260,6 +2260,10 @@
   {
    "path": "v4/scripts/backup-download-state.php",
    "reason": "D36a capture side: writes the catalogue the backup-download fixture's two archives are made of, run by hand, never in CI (S6b.1)"
+  },
+  {
+   "path": "v4/scripts/restore-media-fixture.php",
+   "reason": "D36a capture side: writes the media and rows a real v3 backup is made of, edits the archive to the two states v3's writer never makes, and inventories what v3's own restore left, run by hand, never in CI (S3e)"
   }
  ]
 }

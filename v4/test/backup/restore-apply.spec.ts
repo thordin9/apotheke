@@ -49,6 +49,7 @@ import { runMigrations } from "../../src/db/migration-runner";
 import { KNOWN_VERSIONS } from "../../src/db/migrations";
 import { type Sql, statement } from "../../src/db/sql";
 import fixture from "../fixtures/php-restore-finish.json";
+import { MemoryBlobs } from "../helpers/blobs";
 
 const ZIPS = fixture.zips as unknown as Readonly<Record<string, string>>;
 
@@ -117,6 +118,7 @@ const deps = (sql: Sql, log?: (line: string) => void): RestoreDependencies => ({
 	sql,
 	known: KNOWN_VERSIONS,
 	columns: columnsOf(sql),
+	media: { data: new MemoryBlobs(), originals: null },
 	...(log === undefined ? {} : { log }),
 });
 
@@ -338,9 +340,15 @@ it("a backup's settings are not restored without the permission, and v3 says so"
 	const doc = await document(bytes);
 	expect(Object.keys(doc.settings).length).toBeGreaterThan(0);
 	const out = await restore(source(bytes), deps(sql), { settings: false, sha256: await sha256Hex(bytes) });
-	// `is_array($b['settings']) && !$settings` — v3's sentence, and nothing else in the warnings.
-	expect(out.warnings).toEqual([SETTINGS_NOT_PERMITTED]);
-	// v3 counted the files it wrote; the media half is S3e, so nothing was written and nothing is claimed.
+	// The two `images/` entries this fixture's writer made are placeholder bytes, not JPEGs, so since
+	// S3e (D276) the restore skips them with v3's sentence (`Restorer::restorePhotos()` `:1123`) before
+	// `is_array($b['settings']) && !$settings` adds v3's other one — photo warnings first, as v3's order is.
+	expect(out.warnings).toEqual([
+		"Photo 00112233445566778899aabbccddeeff.jpg is not a JPEG and was skipped.",
+		"Photo a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg is not a JPEG and was skipped.",
+		SETTINGS_NOT_PERMITTED,
+	]);
+	// v3 increments the photo count only for a photo that passed the JPEG check (`:1142`).
 	expect(out.photos).toBe(0);
 	expect(out.token_cleared).toBe(false);
 });

@@ -56,6 +56,7 @@ import { JobContext, JobRunner } from "../../src/jobs/runner";
 import { columnsOf } from "../../src/jobs/trigger";
 import { type Blobs, INSTALLATION_ID, R2Blobs } from "../../src/platform/blobs";
 import fixture from "../fixtures/php-restore-finish.json";
+import { MemoryBlobs } from "../helpers/blobs";
 
 const ZIPS = fixture.zips as unknown as Readonly<Record<string, string>>;
 const bytesOf = (name: string): Uint8Array => new Uint8Array(Buffer.from(ZIPS[name] as string, "base64"));
@@ -307,7 +308,12 @@ it("testARemoteConfirmRunsOnceThroughTheProductionBridge", async () => {
 	const deps = depsFor(uploads, async (zip, manifest, options) => {
 		const out = await restore(
 			zip,
-			{ sql, known: KNOWN_VERSIONS, columns: columnsOf(sql) },
+			{
+				sql,
+				known: KNOWN_VERSIONS,
+				columns: columnsOf(sql),
+				media: { data: new MemoryBlobs(), originals: null },
+			},
 			{
 				settings: options.settings,
 				run: options.upload,

@@ -325,7 +325,12 @@ const restorer =
 	): Promise<Record<string, unknown>> => {
 		const out = await applyRestore(
 			zip,
-			{ sql: ctx.session.sql, known: KNOWN_VERSIONS, columns: (table) => columnsOf(ctx.session.sql, table) },
+			{
+				sql: ctx.session.sql,
+				known: KNOWN_VERSIONS,
+				columns: (table) => columnsOf(ctx.session.sql, table),
+				media: { data: new R2Blobs(env.BLOBS, INSTALLATION_ID), originals: null },
+			},
 			{
 				settings: options.settings,
 				run: options.upload,

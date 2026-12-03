@@ -110,7 +110,12 @@ export const confirmDeps = (wiring: Wiring): ConfirmDependencies => ({
 		// the same value v3 read with `hash_file('sha256', $zipPath)` at `:456`.
 		const out = await restore(
 			zip,
-			{ sql: wiring.sql, known: KNOWN_VERSIONS, columns: columnsOf(wiring.sql) },
+			{
+				sql: wiring.sql,
+				known: KNOWN_VERSIONS,
+				columns: columnsOf(wiring.sql),
+				media: { data: wiring.blobs, originals: null },
+			},
 			{
 				settings: options.settings,
 				run: options.upload,
