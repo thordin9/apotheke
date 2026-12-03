@@ -1131,9 +1131,9 @@
    "path": "tests/Modules/Settings/SettingsCliTest.php",
    "methods": 5,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "state": "dropped",
+   "target": "",
+   "note": "all 5 methods are argv→stdout/exit over `bin/settings.php` (SettingsCli/SettingsCommand); a Worker has no CLI entry point (D260), and the service beneath it is ported in src/settings/service.ts",
    "kind": "retired"
   },
   {
@@ -1142,7 +1142,7 @@
    "dataProviders": 23,
    "state": "scheduled",
    "target": "P2",
-   "note": "the settings values page and service; S1.3 shipped users & roles only",
+   "note": "26 methods split by family: schema/validate/default (9), save/store/values incl. validate-on-read (4), token rules and sealing (8), import/export/reset (4), and backupRoots (1). S2.1b ported the schema and the save/store/values family (src/settings/schema.ts, src/settings/service.ts); sealing behaviours, hosted, resetSection and import/export stay P2",
    "kind": "retired"
   },
   {
@@ -1698,9 +1698,9 @@
    "path": "tests/Unit/Ci4SettingsCliTest.php",
    "methods": 10,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "settings CLI",
+   "state": "dropped",
+   "target": "",
+   "note": "all 10 methods run `php bin/settings.php` / `php spark` and read or write import files, app.key and the settings table through them; no CLI and no filesystem in a Worker (D260), measured method by method at 785fc514",
    "kind": "retired"
   },
   {
@@ -2268,6 +2268,10 @@
   {
    "path": "v4/scripts/backup-page-state.php",
    "reason": "D36a capture side: writes the empty/one-item catalogues the /backup page fixture's four states were captured from and renders the hosted fragment a stub Page needs, run by hand, never in CI (S6b.3)"
+  },
+  {
+   "path": "v4/scripts/settings-schema-dump.php",
+   "reason": "D36a capture side: dumps v3's SettingsSchema — the 64 five-tuples, the twelve sections, the constants and each type's accepted and refused samples — for php-settings-schema.json, run by hand, never in CI (S2.1b)"
   }
  ]
 }

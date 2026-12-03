@@ -1,0 +1,1383 @@
+{
+    "generatedBy": "v4/scripts/gen-settings-fixture.sh",
+    "php": "8.4.23",
+    "note": "v3’s own `SettingsSchema` answers, dumped from `modules/Settings/SettingsSchema.php` at the commit in the plan, not transcribed: `definitions` is the 64-key table `src/settings/definitions.ts` transcribes, `samples` is one accepted and one refused raw value per type run through v3’s `validate()` with its sentences, and `timezones` is `DateTimeZone::listIdentifiers()`. The fourteen types are the ones `DEFINITIONS` uses; the plan’s “twelve” is a miscount.",
+    "sources": {
+        "modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+        "modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
+        "modules/Core/Exceptions/UserError.php": "0840197213df2bf8f18a2b2db18e68bf9128dd86c13fcb0ecf0c7344647fb3a7"
+    },
+    "sections": {
+        "general": [
+            "General",
+            "Name, tagline and the address printed on QR labels",
+            "box"
+        ],
+        "appearance": [
+            "Appearance",
+            "Accent colour, logo and the default theme",
+            "sun"
+        ],
+        "locale": [
+            "Currency, dates & time",
+            "Currency, number and date formats, time zone",
+            "clock"
+        ],
+        "list": [
+            "List",
+            "Items per page, default sort and view",
+            "filter"
+        ],
+        "items": [
+            "New item defaults",
+            "Values pre-filled when you add an item",
+            "plus"
+        ],
+        "limits": [
+            "Thresholds & limits",
+            "Expiry window, loan period, saved filters, undo, stocktake",
+            "alert"
+        ],
+        "labels": [
+            "QR labels",
+            "Label size, grid and what is printed",
+            "qr"
+        ],
+        "uploads": [
+            "Photos & uploads",
+            "Upload size, photo and thumbnail sizes, quality, attachments",
+            "camera"
+        ],
+        "autofill": [
+            "AI autofill",
+            "Suggestions from a photo, by your own autofill service",
+            "sparkle"
+        ],
+        "security": [
+            "Users & sign-in",
+            "Accounts, roles, passwords; sign-in on or off",
+            "lock"
+        ],
+        "data": [
+            "Backup & data",
+            "Backup, restore, CSV and settings export",
+            "archive"
+        ],
+        "system": [
+            "System",
+            "Database and storage (read-only)",
+            "sliders"
+        ]
+    },
+    "constants": {
+        "accent_default": "#5b3b8e",
+        "money_formats": {
+            "en": "1,234.56",
+            "de": "1.234,56",
+            "fr": "1 234,56",
+            "ch": "1’234.56",
+            "plain": "1234.56"
+        },
+        "date_formats": {
+            "Y-m-d": "2026-06-15",
+            "d.m.Y": "15.06.2026",
+            "d/m/Y": "15/06/2026",
+            "m/d/Y": "06/15/2026",
+            "j M Y": "15 Jun 2026"
+        },
+        "time_formats": {
+            "H:i": "14:30",
+            "g:i A": "2:30 PM"
+        },
+        "sorts": {
+            "recent": "Recently added",
+            "name": "Name",
+            "location": "Location",
+            "category": "Category",
+            "qty": "Quantity",
+            "value": "Value (highest first)"
+        },
+        "attach_type_sets": {
+            "pdf_images": "PDF and images",
+            "pdf": "PDF only",
+            "images": "Images only"
+        },
+        "autofill_side_min": 64,
+        "autofill_image_bytes_min": 65536,
+        "autofill_image_bytes_max": 10485760,
+        "builtin_account_roles": {
+            "admin": "Admin",
+            "editor": "Editor",
+            "viewer": "Viewer"
+        }
+    },
+    "types": {
+        "string": 4,
+        "url": 2,
+        "color": 2,
+        "enum": 9,
+        "internal": 2,
+        "timezone": 1,
+        "int": 23,
+        "bool": 14,
+        "tags": 1,
+        "af_model": 1,
+        "af_size": 1,
+        "af_bytes": 1,
+        "secret": 2,
+        "role": 1
+    },
+    "definitions": {
+        "app_name": [
+            "general",
+            "App name",
+            "string",
+            "Apotheke",
+            "Shown in the header, the window title and on the home screen.",
+            {
+                "max": 40,
+                "required": true
+            }
+        ],
+        "app_tagline": [
+            "general",
+            "Tagline",
+            "string",
+            "the storehouse for your stuff",
+            "Shown on the sign-in page and in the page description.",
+            {
+                "max": 80
+            }
+        ],
+        "public_url": [
+            "general",
+            "Public address",
+            "url",
+            "cfg:public_url",
+            "Base URL printed in QR labels, e.g. http://192.168.1.10:9091. Empty = the address you are using right now.",
+            []
+        ],
+        "accent": [
+            "appearance",
+            "Accent colour",
+            "color",
+            "#5b3b8e",
+            "Buttons, links and highlights. Lighter/darker variants are derived so text stays readable (WCAG AA) in light and dark mode.",
+            []
+        ],
+        "theme_default": [
+            "appearance",
+            "Default theme",
+            "enum",
+            "auto",
+            "Used until someone picks Auto / Light / Dark in the menu on their device.",
+            {
+                "options": {
+                    "auto": "System (auto)",
+                    "light": "Light",
+                    "dark": "Dark"
+                }
+            }
+        ],
+        "icon_background": [
+            "appearance",
+            "Icon background",
+            "color",
+            "#FBF1E3",
+            "Behind an uploaded PNG/JPEG/WebP logo in the home-screen and maskable app icons.",
+            []
+        ],
+        "logo": [
+            "appearance",
+            "Logo",
+            "internal",
+            "",
+            "",
+            []
+        ],
+        "currency": [
+            "locale",
+            "Currency",
+            "string",
+            "cfg:currency",
+            "ISO code or symbol shown with prices (EUR, USD, £, CHF …).",
+            {
+                "max": 8,
+                "required": true
+            }
+        ],
+        "money_format": [
+            "locale",
+            "Number format",
+            "enum",
+            "en",
+            "How prices are written.",
+            {
+                "options": {
+                    "en": "1,234.56",
+                    "de": "1.234,56",
+                    "fr": "1 234,56",
+                    "ch": "1’234.56",
+                    "plain": "1234.56"
+                }
+            }
+        ],
+        "currency_position": [
+            "locale",
+            "Currency position",
+            "enum",
+            "after",
+            "",
+            {
+                "options": {
+                    "after": "After the amount (12.50 EUR)",
+                    "before": "Before the amount (EUR 12.50)"
+                }
+            }
+        ],
+        "date_format": [
+            "locale",
+            "Date format",
+            "enum",
+            "Y-m-d",
+            "For purchase, expiry and lending dates.",
+            {
+                "options": {
+                    "Y-m-d": "2026-06-15",
+                    "d.m.Y": "15.06.2026",
+                    "d/m/Y": "15/06/2026",
+                    "m/d/Y": "06/15/2026",
+                    "j M Y": "15 Jun 2026"
+                }
+            }
+        ],
+        "time_format": [
+            "locale",
+            "Time format",
+            "enum",
+            "H:i",
+            "For times in the history.",
+            {
+                "options": {
+                    "H:i": "14:30",
+                    "g:i A": "2:30 PM"
+                }
+            }
+        ],
+        "timezone": [
+            "locale",
+            "Time zone",
+            "timezone",
+            "cfg:timezone",
+            "Decides what “today” is (overdue loans, expiry, statistics).",
+            []
+        ],
+        "page_size": [
+            "list",
+            "Items per page",
+            "int",
+            "cfg:page_size",
+            "More items load with “Show more”.",
+            {
+                "min": 1,
+                "max": 500
+            }
+        ],
+        "default_sort": [
+            "list",
+            "Default sort",
+            "enum",
+            "recent",
+            "Order of the list when no sort is chosen.",
+            {
+                "options": {
+                    "recent": "Recently added",
+                    "name": "Name",
+                    "location": "Location",
+                    "category": "Category",
+                    "qty": "Quantity",
+                    "value": "Value (highest first)"
+                }
+            }
+        ],
+        "list_view": [
+            "list",
+            "View",
+            "enum",
+            "grid",
+            "Photo cards, or compact rows that fit more items on the screen.",
+            {
+                "options": {
+                    "grid": "Cards with photos",
+                    "compact": "Compact rows"
+                }
+            }
+        ],
+        "recent_limit": [
+            "list",
+            "Recently viewed",
+            "int",
+            8,
+            "How many recently opened items the list shows above the results. 0 = hide.",
+            {
+                "min": 0,
+                "max": 50
+            }
+        ],
+        "recent_scope": [
+            "list",
+            "Recently viewed is kept",
+            "enum",
+            "device",
+            "",
+            {
+                "options": {
+                    "device": "Per device (a cookie)",
+                    "install": "Shared by everyone"
+                }
+            }
+        ],
+        "search_typos": [
+            "list",
+            "Typo tolerance in search",
+            "bool",
+            true,
+            "A word that matches nothing is also looked up with one or two letters different (“screwdrivr” finds “Screwdriver set”).",
+            []
+        ],
+        "overview_open": [
+            "list",
+            "Show the overview open",
+            "bool",
+            true,
+            "Whether the statistics overview starts expanded (each device remembers its own choice afterwards).",
+            []
+        ],
+        "default_quantity": [
+            "items",
+            "Quantity",
+            "int",
+            1,
+            "",
+            {
+                "min": 0,
+                "max": 1000000
+            }
+        ],
+        "default_min_qty": [
+            "items",
+            "Running low at",
+            "int",
+            null,
+            "Empty = no low-stock warning for new items.",
+            {
+                "min": 0,
+                "max": 1000000,
+                "nullable": true
+            }
+        ],
+        "default_tags": [
+            "items",
+            "Tags",
+            "tags",
+            "",
+            "Comma-separated, e.g. “home, new”.",
+            {
+                "max": 500
+            }
+        ],
+        "default_notes": [
+            "items",
+            "Notes",
+            "string",
+            "",
+            "Text pre-filled in the notes field.",
+            {
+                "max": 500
+            }
+        ],
+        "default_purchase_today": [
+            "items",
+            "Purchase date = today",
+            "bool",
+            false,
+            "Pre-fill the purchase date with today.",
+            []
+        ],
+        "default_expiry_months": [
+            "items",
+            "Expires after (months)",
+            "int",
+            null,
+            "Pre-fill the expiry/warranty date this many months from today. Empty = no date.",
+            {
+                "min": 1,
+                "max": 600,
+                "nullable": true
+            }
+        ],
+        "label_width_mm": [
+            "labels",
+            "Label width (mm)",
+            "int",
+            60,
+            "Printed width of one label.",
+            {
+                "min": 15,
+                "max": 200
+            }
+        ],
+        "label_height_mm": [
+            "labels",
+            "Label height (mm)",
+            "int",
+            70,
+            "Printed height of one label (the QR code shrinks to fit).",
+            {
+                "min": 15,
+                "max": 280
+            }
+        ],
+        "label_columns": [
+            "labels",
+            "Labels per row",
+            "int",
+            3,
+            "Columns on a printed page (A4 fits 3 × 60 mm).",
+            {
+                "min": 1,
+                "max": 10
+            }
+        ],
+        "label_gap_mm": [
+            "labels",
+            "Gap between labels (mm)",
+            "int",
+            4,
+            "0 for sticker sheets without a gap.",
+            {
+                "min": 0,
+                "max": 30
+            }
+        ],
+        "label_show_sub": [
+            "labels",
+            "Print the location / item count",
+            "bool",
+            true,
+            "The second line under the name.",
+            []
+        ],
+        "label_show_url": [
+            "labels",
+            "Print the link",
+            "bool",
+            true,
+            "The address the QR code points to, in small print.",
+            []
+        ],
+        "label_border": [
+            "labels",
+            "Print cut lines",
+            "bool",
+            true,
+            "A dashed border around each label.",
+            []
+        ],
+        "expiry_soon_days": [
+            "limits",
+            "“Expiring soon” window (days)",
+            "int",
+            "cfg:expiry_soon_days",
+            "An item is expiring soon when its date is within this many days.",
+            {
+                "min": 1,
+                "max": 3650
+            }
+        ],
+        "lend_due_days": [
+            "limits",
+            "Default loan period (days)",
+            "int",
+            null,
+            "Pre-fill “due back” when lending an item. Empty = no due date.",
+            {
+                "min": 1,
+                "max": 3650,
+                "nullable": true
+            }
+        ],
+        "saved_filters_max": [
+            "limits",
+            "Saved filters limit",
+            "int",
+            50,
+            "Maximum number of saved filters.",
+            {
+                "min": 1,
+                "max": 500
+            }
+        ],
+        "undo_seconds": [
+            "limits",
+            "Undo window (seconds)",
+            "int",
+            30,
+            "How long “Undo” is offered after editing, moving or deleting. Deleted photos and attachments stay on disk this long. 0 = no undo.",
+            {
+                "min": 0,
+                "max": 3600
+            }
+        ],
+        "stocktake_apply_moves": [
+            "limits",
+            "Stocktake: move misplaced items",
+            "bool",
+            true,
+            "When finishing a stocktake, items found in the checked location but recorded elsewhere are moved there (you can untick it each time).",
+            []
+        ],
+        "max_photos": [
+            "limits",
+            "Photos per item",
+            "int",
+            12,
+            "",
+            {
+                "min": 1,
+                "max": 50
+            }
+        ],
+        "max_upload_mb": [
+            "uploads",
+            "Maximum upload (MB)",
+            "int",
+            "cfg:uploads.max_mb",
+            "Per photo. PHP’s upload_max_filesize / post_max_size must be at least this large.",
+            {
+                "min": 1,
+                "max": 200
+            }
+        ],
+        "image_full_max": [
+            "uploads",
+            "Photo size (px)",
+            "int",
+            "cfg:uploads.full_max",
+            "Longest side of stored photos. Applies to new uploads.",
+            {
+                "min": 320,
+                "max": 8000
+            }
+        ],
+        "image_thumb_max": [
+            "uploads",
+            "Thumbnail size (px)",
+            "int",
+            "cfg:uploads.thumb_max",
+            "Longest side of list thumbnails. Applies to new uploads.",
+            {
+                "min": 64,
+                "max": 2000
+            }
+        ],
+        "jpeg_quality": [
+            "uploads",
+            "JPEG quality",
+            "int",
+            82,
+            "40–95; thumbnails use 6 less.",
+            {
+                "min": 40,
+                "max": 95
+            }
+        ],
+        "attach_types": [
+            "uploads",
+            "Attachment types",
+            "enum",
+            "pdf_images",
+            "Receipts, manuals and warranty cards attached to an item. The real file type is checked, not the name.",
+            {
+                "options": {
+                    "pdf_images": "PDF and images",
+                    "pdf": "PDF only",
+                    "images": "Images only"
+                }
+            }
+        ],
+        "attach_max_mb": [
+            "uploads",
+            "Attachment size limit (MB)",
+            "int",
+            10,
+            "Per file. PHP’s upload_max_filesize / post_max_size must be at least this large.",
+            {
+                "min": 1,
+                "max": 200
+            }
+        ],
+        "attach_max_per_item": [
+            "uploads",
+            "Attachments per item",
+            "int",
+            10,
+            "",
+            {
+                "min": 1,
+                "max": 100
+            }
+        ],
+        "autofill_enabled": [
+            "autofill",
+            "Suggest details from the photo",
+            "bool",
+            false,
+            "Off: Apotheke never contacts the service. On: each photo on the item form gets an Analyze button; tap it and a progress line shows while the service looks at the photo, then empty fields are pre-filled with suggestions you can keep or clear.",
+            []
+        ],
+        "autofill_auto": [
+            "autofill",
+            "Analyze photos automatically",
+            "bool",
+            false,
+            "Off (recommended): nothing is sent until someone taps Analyze on a photo. On: every photo picked on the item form is sent to the service right away, as in Apotheke 2.3.",
+            []
+        ],
+        "autofill_url": [
+            "autofill",
+            "Service address",
+            "url",
+            "",
+            "Where your autofill service runs, e.g. http://192.168.1.10:8080 (without /v1). The photo is sent there, resized to about 1024 px.",
+            {
+                "placeholder": "http://192.168.1.10:8080"
+            }
+        ],
+        "autofill_timeout": [
+            "autofill",
+            "Timeout (seconds)",
+            "int",
+            50,
+            "How long to wait for suggestions. Saving an item never waits for them. Set it about 5 s above the service’s own timeout: 50 for the default Jetson setup (the service gives up after 45 s). When the service says its model is still loading, Apotheke waits as long as it asks (up to this timeout) and tries once more.",
+            {
+                "min": 3,
+                "max": 60
+            }
+        ],
+        "autofill_model": [
+            "autofill",
+            "Model",
+            "af_model",
+            "",
+            "Which of the service’s models looks at the photos. Switching models makes the next photo slower while the service loads it.",
+            {
+                "max": 120
+            }
+        ],
+        "autofill_image_size": [
+            "autofill",
+            "Image size",
+            "af_size",
+            0,
+            "Long edge of the photo sent to the service. Smaller is faster; larger can read small print. Photos are never enlarged.",
+            {
+                "min": 0,
+                "max": 4096
+            }
+        ],
+        "autofill_max_image_bytes": [
+            "autofill",
+            "Maximum image size (bytes)",
+            "af_bytes",
+            "auto",
+            "Largest JPEG sent to the service. auto uses the service’s limit, or 983040 when the service has not said. A number from 65536 to 10485760 is capped to the service’s enforced limit, otherwise to the limit it advertises, and used as entered only when the service has not said. The stored photo is not changed.",
+            []
+        ],
+        "autofill_token": [
+            "autofill",
+            "Access token",
+            "secret",
+            "",
+            "",
+            []
+        ],
+        "auth_enabled": [
+            "security",
+            "Require sign-in",
+            "internal",
+            "cfg_auth",
+            "",
+            []
+        ],
+        "auth_guest_disabled": [
+            "security",
+            "Disable guest browsing",
+            "bool",
+            true,
+            "On: visitors must sign in before they see anything. Off: they can look around with the permissions of the Guest role.",
+            []
+        ],
+        "auth_register_disabled": [
+            "security",
+            "Disable registrations",
+            "bool",
+            true,
+            "Off: anyone who can reach this address can create an account at /register (limited to 5 per hour per address).",
+            []
+        ],
+        "auth_register_role": [
+            "security",
+            "Role for new registrations",
+            "role",
+            "viewer",
+            "Admin cannot be chosen.",
+            []
+        ],
+        "auth_register_approval": [
+            "security",
+            "Registrations need an admin’s approval",
+            "bool",
+            false,
+            "New accounts can only sign in once an admin approves them under Users.",
+            []
+        ],
+        "session_days": [
+            "security",
+            "Stay signed in for (days)",
+            "int",
+            30,
+            "The longest a sign-in lasts, counted from sign-in. Later visits do not extend it. The server ends it when this time has passed.",
+            {
+                "min": 1,
+                "max": 365
+            }
+        ],
+        "session_idle_hours": [
+            "security",
+            "Sign out after idle (hours)",
+            "int",
+            168,
+            "End a sign-in after this many hours with no request. 1–8760 (365 days). The stay-signed-in limit above still applies.",
+            {
+                "min": 1,
+                "max": 8760
+            }
+        ],
+        "trust_proxy": [
+            "security",
+            "Trust the reverse proxy",
+            "bool",
+            false,
+            "Turn on only when the app sits behind your own HTTPS proxy (nginx, Caddy, Traefik) that sets X-Forwarded-Proto. Then sign-in cookies are marked Secure. Leave off when the app is reachable directly.",
+            []
+        ],
+        "import_create_missing": [
+            "data",
+            "CSV import creates missing entries",
+            "bool",
+            true,
+            "Pre-ticks “Create missing locations, categories and tags” on the import screen.",
+            []
+        ],
+        "password_hash": [
+            "security",
+            "Password (before accounts; moved to the user “admin” by migration 0018)",
+            "secret",
+            "cfg_hash",
+            "",
+            []
+        ]
+    },
+    "samples": [
+        {
+            "key": "app_name",
+            "type": "string",
+            "accepted": {
+                "raw": "Apotheke Pharmacy",
+                "value": "Apotheke Pharmacy"
+            },
+            "refused": {
+                "raw": "",
+                "message": "App name cannot be empty."
+            }
+        },
+        {
+            "key": "autofill_timeout",
+            "type": "int",
+            "accepted": {
+                "raw": "42",
+                "value": 42
+            },
+            "refused": {
+                "raw": "1",
+                "message": "Timeout (seconds): between 3 and 60."
+            }
+        },
+        {
+            "key": "auth_guest_disabled",
+            "type": "bool",
+            "accepted": {
+                "raw": "on",
+                "value": true
+            },
+            "refused": {
+                "raw": "maybe",
+                "message": "Disable guest browsing: yes or no."
+            }
+        },
+        {
+            "key": "theme_default",
+            "type": "enum",
+            "accepted": {
+                "raw": "dark",
+                "value": "dark"
+            },
+            "refused": {
+                "raw": "purple",
+                "message": "Default theme: choose one of the options."
+            }
+        },
+        {
+            "key": "accent",
+            "type": "color",
+            "accepted": {
+                "raw": "#c8502d",
+                "value": "#C8502D"
+            },
+            "refused": {
+                "raw": "red",
+                "message": "Accent colour: a colour like #C8502D."
+            }
+        },
+        {
+            "key": "timezone",
+            "type": "timezone",
+            "accepted": {
+                "raw": "Europe/Athens",
+                "value": "Europe/Athens"
+            },
+            "refused": {
+                "raw": "Mars/Olympus",
+                "message": "Time zone: unknown time zone."
+            }
+        },
+        {
+            "key": "autofill_url",
+            "type": "url",
+            "accepted": {
+                "raw": "HTTP://Example.COM:8080/",
+                "value": "http://Example.COM:8080"
+            },
+            "refused": {
+                "raw": "example.com",
+                "message": "Service address: a full address starting with http:// or https://."
+            }
+        },
+        {
+            "key": "default_tags",
+            "type": "tags",
+            "accepted": {
+                "raw": "a, b; a ,#c",
+                "value": "a, b, c"
+            },
+            "refused": {
+                "raw": "t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13,t14,t15,t16,t17,t18,t19,t20,t21",
+                "message": "An item can have at most 20 tags."
+            }
+        },
+        {
+            "key": "autofill_token",
+            "type": "secret",
+            "accepted": {
+                "raw": "tok_123",
+                "value": "tok_123"
+            },
+            "refused": {
+                "raw": null,
+                "message": "Access token: invalid."
+            }
+        },
+        {
+            "key": "auth_enabled",
+            "type": "internal",
+            "accepted": {
+                "raw": "1",
+                "value": true
+            },
+            "refused": {
+                "raw": "maybe",
+                "message": "Require sign-in: yes or no."
+            }
+        },
+        {
+            "key": "auth_register_role",
+            "type": "role",
+            "accepted": {
+                "raw": "viewer",
+                "value": "viewer"
+            },
+            "refused": {
+                "raw": "admin",
+                "message": "Role for new registrations: choose a role other than admin."
+            }
+        },
+        {
+            "key": "autofill_model",
+            "type": "af_model",
+            "accepted": {
+                "raw": "qwen2.5-vl",
+                "value": "qwen2.5-vl"
+            },
+            "refused": {
+                "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                "message": "Model: at most 120 characters."
+            }
+        },
+        {
+            "key": "autofill_image_size",
+            "type": "af_size",
+            "accepted": {
+                "raw": "1024",
+                "value": 1024
+            },
+            "refused": {
+                "raw": "10",
+                "message": "Image size: between 64 and 4096 px."
+            }
+        },
+        {
+            "key": "autofill_max_image_bytes",
+            "type": "af_bytes",
+            "accepted": {
+                "raw": "auto",
+                "value": "auto"
+            },
+            "refused": {
+                "raw": "12",
+                "message": "Maximum image size (bytes): auto, or a whole number of bytes from 65536 to 10485760."
+            }
+        }
+    ],
+    "timezones": [
+        "Africa/Abidjan",
+        "Africa/Accra",
+        "Africa/Addis_Ababa",
+        "Africa/Algiers",
+        "Africa/Asmara",
+        "Africa/Bamako",
+        "Africa/Bangui",
+        "Africa/Banjul",
+        "Africa/Bissau",
+        "Africa/Blantyre",
+        "Africa/Brazzaville",
+        "Africa/Bujumbura",
+        "Africa/Cairo",
+        "Africa/Casablanca",
+        "Africa/Ceuta",
+        "Africa/Conakry",
+        "Africa/Dakar",
+        "Africa/Dar_es_Salaam",
+        "Africa/Djibouti",
+        "Africa/Douala",
+        "Africa/El_Aaiun",
+        "Africa/Freetown",
+        "Africa/Gaborone",
+        "Africa/Harare",
+        "Africa/Johannesburg",
+        "Africa/Juba",
+        "Africa/Kampala",
+        "Africa/Khartoum",
+        "Africa/Kigali",
+        "Africa/Kinshasa",
+        "Africa/Lagos",
+        "Africa/Libreville",
+        "Africa/Lome",
+        "Africa/Luanda",
+        "Africa/Lubumbashi",
+        "Africa/Lusaka",
+        "Africa/Malabo",
+        "Africa/Maputo",
+        "Africa/Maseru",
+        "Africa/Mbabane",
+        "Africa/Mogadishu",
+        "Africa/Monrovia",
+        "Africa/Nairobi",
+        "Africa/Ndjamena",
+        "Africa/Niamey",
+        "Africa/Nouakchott",
+        "Africa/Ouagadougou",
+        "Africa/Porto-Novo",
+        "Africa/Sao_Tome",
+        "Africa/Tripoli",
+        "Africa/Tunis",
+        "Africa/Windhoek",
+        "America/Adak",
+        "America/Anchorage",
+        "America/Anguilla",
+        "America/Antigua",
+        "America/Araguaina",
+        "America/Argentina/Buenos_Aires",
+        "America/Argentina/Catamarca",
+        "America/Argentina/Cordoba",
+        "America/Argentina/Jujuy",
+        "America/Argentina/La_Rioja",
+        "America/Argentina/Mendoza",
+        "America/Argentina/Rio_Gallegos",
+        "America/Argentina/Salta",
+        "America/Argentina/San_Juan",
+        "America/Argentina/San_Luis",
+        "America/Argentina/Tucuman",
+        "America/Argentina/Ushuaia",
+        "America/Aruba",
+        "America/Asuncion",
+        "America/Atikokan",
+        "America/Bahia",
+        "America/Bahia_Banderas",
+        "America/Barbados",
+        "America/Belem",
+        "America/Belize",
+        "America/Blanc-Sablon",
+        "America/Boa_Vista",
+        "America/Bogota",
+        "America/Boise",
+        "America/Cambridge_Bay",
+        "America/Campo_Grande",
+        "America/Cancun",
+        "America/Caracas",
+        "America/Cayenne",
+        "America/Cayman",
+        "America/Chicago",
+        "America/Chihuahua",
+        "America/Ciudad_Juarez",
+        "America/Costa_Rica",
+        "America/Coyhaique",
+        "America/Creston",
+        "America/Cuiaba",
+        "America/Curacao",
+        "America/Danmarkshavn",
+        "America/Dawson",
+        "America/Dawson_Creek",
+        "America/Denver",
+        "America/Detroit",
+        "America/Dominica",
+        "America/Edmonton",
+        "America/Eirunepe",
+        "America/El_Salvador",
+        "America/Fort_Nelson",
+        "America/Fortaleza",
+        "America/Glace_Bay",
+        "America/Goose_Bay",
+        "America/Grand_Turk",
+        "America/Grenada",
+        "America/Guadeloupe",
+        "America/Guatemala",
+        "America/Guayaquil",
+        "America/Guyana",
+        "America/Halifax",
+        "America/Havana",
+        "America/Hermosillo",
+        "America/Indiana/Indianapolis",
+        "America/Indiana/Knox",
+        "America/Indiana/Marengo",
+        "America/Indiana/Petersburg",
+        "America/Indiana/Tell_City",
+        "America/Indiana/Vevay",
+        "America/Indiana/Vincennes",
+        "America/Indiana/Winamac",
+        "America/Inuvik",
+        "America/Iqaluit",
+        "America/Jamaica",
+        "America/Juneau",
+        "America/Kentucky/Louisville",
+        "America/Kentucky/Monticello",
+        "America/Kralendijk",
+        "America/La_Paz",
+        "America/Lima",
+        "America/Los_Angeles",
+        "America/Lower_Princes",
+        "America/Maceio",
+        "America/Managua",
+        "America/Manaus",
+        "America/Marigot",
+        "America/Martinique",
+        "America/Matamoros",
+        "America/Mazatlan",
+        "America/Menominee",
+        "America/Merida",
+        "America/Metlakatla",
+        "America/Mexico_City",
+        "America/Miquelon",
+        "America/Moncton",
+        "America/Monterrey",
+        "America/Montevideo",
+        "America/Montserrat",
+        "America/Nassau",
+        "America/New_York",
+        "America/Nome",
+        "America/Noronha",
+        "America/North_Dakota/Beulah",
+        "America/North_Dakota/Center",
+        "America/North_Dakota/New_Salem",
+        "America/Nuuk",
+        "America/Ojinaga",
+        "America/Panama",
+        "America/Paramaribo",
+        "America/Phoenix",
+        "America/Port-au-Prince",
+        "America/Port_of_Spain",
+        "America/Porto_Velho",
+        "America/Puerto_Rico",
+        "America/Punta_Arenas",
+        "America/Rankin_Inlet",
+        "America/Recife",
+        "America/Regina",
+        "America/Resolute",
+        "America/Rio_Branco",
+        "America/Santarem",
+        "America/Santiago",
+        "America/Santo_Domingo",
+        "America/Sao_Paulo",
+        "America/Scoresbysund",
+        "America/Sitka",
+        "America/St_Barthelemy",
+        "America/St_Johns",
+        "America/St_Kitts",
+        "America/St_Lucia",
+        "America/St_Thomas",
+        "America/St_Vincent",
+        "America/Swift_Current",
+        "America/Tegucigalpa",
+        "America/Thule",
+        "America/Tijuana",
+        "America/Toronto",
+        "America/Tortola",
+        "America/Vancouver",
+        "America/Whitehorse",
+        "America/Winnipeg",
+        "America/Yakutat",
+        "Antarctica/Casey",
+        "Antarctica/Davis",
+        "Antarctica/DumontDUrville",
+        "Antarctica/Macquarie",
+        "Antarctica/Mawson",
+        "Antarctica/McMurdo",
+        "Antarctica/Palmer",
+        "Antarctica/Rothera",
+        "Antarctica/Syowa",
+        "Antarctica/Troll",
+        "Antarctica/Vostok",
+        "Arctic/Longyearbyen",
+        "Asia/Aden",
+        "Asia/Almaty",
+        "Asia/Amman",
+        "Asia/Anadyr",
+        "Asia/Aqtau",
+        "Asia/Aqtobe",
+        "Asia/Ashgabat",
+        "Asia/Atyrau",
+        "Asia/Baghdad",
+        "Asia/Bahrain",
+        "Asia/Baku",
+        "Asia/Bangkok",
+        "Asia/Barnaul",
+        "Asia/Beirut",
+        "Asia/Bishkek",
+        "Asia/Brunei",
+        "Asia/Chita",
+        "Asia/Colombo",
+        "Asia/Damascus",
+        "Asia/Dhaka",
+        "Asia/Dili",
+        "Asia/Dubai",
+        "Asia/Dushanbe",
+        "Asia/Famagusta",
+        "Asia/Gaza",
+        "Asia/Hebron",
+        "Asia/Ho_Chi_Minh",
+        "Asia/Hong_Kong",
+        "Asia/Hovd",
+        "Asia/Irkutsk",
+        "Asia/Jakarta",
+        "Asia/Jayapura",
+        "Asia/Jerusalem",
+        "Asia/Kabul",
+        "Asia/Kamchatka",
+        "Asia/Karachi",
+        "Asia/Kathmandu",
+        "Asia/Khandyga",
+        "Asia/Kolkata",
+        "Asia/Krasnoyarsk",
+        "Asia/Kuala_Lumpur",
+        "Asia/Kuching",
+        "Asia/Kuwait",
+        "Asia/Macau",
+        "Asia/Magadan",
+        "Asia/Makassar",
+        "Asia/Manila",
+        "Asia/Muscat",
+        "Asia/Nicosia",
+        "Asia/Novokuznetsk",
+        "Asia/Novosibirsk",
+        "Asia/Omsk",
+        "Asia/Oral",
+        "Asia/Phnom_Penh",
+        "Asia/Pontianak",
+        "Asia/Pyongyang",
+        "Asia/Qatar",
+        "Asia/Qostanay",
+        "Asia/Qyzylorda",
+        "Asia/Riyadh",
+        "Asia/Sakhalin",
+        "Asia/Samarkand",
+        "Asia/Seoul",
+        "Asia/Shanghai",
+        "Asia/Singapore",
+        "Asia/Srednekolymsk",
+        "Asia/Taipei",
+        "Asia/Tashkent",
+        "Asia/Tbilisi",
+        "Asia/Tehran",
+        "Asia/Thimphu",
+        "Asia/Tokyo",
+        "Asia/Tomsk",
+        "Asia/Ulaanbaatar",
+        "Asia/Urumqi",
+        "Asia/Ust-Nera",
+        "Asia/Vientiane",
+        "Asia/Vladivostok",
+        "Asia/Yakutsk",
+        "Asia/Yangon",
+        "Asia/Yekaterinburg",
+        "Asia/Yerevan",
+        "Atlantic/Azores",
+        "Atlantic/Bermuda",
+        "Atlantic/Canary",
+        "Atlantic/Cape_Verde",
+        "Atlantic/Faroe",
+        "Atlantic/Madeira",
+        "Atlantic/Reykjavik",
+        "Atlantic/South_Georgia",
+        "Atlantic/St_Helena",
+        "Atlantic/Stanley",
+        "Australia/Adelaide",
+        "Australia/Brisbane",
+        "Australia/Broken_Hill",
+        "Australia/Darwin",
+        "Australia/Eucla",
+        "Australia/Hobart",
+        "Australia/Lindeman",
+        "Australia/Lord_Howe",
+        "Australia/Melbourne",
+        "Australia/Perth",
+        "Australia/Sydney",
+        "Europe/Amsterdam",
+        "Europe/Andorra",
+        "Europe/Astrakhan",
+        "Europe/Athens",
+        "Europe/Belgrade",
+        "Europe/Berlin",
+        "Europe/Bratislava",
+        "Europe/Brussels",
+        "Europe/Bucharest",
+        "Europe/Budapest",
+        "Europe/Busingen",
+        "Europe/Chisinau",
+        "Europe/Copenhagen",
+        "Europe/Dublin",
+        "Europe/Gibraltar",
+        "Europe/Guernsey",
+        "Europe/Helsinki",
+        "Europe/Isle_of_Man",
+        "Europe/Istanbul",
+        "Europe/Jersey",
+        "Europe/Kaliningrad",
+        "Europe/Kirov",
+        "Europe/Kyiv",
+        "Europe/Lisbon",
+        "Europe/Ljubljana",
+        "Europe/London",
+        "Europe/Luxembourg",
+        "Europe/Madrid",
+        "Europe/Malta",
+        "Europe/Mariehamn",
+        "Europe/Minsk",
+        "Europe/Monaco",
+        "Europe/Moscow",
+        "Europe/Oslo",
+        "Europe/Paris",
+        "Europe/Podgorica",
+        "Europe/Prague",
+        "Europe/Riga",
+        "Europe/Rome",
+        "Europe/Samara",
+        "Europe/San_Marino",
+        "Europe/Sarajevo",
+        "Europe/Saratov",
+        "Europe/Simferopol",
+        "Europe/Skopje",
+        "Europe/Sofia",
+        "Europe/Stockholm",
+        "Europe/Tallinn",
+        "Europe/Tirane",
+        "Europe/Ulyanovsk",
+        "Europe/Vaduz",
+        "Europe/Vatican",
+        "Europe/Vienna",
+        "Europe/Vilnius",
+        "Europe/Volgograd",
+        "Europe/Warsaw",
+        "Europe/Zagreb",
+        "Europe/Zurich",
+        "Indian/Antananarivo",
+        "Indian/Chagos",
+        "Indian/Christmas",
+        "Indian/Cocos",
+        "Indian/Comoro",
+        "Indian/Kerguelen",
+        "Indian/Mahe",
+        "Indian/Maldives",
+        "Indian/Mauritius",
+        "Indian/Mayotte",
+        "Indian/Reunion",
+        "Pacific/Apia",
+        "Pacific/Auckland",
+        "Pacific/Bougainville",
+        "Pacific/Chatham",
+        "Pacific/Chuuk",
+        "Pacific/Easter",
+        "Pacific/Efate",
+        "Pacific/Fakaofo",
+        "Pacific/Fiji",
+        "Pacific/Funafuti",
+        "Pacific/Galapagos",
+        "Pacific/Gambier",
+        "Pacific/Guadalcanal",
+        "Pacific/Guam",
+        "Pacific/Honolulu",
+        "Pacific/Kanton",
+        "Pacific/Kiritimati",
+        "Pacific/Kosrae",
+        "Pacific/Kwajalein",
+        "Pacific/Majuro",
+        "Pacific/Marquesas",
+        "Pacific/Midway",
+        "Pacific/Nauru",
+        "Pacific/Niue",
+        "Pacific/Norfolk",
+        "Pacific/Noumea",
+        "Pacific/Pago_Pago",
+        "Pacific/Palau",
+        "Pacific/Pitcairn",
+        "Pacific/Pohnpei",
+        "Pacific/Port_Moresby",
+        "Pacific/Rarotonga",
+        "Pacific/Saipan",
+        "Pacific/Tahiti",
+        "Pacific/Tarawa",
+        "Pacific/Tongatapu",
+        "Pacific/Wake",
+        "Pacific/Wallis",
+        "UTC"
+    ]
+}

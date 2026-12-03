@@ -47,7 +47,7 @@ const SURVIVING = 14;
 const ROWS = RETIRED + SURVIVING;
 const METHODS = 1435;
 const DATA_PROVIDERS = 388;
-const EXCEPTIONS = 15;
+const EXCEPTIONS = 16;
 const DELETING_COMMIT = "5d65939e";
 
 /** The slice and gate ids the plan itself defines, read from the plan rather than typed here. */
