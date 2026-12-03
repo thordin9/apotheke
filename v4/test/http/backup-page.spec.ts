@@ -234,6 +234,22 @@ describe("/backup's four routes", () => {
 		expect(backupOnly.text).not.toContain('id="restore-form"');
 	});
 
+	it("answers HEAD /backup with the GET's headers and no body", async () => {
+		// Measured on the bulk binary, `curl -I` beside `curl`: HEAD is 200, 0 body bytes, and every
+		// header identical to GET's — neither carries a `Content-Length`. v3's route is
+		// `match(['GET','HEAD'], 'backup', …)` (`app/Config/Routes.php:185`), so the handler runs and
+		// the server drops the body; v4's router strips it for every HEAD route (`router.ts:288-296`).
+		const admin = await signedIn(sql, "admin");
+		const get = await send(sql, "/backup", { cookie: admin.cookie });
+		const head = await send(sql, "/backup", { cookie: admin.cookie, method: "HEAD" });
+		expect(get.status).toBe(200);
+		expect(head.status).toBe(200);
+		expect(head.text).toBe("");
+		for (const [name, value] of get.headers) {
+			expect(head.headers.get(name), name).toBe(value);
+		}
+	});
+
 	it("refuses the page to a role with neither permission (the filter's 403)", async () => {
 		const nobody = await signedIn(sql, "nobody");
 		const answer = await send(sql, "/backup", { cookie: nobody.cookie });
