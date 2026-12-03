@@ -2272,6 +2272,10 @@
   {
    "path": "v4/scripts/settings-schema-dump.php",
    "reason": "D36a capture side: dumps v3's SettingsSchema — the 64 five-tuples, the twelve sections, the constants and each type's accepted and refused samples — for php-settings-schema.json, run by hand, never in CI (S2.1b)"
+  },
+  {
+   "path": "v4/scripts/settings-import-dump.php",
+   "reason": "D36a capture side: dumps v3's SettingsService export()/import() answers for php-settings-import.json, run by hand, never in CI (S2.1c)"
   }
  ]
 }

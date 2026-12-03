@@ -1,0 +1,358 @@
+{
+    "generatedBy": "v4/scripts/gen-settings-import-fixture.sh",
+    "php": "8.4.23",
+    "clock": "2026-01-02 10:00:00",
+    "note": "v3’s own `SettingsService` answers for export() (:377) and import() (:412), dumped from `modules/Settings/SettingsService.php` at the commit in the plan, not transcribed. `export` is one database with all 64 keys stored; `export_omitted` is what isProtected() keeps out; `cases` is one import per state on a fresh database, with the rows before and after and v3’s own answer or sentence. The 256 KiB refusal is a boundary, not a case: its input would be a 262 145-byte string.",
+    "sources": {
+        "modules/Settings/SettingsService.php": "1f7c398352e0b42afc4a4883c1f31c56730f25955b7220796d9a927495ad7272",
+        "modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+        "modules/Settings/SettingsRepository.php": "4efc3b26b0c7a5080b0dab80afc72699b6219630236e77aebd2505722b12bee3",
+        "modules/Core/Libraries/Clock.php": "59fdfb9fade3f8be7c5d693d1fdc9ae99eefb737dc19857ea7de07c43dd12598",
+        "modules/Core/Hosted/HostedLimits.php": "e0dcd726de448ee9f83196a25a7e5050314e98c83a3f3d63433483122ce93309",
+        "modules/Core/Security/SecretBox.php": "c18187774eaaa27d6ba77506ece3c23d009fcee6362dc3e5aad51ddf044fd5ee",
+        "migrations/0013_settings.php": "b5a402c862718654b3cb9a4a40242232902115205f58713ea2a27f44ea3c5192"
+    },
+    "export": {
+        "format": "apotheke-settings",
+        "version": 1,
+        "exported_at": "2026-01-02 10:00:00",
+        "settings": {
+            "app_name": "A",
+            "app_tagline": "A",
+            "public_url": "http://192.0.2.10:8080",
+            "accent": "#123456",
+            "theme_default": "auto",
+            "icon_background": "#123456",
+            "currency": "A",
+            "money_format": "en",
+            "currency_position": "after",
+            "date_format": "Y-m-d",
+            "time_format": "H:i",
+            "timezone": "Europe/Athens",
+            "page_size": 42,
+            "default_sort": "recent",
+            "list_view": "grid",
+            "recent_limit": 42,
+            "recent_scope": "device",
+            "search_typos": true,
+            "overview_open": true,
+            "default_quantity": 42,
+            "default_min_qty": 42,
+            "default_tags": "alpha, beta",
+            "default_notes": "A",
+            "default_purchase_today": true,
+            "default_expiry_months": 42,
+            "label_width_mm": 42,
+            "label_height_mm": 42,
+            "label_columns": 10,
+            "label_gap_mm": 30,
+            "label_show_sub": true,
+            "label_show_url": true,
+            "label_border": true,
+            "expiry_soon_days": 42,
+            "lend_due_days": 42,
+            "saved_filters_max": 42,
+            "undo_seconds": 42,
+            "stocktake_apply_moves": true,
+            "max_photos": 42,
+            "max_upload_mb": 42,
+            "image_full_max": 320,
+            "image_thumb_max": 64,
+            "jpeg_quality": 42,
+            "attach_types": "pdf_images",
+            "attach_max_mb": 42,
+            "attach_max_per_item": 42,
+            "autofill_enabled": true,
+            "autofill_auto": true,
+            "autofill_url": "http://192.0.2.10:8080",
+            "autofill_timeout": 42,
+            "autofill_model": "qwen2.5-vl",
+            "autofill_image_size": 64,
+            "autofill_max_image_bytes": "auto",
+            "auth_guest_disabled": true,
+            "auth_register_disabled": true,
+            "auth_register_role": "viewer",
+            "auth_register_approval": true,
+            "session_days": 42,
+            "session_idle_hours": 42,
+            "trust_proxy": true,
+            "import_create_missing": true
+        }
+    },
+    "export_omitted": [
+        "auth_enabled",
+        "autofill_token",
+        "logo",
+        "password_hash"
+    ],
+    "export_invalid_rows": {
+        "rows": {
+            "recent_limit": "\"abc\"",
+            "theme_default": "\"purple\""
+        },
+        "settings": {
+            "recent_limit": 8,
+            "theme_default": "auto"
+        }
+    },
+    "max_bytes": {
+        "value": 262144,
+        "sentence": "That settings file is too large."
+    },
+    "cases": [
+        {
+            "name": "a foreign format is refused",
+            "covers": "v3: \"That is not an Apotheke settings file.\"",
+            "actor": "admin",
+            "input": "{\"format\":\"something-else\",\"version\":1,\"settings\":{}}",
+            "rows_before": [],
+            "threw": "That is not an Apotheke settings file.",
+            "rows_after": []
+        },
+        {
+            "name": "a file with no format is refused",
+            "covers": "the same sentence, because the missing format reads as \"\"",
+            "actor": "admin",
+            "input": "{\"settings\":{\"app_name\":\"X\"}}",
+            "rows_before": [],
+            "threw": "That is not an Apotheke settings file.",
+            "rows_after": []
+        },
+        {
+            "name": "a settings member that is not an object is refused",
+            "covers": "the same sentence",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":\"nope\"}",
+            "rows_before": [],
+            "threw": "That is not an Apotheke settings file.",
+            "rows_after": []
+        },
+        {
+            "name": "a settings member that is a list is walked as indices",
+            "covers": "PHP decodes a JSON list to an array, so its keys are \"0\", \"1\", … and each is unknown",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":[\"x\",\"y\"]}",
+            "rows_before": [],
+            "result": {
+                "applied": 0,
+                "errors": [],
+                "ignored": [
+                    "0",
+                    "1"
+                ],
+                "token_cleared": false
+            },
+            "rows_after": []
+        },
+        {
+            "name": "an unknown key is ignored",
+            "covers": "applied counts only what was written",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"nope\":\"x\"}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 0,
+                "errors": [],
+                "ignored": [
+                    "nope"
+                ],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"Before\""
+            }
+        },
+        {
+            "name": "a protected key is ignored",
+            "covers": "autofill_token is secret and logo is internal: neither is imported",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"autofill_token\":\"tok_injected\",\"logo\":\"x.png\"}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 0,
+                "errors": [],
+                "ignored": [
+                    "autofill_token",
+                    "logo"
+                ],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"Before\""
+            }
+        },
+        {
+            "name": "a sign-in setting is ignored for a non-admin",
+            "covers": "SEC-M1: the security section is admin-or-command-line only",
+            "actor": "nobody",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"session_days\":\"60\",\"app_name\":\"X\"}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 1,
+                "errors": [],
+                "ignored": [
+                    "session_days"
+                ],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"X\""
+            }
+        },
+        {
+            "name": "a sign-in setting is applied for an admin",
+            "covers": "SEC-M1, the other side",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"session_days\":\"60\",\"app_name\":\"X\"}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 2,
+                "errors": [],
+                "ignored": [],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"X\"",
+                "session_days": "60"
+            }
+        },
+        {
+            "name": "a sign-in setting is applied for the anonymous admin",
+            "covers": "sign-in off: v3 resolves role admin with anon false, so admits() is true",
+            "actor": "anonymous_admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"session_days\":\"60\"}}",
+            "rows_before": [],
+            "result": {
+                "applied": 1,
+                "errors": [],
+                "ignored": [],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "session_days": "60"
+            }
+        },
+        {
+            "name": "a sign-in setting is ignored for a guest-browsing visitor",
+            "covers": "the same role name with anon true: admits() is false, so the rule is not a role compare",
+            "actor": "guest_browsing",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"session_days\":\"60\"}}",
+            "rows_before": [],
+            "result": {
+                "applied": 0,
+                "errors": [],
+                "ignored": [
+                    "session_days"
+                ],
+                "token_cleared": false
+            },
+            "rows_after": []
+        },
+        {
+            "name": "an invalid value is reported and nothing of it is written",
+            "covers": "errors[key] carries v3 sentence; the valid key beside it is written",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"page_size\":\"abc\",\"app_name\":\"X\"}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 1,
+                "errors": {
+                    "page_size": "Items per page: enter a whole number."
+                },
+                "ignored": [],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"X\""
+            }
+        },
+        {
+            "name": "applied counts only the keys that were written",
+            "covers": "one applied, one ignored and one error in one import",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"app_name\":\"Y\",\"nope\":\"z\",\"page_size\":\"abc\"}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 1,
+                "errors": {
+                    "page_size": "Items per page: enter a whole number."
+                },
+                "ignored": [
+                    "nope"
+                ],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"Y\""
+            }
+        },
+        {
+            "name": "a JSON number for a string type arrives stringified",
+            "covers": "the cast at :435: is_scalar becomes (string), and string accepts it",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"app_name\":12345}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 1,
+                "errors": [],
+                "ignored": [],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"12345\""
+            }
+        },
+        {
+            "name": "an empty settings member writes nothing at all",
+            "covers": "applied 0, and store() is never given a unit",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{}}",
+            "rows_before": {
+                "app_name": "\"Before\""
+            },
+            "result": {
+                "applied": 0,
+                "errors": [],
+                "ignored": [],
+                "token_cleared": false
+            },
+            "rows_after": {
+                "app_name": "\"Before\""
+            }
+        },
+        {
+            "name": "moving the address clears the stored token",
+            "covers": "token_cleared, and the token row emptied in the same write",
+            "actor": "admin",
+            "input": "{\"format\":\"apotheke-settings\",\"version\":1,\"settings\":{\"autofill_url\":\"http://192.0.2.20:8080\"}}",
+            "rows_before": {
+                "autofill_token": "\"tok_live\"",
+                "autofill_url": "\"http://192.0.2.10:8080\""
+            },
+            "result": {
+                "applied": 1,
+                "errors": [],
+                "ignored": [],
+                "token_cleared": true
+            },
+            "rows_after": {
+                "autofill_token": "\"\"",
+                "autofill_url": "\"http://192.0.2.20:8080\""
+            }
+        }
+    ]
+}

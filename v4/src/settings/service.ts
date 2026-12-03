@@ -30,26 +30,36 @@
 //     three that need `SecretBox::key()`/`problem()`/`label()` and a write inside a read. `store()`'s
 //     and `values()`'s *own* seal/open step is not among them: see the delta below.
 //   * **`accountCount()`** `:315` (P6's summary line, and v4 counts per role), `readImportFile()`
-//     `:394` (filesystem; the multipart upload replaces it), `import()`/`export()` `:412`/`:377` (the
-//     next sub-slice — `import()` brings the repository's `rewrite()` and the multipart path), and the
-//     15 `php spark settings:*` commands, which drop under D260.
+//     `:394` (filesystem; the multipart upload replaces it, D301), and the 15 `php spark settings:*`
+//     commands, which drop under D260.
+//
+// Carried since S2.1c (D297-D302), riding the `store()` above:
+//
+//   export()           :377  every readable value, order and shape as v3 answers them
+//   import()           :412  validate what is known, report what is not, then one store()
 //
 // Two deltas that are v4's shape, both named where they happen: **sealing uses the adapter v4 already
 // has**, `platform/secrets.ts` (`Secrets#seal`/`#open`, PHP's `enc:v1:` envelope byte for byte), which
 // is why `store()` seals and `values()` opens; and the *upgrade* of a legacy plaintext row happens on
 // the next `save()` rather than inside `values()`, because v4 has no write inside a read.
 //
+// One delta `import()` carries, named here so no reader has to find it: `errors` is a map, so an
+// import with no errors answers `{}` where v3's empty PHP array JSON-encodes as `[]`. No reader of the
+// answer can see the difference — the controller prints the messages rather than encoding this object
+// (S2.1d) — and `test/settings/import-export.spec.ts` normalises that one empty case, saying so.
+//
 // The decision that is v3's, kept: **nothing is written when any value is invalid** — `save()` validates
 // every key before `store()` is called once, and `store()` is one `batch()` (`settings-write.ts`, §10.2
 // D228/D269), so a failure mid-statement leaves every row as it was.
 
+import type { Actor } from "../auth/permission";
 import { UserError } from "../auth/users";
 import { decodeSetting, encodeSetting, type SettingValue } from "../db/settings-schema";
 import type { Sql } from "../db/sql";
 import type { AppConfig } from "../platform/config";
 import type { Secrets } from "../platform/secrets";
 import { type Guard, type Rows, rows as readRows, replace } from "../settings-write";
-import { SettingsSchema } from "./schema";
+import { INVALID, SettingsSchema } from "./schema";
 
 /** What the service needs: the database, the config, this install's roles and the clock. */
 export interface SettingsDeps {
@@ -61,8 +71,36 @@ export interface SettingsDeps {
 	readonly now: string;
 	/** At-rest sealing (`platform/secrets.ts`); without a key it keeps plaintext, as PHP does. */
 	readonly secrets: Secrets;
+	/**
+	 * Who is asking, for the one question `import()` asks about the sign-in section (SEC-M1). `null`
+	 * is v3's `Nobody` — no request, so no admin. `save()` and the readers never look at it.
+	 */
+	readonly actor: Actor | null;
 	/** Where `apotheke autofill: token cleared: …` goes; v3's `error_log`. */
 	readonly log?: (message: string) => void;
+}
+
+/** `IMPORT_MAX_BYTES` `:40`: the largest settings file `import()` accepts by default. */
+export const IMPORT_MAX_BYTES = 256 * 1024;
+
+/** `export()`'s answer (`:386`), byte for byte: the object a controller JSON-encodes (D302). */
+export interface SettingsExport {
+	readonly format: "apotheke-settings";
+	readonly version: 1;
+	readonly exported_at: string;
+	readonly settings: Record<string, SettingValue>;
+}
+
+/** `import()`'s answer (`:451`): what was written, what was refused, what was skipped (D297). */
+export interface SettingsImportResult {
+	/** v3's `count($ok)`: the values that were stored, never the ignored ones. */
+	readonly applied: number;
+	/** `key => v3's sentence` for a known, unprotected, allowed key whose value was refused. */
+	readonly errors: Record<string, string>;
+	/** The keys nothing was done with, in the file's own order: unknown, protected or not allowed. */
+	readonly ignored: string[];
+	/** Whether `store()` dropped the stored autofill token because the address moved. */
+	readonly token_cleared: boolean;
 }
 
 /** The service object: v3's instance state, per request. */
@@ -77,6 +115,8 @@ export interface Settings {
 		extra?: Readonly<Record<string, SettingValue>>,
 	): Promise<Record<string, string>>;
 	store(values: Readonly<Record<string, SettingValue>>, guard?: Guard): Promise<boolean>;
+	export(): Promise<SettingsExport>;
+	import(json: string, maxBytes?: number | null, guard?: Guard): Promise<SettingsImportResult>;
 	isAtRest(key: string): boolean;
 	autofillToken(): Promise<string>;
 	setAutofillToken(token: string): Promise<void>;
@@ -87,6 +127,52 @@ export interface Settings {
 /** `LogicException`'s two sentences (`:175`, `:178`): a caller bug, not a user's. */
 const unknownSetting = (key: string): Error => new Error(`Unknown setting ${key}`);
 const writeOnly = (key: string): Error => new Error(`Setting ${key} is write-only`);
+
+/** `:414-416`'s sentence, and `:417-420`'s. */
+const TOO_LARGE = "That settings file is too large.";
+const NOT_A_FILE = "That is not an Apotheke settings file.";
+
+/** PHP's `strlen()`, which `:414` compares with: bytes, not UTF-16 units. */
+const byteLength = (text: string): number => new TextEncoder().encode(text).length;
+
+/**
+ * `json_decode($json, true)` plus the shape check at `:417-420`: the `settings` map, or null when the
+ * file is not one of ours. A list is accepted as the map, because PHP's `is_array()` accepts one and
+ * its keys then read `"0"`, `"1"`, … — so each is unknown and ignored, which is v3's own answer.
+ */
+const settingsOf = (json: string): Record<string, unknown> | null => {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(json);
+	} catch {
+		return null; // v3's `json_decode()` answers null, which the shape check refuses.
+	}
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+	const file = parsed as { format?: unknown; settings?: unknown };
+	if (file.format !== "apotheke-settings") return null;
+	const settings = file.settings;
+	if (typeof settings !== "object" || settings === null) return null;
+	return settings as Record<string, unknown>;
+};
+
+/**
+ * `:435`'s cast, kept expression for expression: a bool stays one, a scalar or null becomes its
+ * string (`(string)null` is `""`), and anything else is passed on for `validate()` to refuse.
+ */
+const castValue = (value: unknown): unknown => {
+	if (typeof value === "boolean") return value;
+	if (value === null) return "";
+	if (typeof value === "string" || typeof value === "number") return String(value);
+	return value;
+};
+
+/**
+ * `hostedProblem()` `:104-127` at `HostedLimits::off()` (D298): v3 returns null for a self-hosted
+ * install at `:106-108`, before it reads the plan, so this is v3's answer rather than a stub. The two
+ * hosted answers — ignored when the plan fixes the key, an error when it merely ceilings it — need
+ * `HostedLimits` and are P6's (D185); `import()` keeps the call site so there is one place for them.
+ */
+const hostedProblem = (): string | null => null;
 
 /** Legacy `autofill_normalise_url()`: trailing slashes off, scheme and host lower-cased. */
 export const normaliseUrl = (raw: string): string =>
@@ -118,6 +204,13 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 	};
 
 	const isAtRest = (key: string): boolean => key !== "password_hash" && schema().isSecret(key);
+
+	/**
+	 * `CurrentUser::isAdmin()` `:55-58` over `admits()` `:68-77` (D300): nobody and the `anon`
+	 * visitor are never admin, and the anonymous admin is — sign-in off resolves it as role `admin`
+	 * with `anon: false` (`guest: true`), so it admits. Not a permission check, not a role compare.
+	 */
+	const isAdmin = (): boolean => deps.actor !== null && !deps.actor.anon && deps.actor.role === "admin";
 
 	/** `:565`: whether the stored row holds a non-empty string, before decryption. */
 	const rowNonEmpty = async (name: string): Promise<boolean> => {
@@ -189,6 +282,68 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 		return cleared;
 	};
 
+	/** `:377-393`: every readable value, in definition order, under v3's four-key envelope. */
+	const exportSettings = async (): Promise<SettingsExport> => {
+		const settings: Record<string, SettingValue> = {};
+		for (const [key, value] of Object.entries(await values())) {
+			if (!schema().isProtected(key)) settings[key] = value;
+		}
+		return { format: "apotheke-settings", version: 1, exported_at: deps.now, settings };
+	};
+
+	/**
+	 * `:412-462`: validate what is known, report what is not, and store what is left in one write.
+	 * `maxBytes` null is v3's command-line answer (`Restorer` `:488` passes it) — no limit; the
+	 * multipart upload that replaces `readImportFile()` is S2.1d's (D301).
+	 */
+	const importSettings = async (
+		json: string,
+		maxBytes: number | null = IMPORT_MAX_BYTES,
+		guard?: Guard,
+	): Promise<SettingsImportResult> => {
+		if (maxBytes !== null && byteLength(json) > maxBytes) {
+			throw new UserError(TOO_LARGE, INVALID);
+		}
+		const file = settingsOf(json);
+		if (file === null) {
+			throw new UserError(NOT_A_FILE, INVALID);
+		}
+		const ok: Record<string, SettingValue> = {};
+		const errors: Record<string, string> = {};
+		const ignored: string[] = [];
+		for (const [name, raw] of Object.entries(file)) {
+			const key = String(name);
+			if (!schema().has(key) || schema().isProtected(key)) {
+				ignored.push(key);
+				continue;
+			}
+			// SEC-M1: the sign-in settings are the same actions as granting admin and turning sign-in
+			// off, so they need an admin account (v3's command line is the other half, and drops).
+			if (schema().section(key) === "security" && !isAdmin()) {
+				ignored.push(key);
+				continue;
+			}
+			let valid: SettingValue;
+			try {
+				valid = schema().validate(key, castValue(raw));
+			} catch (error) {
+				if (!(error instanceof UserError)) throw error;
+				errors[key] = error.message;
+				continue;
+			}
+			// `hostedProblem()` `:441-447`: null on a self-hosted install, which is v4's only state
+			// (D298), so the value is always stored here.
+			const problem = hostedProblem();
+			if (problem !== null) {
+				errors[key] = problem;
+				continue;
+			}
+			ok[key] = valid;
+		}
+		const tokenCleared = await store(ok, guard);
+		return { applied: Object.keys(ok).length, errors, ignored, token_cleared: tokenCleared };
+	};
+
 	const service: Settings = {
 		schema,
 		isAtRest,
@@ -237,6 +392,8 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 			return errors;
 		},
 		store,
+		export: exportSettings,
+		import: importSettings,
 		async autofillToken() {
 			return String((await values()).autofill_token ?? "");
 		},

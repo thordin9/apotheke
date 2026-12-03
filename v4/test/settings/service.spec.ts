@@ -16,6 +16,7 @@
 
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import type { Actor } from "../../src/auth/permission";
 import { UserError } from "../../src/auth/users";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
@@ -69,12 +70,13 @@ const readback = async (sql: Sql): Promise<Record<string, string>> => {
 };
 
 /** A service over one database, with the test's own roles and a key/nonce of the case's choosing. */
-const serviceOn = (sql: Sql, options: { key?: string | undefined } = {}): Settings =>
+const serviceOn = (sql: Sql, options: { key?: string | undefined; actor?: Actor | null } = {}): Settings =>
 	openSettings({
 		sql,
 		config: loadConfig(env),
 		roles: ROLES,
 		now: NOW,
+		actor: options.actor ?? null,
 		secrets: Secrets.create("key" in options ? options.key : APP_KEY, fixedNonce),
 	});
 
