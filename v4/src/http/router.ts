@@ -39,6 +39,7 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
+import { settingsExport } from "../control-panel/export";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
@@ -152,6 +153,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::manifest", manifest],
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::favicon", favicon],
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::brand/$1", brand],
+	// P2 S2.1d-a, D310: `GET|HEAD settings/export.json` (`settings`) — v3's
+	// `ControlPanelController::export`, every readable setting as a download. The page it belongs to
+	// and the import POST are S2.1d-b/d-c and stay 501.
+	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::export", settingsExport],
 	// P5 S1, D210: the two stored-backup reads (`backup`) — the list the install keeps and one
 	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],
