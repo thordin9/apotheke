@@ -86,7 +86,7 @@ export const settingText = (values: Map<string, SettingValue>, key: string): str
  * `trust_proxy` on and `http` ones with it off, as v3 does. The Host is taken as sent and lower-cased,
  * port included: v3 lower-cases `$server['HTTP_HOST']`.
  */
-const publicBase = (ctx: Ctx, values: Map<string, SettingValue>): string => {
+export const publicBase = (ctx: Ctx, values: Map<string, SettingValue>): string => {
 	const stored = values.has("public_url") ? values.get("public_url") : ctx.config.publicUrl;
 	const configured = typeof stored === "string" ? stored.replace(/\/+$/, "") : "";
 	if (configured !== "") {

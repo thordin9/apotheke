@@ -39,6 +39,7 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
+import { settingsDataPage, settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
@@ -154,9 +155,13 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::favicon", favicon],
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::brand/$1", brand],
 	// P2 S2.1d-a, D310: `GET|HEAD settings/export.json` (`settings`) — v3's
-	// `ControlPanelController::export`, every readable setting as a download. The page it belongs to
-	// and the import POST are S2.1d-b/d-c and stay 501.
+	// `ControlPanelController::export`, every readable setting as a download.
 	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::export", settingsExport],
+	// P2 S2.1d-c, D336: the page those rows render and its import — `settings/data` GET `:65` and
+	// HEAD `:141` (`show/data`), and `POST settings/import` `:190`. The section's write family
+	// (`save/data` `:214`, `reset/data` `:215`) is NOT registered and stays 501.
+	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::show/data", settingsDataPage],
+	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::import", settingsImport],
 	// P5 S1, D210: the two stored-backup reads (`backup`) — the list the install keeps and one
 	// download. v3's `BackupsController::index|show`; creation and the sweep are S2.
 	["\\Apotheke\\Backup\\Controllers\\Api\\BackupsController::index", apiBackups],

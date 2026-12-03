@@ -21,7 +21,7 @@ const [, , mode, ...args] = process.argv;
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /** The headers the fixture pins, in the fixture's own spelling. */
-const PICKED = ["content-type", "cache-control", "allow"];
+const PICKED = ["content-type", "cache-control", "allow", "pragma", "expires"];
 
 const readHeaders = (path) => {
 	const text = readFileSync(path, "utf8");
@@ -36,11 +36,20 @@ const readHeaders = (path) => {
 			wanted[name] = line.slice(at + 1).trim();
 		}
 	}
-	return {
+	// The import POST's answer is `AuthPages::page()` without `no-store`: it copies PHP's own
+	// session cache-limiter line, and PHP sends three more headers with it. The four are recorded
+	// because the answer is compared byte for byte, headers included.
+	const out = {
 		contentType: wanted["content-type"] ?? "",
 		cacheControl: wanted["cache-control"] ?? "",
-		...(wanted.allow === undefined ? {} : { allow: wanted.allow }),
 	};
+	for (const name of ["allow", "pragma", "expires"]) {
+		const camel = name === "allow" ? "allow" : name;
+		if (wanted[name] !== undefined) {
+			out[camel] = wanted[name];
+		}
+	}
+	return out;
 };
 
 /**
@@ -68,13 +77,16 @@ const write = ([dir, out, root, php, ...sources]) => {
 	};
 	const exported = page("settingsExport");
 	const settings = JSON.parse(exported.body).settings;
+	// The two import payloads the script posts, kept with their answers so the fixture says what was
+	// uploaded rather than leaving it to the script's heredoc (plan S2.1d-c, D336).
+	const payload = (file) => readFileSync(join(dir, file), "utf8");
 	const fixture = {
 		generatedBy: "v4/scripts/gen-html-fixtures.sh",
 		php,
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app: GET /login (200), GET /nope (404), POST /settings (405), and GET /settings/data (200) as the signed-in admin with consent given. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages.",
+		note: "Raw output of the v3 app: GET /login (200), GET /nope (404), POST /settings (405), GET /settings/data (200) and POST /settings/import (200, accepted; 422, refused) as the signed-in admin with consent given. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -88,12 +100,19 @@ const write = ([dir, out, root, php, ...sources]) => {
 			assets: "every bundled asset's mtime pinned to 0",
 		},
 		settings,
+		// Named by file and by bytes: the two uploads behind the import pages below.
+		imports: {
+			accepted: { file: "import-ok.json", body: payload("import-ok.json") },
+			refused: { file: "import-foreign.json", body: payload("import-foreign.json") },
+		},
 		sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 		pages: {
 			login: page("login"),
 			notFound: page("notFound"),
 			methodNotAllowed: page("methodNotAllowed"),
 			settingsData: page("settingsData"),
+			importOk: page("importOk"),
+			importRefused: page("importRefused"),
 		},
 	};
 	writeFileSync(out, `${JSON.stringify(fixture, null, "\t")}\n`);

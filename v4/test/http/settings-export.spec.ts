@@ -301,38 +301,12 @@ describe("the rows around the export", () => {
 		admin = await signedIn(sql, "admin");
 	});
 
-	it("answers 200 on the two export rows and 501 on the five the page slice leaves un-routed", async () => {
+	it("answers 200 on the two export rows and on the page they belong to", async () => {
 		expect((await send(sql, "/settings/export.json", { cookie: admin })).status).toBe(200);
 		expect((await send(sql, "/settings/export.json", { cookie: admin, method: "HEAD" })).status).toBe(200);
-		// Plan D320: `settings/data` is FOUR rows — GET, HEAD, POST save and POST reset — and with the
-		// import POST that is five still answering 501. S2.1d-b renders the page through
-		// `sectionPage()` without registering any of them (`test/html/settings-data.spec.ts`), and
-		// S2.1d-c is what wires them.
-		const notYet: ReadonlyArray<readonly [string, string]> = [
-			["GET", "/settings/data"],
-			["HEAD", "/settings/data"],
-			["POST", "/settings/data"],
-			["POST", "/settings/data/reset"],
-			["POST", "/settings/import"],
-		];
-		for (const [method, path] of notYet) {
-			// A POST needs the session's token to reach the router's handler at all (419 otherwise);
-			// the row's own answer is what comes after the chain (`the write chain` case below).
-			const out = await send(sql, path, {
-				cookie: admin,
-				method,
-				headers: method === "POST" ? { "x-csrf-token": CSRF } : {},
-			});
-			expect(out.status, `${method} ${path}`).toBe(501);
-			expect(out.headers.get("content-type")).toBe("application/problem+json");
-			if (method === "HEAD") {
-				// A HEAD answer carries the headers and no body at all (`headasget`, then the body is
-				// dropped), so the code is the one thing it cannot show.
-				expect(out.body.byteLength, "HEAD /settings/data").toBe(0);
-				continue;
-			}
-			expect((JSON.parse(out.text) as { code: string }).code).toBe("route.not_implemented");
-		}
+		// S2.1d-c wired the page and the import; the section's write family is still 501 and is
+		// proven so, with the page and import answers, in `test/http/settings-import.spec.ts`.
+		expect((await send(sql, "/settings/data", { cookie: admin })).status).toBe(200);
 	});
 
 	it("puts the write chain in front of every POST row: no token is 419, not 501", async () => {
@@ -343,7 +317,7 @@ describe("the rows around the export", () => {
 	});
 
 	it("refuses the data rows to a role without `settings` before the handler is reached", async () => {
-		// `gus` holds the `guest` role: the permission filter answers 403, so the 501 is never reached.
+		// `gus` holds the `guest` role: the permission filter answers 403, so no handler is reached.
 		const refusal = await send(sql, "/settings/data", { cookie: await signedIn(sql, "gus") });
 		expect(refusal.status).toBe(403);
 	});

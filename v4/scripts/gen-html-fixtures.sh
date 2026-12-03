@@ -153,4 +153,22 @@ TOKEN=$(sed -n 's/.*<meta name="csrf" content="\([^"]*\)".*/\1/p' "$DATA/setting
 [ -n "$TOKEN" ] || { echo "no CSRF token on /settings/data" >&2; exit 1; }
 printf '%s' "$TOKEN" > "$DATA/csrf.txt"
 
+# The import POST (plan S2.1d-c, D336): the same session's token, the upload in the `file` field,
+# exactly as the page's form sends it. Two payloads, named here because the fixture records them: one
+# that is accepted (a valid key, one invalid value, one unknown key and one protected key) and one
+# that is refused by the shape check before anything is read out of it.
+cat > "$DATA/import-ok.json" <<'JSON'
+{"format":"apotheke-settings","version":1,"settings":{"app_name":"Apotheke","session_days":"soon","not_a_setting":"x","password_hash":"y"}}
+JSON
+printf '{"format":"something-else","settings":{"app_name":"Apotheke"}}' > "$DATA/import-foreign.json"
+
+post_jar() { # name payload — multipart, the page's own form
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$1.headers" -o "$DATA/$1.html" \
+    -H "Origin: $BASE" -H "Referer: $BASE/settings/data" \
+    -F "csrf=$TOKEN" -F "file=@$2;type=application/json" "$BASE/settings/import"
+}
+
+post_jar importOk "$DATA/import-ok.json"
+post_jar importRefused "$DATA/import-foreign.json"
+
 node "$ROOT/v4/scripts/fixtures.mjs" write "$DATA" "$OUT" "$ROOT" "$("$PHP" -r 'echo PHP_VERSION;')" "${SOURCES[@]}"
