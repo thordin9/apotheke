@@ -228,6 +228,11 @@ if ($verb === 'inventory') {
             if ($name === '.' || $name === '..') {
                 continue;
             }
+            if ($name === '.htaccess') {
+                // `LocalStorage` writes this into every directory it makes; it is a web server's marker,
+                // not a media object, and v4 has no directory to put it in. Not inventoried (S3e).
+                continue;
+            }
             $rel = $base === '' ? $name : $base . '/' . $name;
             if (is_dir($dir . '/' . $rel)) {
                 $walk($rel);

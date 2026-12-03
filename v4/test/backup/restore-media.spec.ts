@@ -18,9 +18,9 @@
 //     v3 had a thumbnail file and the archive's entry was deleted, so v3 *drew* one; this build has no
 //     decoder and does not. `drawnByV3` names it, and one warning per restore says how many were not
 //     drawn.
-//   * **`originals/.htaccess`** is in v3's inventory and not here: `LocalStorage` writes that file into
-//     every directory it makes, and `Blobs` has no directories and no server to configure. Excluded by
-//     name.
+//   * **`originals/.htaccess`** is not in v3's inventory either: `LocalStorage` writes that file into
+//     every directory it makes, so the capture leaves it out — it is a web server's marker, not a media
+//     object, and `Blobs` has no directory to put it in.
 //   * **`SETTINGS_NOT_PERMITTED`** is in v4's warnings and not in v3's: the CLI restore may restore the
 //     settings (`BackupCli::restore()` passes `$settings = true`), while v4's only branch is the one that
 //     may not. v3's same branch is pinned by `restore-apply.spec.ts`.
@@ -65,7 +65,7 @@ const sha256Hex = async (bytes: Uint8Array): Promise<string> => {
 const expectedObjects = (): Record<string, string> => {
 	const out: Record<string, string> = {};
 	for (const [key, sha] of Object.entries(fixture.inventory)) {
-		if (key === "originals/.htaccess" || fixture.drawnByV3.includes(key)) {
+		if (fixture.drawnByV3.includes(key)) {
 			continue;
 		}
 		out[key] = sha;
