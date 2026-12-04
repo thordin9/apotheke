@@ -323,10 +323,8 @@ describe("the eighteen rows this slice leaves on 501", () => {
 	});
 
 	/** The three sections whose page needs a reader v4 does not have, and the logo pair. */
-	const UNPORTED_GET = ["/settings/items", "/settings/system", "/settings/autofill"];
+	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/items",
-		"/settings/items/reset",
 		"/settings/system",
 		"/settings/system/reset",
 		"/settings/autofill",
@@ -335,8 +333,8 @@ describe("the eighteen rows this slice leaves on 501", () => {
 		"/settings/logo/reset",
 	];
 
-	it("counts them: three GET|HEAD pairs and eight POSTs — fourteen rows", async () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(14);
+	it("counts them: two GET|HEAD pairs and six POSTs — ten rows", async () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

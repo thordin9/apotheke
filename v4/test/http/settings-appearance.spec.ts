@@ -24,8 +24,8 @@
 //     their ratios, and the warning list that is `hidden` at default and printed for `#ffe600`;
 //   * the save, the fetch arm and the reset, including the reset's brand-store half: a blob installed
 //     directly is gone afterwards and `/brand/logo.svg` answers 404;
-//   * 419 before the token on both POSTs, 403 for a role without `settings`, and the fourteen rows
-//     this slice leaves on 501 by name.
+//   * 419 before the token on both POSTs, 403 for a role without `settings`, and the ten rows this
+//     slice leaves on 501 by name (fourteen before `items` landed in S2.1d-e-c).
 //
 // One divergence is named rather than asserted away (D361): v3's session cache limiter sends
 // `Pragma: no-cache` and the 1981 `Expires` on these pages, and v4's `html()` emits neither anywhere.
@@ -483,7 +483,7 @@ describe("the toast table this page reads", () => {
 	});
 });
 
-describe("the fourteen rows this slice leaves on 501", () => {
+describe("the ten rows this slice leaves on 501", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -496,10 +496,8 @@ describe("the fourteen rows this slice leaves on 501", () => {
 	});
 
 	/** The three sections whose page needs a reader v4 does not have, and the logo pair. */
-	const UNPORTED_GET = ["/settings/items", "/settings/system", "/settings/autofill"];
+	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/items",
-		"/settings/items/reset",
 		"/settings/system",
 		"/settings/system/reset",
 		"/settings/autofill",
@@ -508,8 +506,8 @@ describe("the fourteen rows this slice leaves on 501", () => {
 		"/settings/logo/reset",
 	];
 
-	it("counts them: three GET|HEAD pairs and eight POSTs — fourteen rows, nothing else in the controller", () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(14);
+	it("counts them: two GET|HEAD pairs and six POSTs — ten rows, nothing else in the controller", () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

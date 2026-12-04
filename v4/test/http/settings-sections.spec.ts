@@ -23,11 +23,11 @@
 //     `no-store` for a fetch (`WantsJson` `:10-14`);
 //   * save → GET and reset → GET round trips: the stored value, then the default again;
 //   * 419 before the token on all fourteen POSTs, and 403 for a role without `settings`;
-//   * the fourteen rows this slice leaves on 501 — the three sections whose page needs a reader v4
-//     does not have yet (twelve) and the logo pair (two) — and the write chain in front of the POSTs
-//     among them. (The home pair left this list in S2.1d-e-a (`settings-home.spec.ts`) and
-//     `appearance` in S2.1d-e-b (`settings-appearance.spec.ts`); each of those files asserts its own
-//     rows at 200.)
+//   * the ten rows this slice leaves on 501 — the two sections whose page needs a reader v4 does not
+//     have yet (eight) and the logo pair (two) — and the write chain in front of the POSTs among
+//     them. (The home pair left this list in S2.1d-e-a (`settings-home.spec.ts`), `appearance` in
+//     S2.1d-e-b (`settings-appearance.spec.ts`) and `items` in S2.1d-e-c (`settings-items.spec.ts`);
+//     each of those files asserts its own rows at 200.)
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -601,7 +601,7 @@ describe("the write chain in front of every row", () => {
 	});
 });
 
-describe("the fourteen rows S2.1d-d leaves on 501", () => {
+describe("the ten rows S2.1d-d leaves on 501", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -617,10 +617,8 @@ describe("the fourteen rows S2.1d-d leaves on 501", () => {
 	 * The three sections whose page needs a reader v4 does not have, and the logo pair. `appearance`
 	 * left this list in S2.1d-e-b: it answers at 200 now, and `settings-appearance.spec.ts` asserts it.
 	 */
-	const UNPORTED_GET = ["/settings/items", "/settings/system", "/settings/autofill"];
+	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/items",
-		"/settings/items/reset",
 		"/settings/system",
 		"/settings/system/reset",
 		"/settings/autofill",
@@ -629,8 +627,8 @@ describe("the fourteen rows S2.1d-d leaves on 501", () => {
 		"/settings/logo/reset",
 	];
 
-	it("counts them: three GET|HEAD pairs and eight POSTs — fourteen rows, nothing else in the controller", async () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(14);
+	it("counts them: two GET|HEAD pairs and six POSTs — ten rows, nothing else in the controller", async () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

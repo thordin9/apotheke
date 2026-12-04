@@ -9,8 +9,10 @@
 // Why one handler per verb and not seven: v3's `save()` has no per-section branch for these seven.
 // Its two branches are `items` `:63-76` (the taxonomy defaults) and `autofill` `:77-79`
 // (`primeInfo()`), and `sectionPage()` gives an extra only to `appearance` `:49-53`, `items` `:54-66`,
-// `system` `:67-72` and `autofill` `:73-79`. Those four sections need a reader v4 does not have, so
-// they stay 501 (D343's `e`), and what is left is uniform: a page, one `save()`, one `reset()`.
+// `system` `:67-72` and `autofill` `:73-79`. `appearance` joined in S2.1d-e-b and `items` in
+// S2.1d-e-c, each with the extra its own branch needs; `system` and `autofill` still need a reader v4
+// does not have and stay 501 (D343's `e`), and what is left is uniform: a page, one `save()`, one
+// `reset()`.
 //
 // v3's `save()` `:44-82`, as this file answers it:
 //
@@ -43,6 +45,7 @@ import { brandStore, logoUrlFor } from "../brand/web";
 import { publicBase, settingText } from "../branding";
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";
+import type { ItemDefaultKind, SectionExtra } from "../html/settings-view";
 import type { Ctx } from "../http/filters";
 import { html } from "../http/problem";
 import { clockFrom } from "../platform/clock";
@@ -50,6 +53,14 @@ import { loadConfig } from "../platform/config";
 import { Secrets } from "../platform/secrets";
 import { openSettings, type Settings } from "../settings/service";
 import { TIMEZONES } from "../settings/timezones";
+import {
+	defaultId,
+	KINDS,
+	kindConfig,
+	setDefault,
+	all as taxonomyAll,
+	get as taxonomyGet,
+} from "../taxonomy/repo";
 import { type SectionPageArgs, type SectionPageDeps, sectionPage } from "./pages";
 import { TOASTS } from "./toasts";
 
@@ -70,12 +81,14 @@ export const PLAIN_SECTIONS: readonly string[] = [
 ];
 
 /**
- * The sections this file's three handlers answer: the seven above plus `appearance`, which joined
- * them in S2.1d-e-b (D364). It is not in `PLAIN_SECTIONS` because it is not plain — its page prints a
- * card before the form and a preview inside it — but its `save()` and `reset()` are the same three
- * steps: every field as posted, the service's all-or-none write, then the redirect.
+ * The sections this file's three handlers answer: the seven above plus `appearance` (S2.1d-e-b, D364)
+ * and `items` (S2.1d-e-c, D374). Neither is in `PLAIN_SECTIONS`, because neither page is plain —
+ * `appearance` prints a card before the form and a preview inside it, `items` prints its card inside
+ * the form — but their `show()` is the same page, and their `save()` is the same three steps
+ * (every field as posted, the service's all-or-none write, then the redirect) plus `items`' own
+ * `:63-76` taxonomy branch, which `save()` runs after the settings write and before the redirect.
  */
-export const HANDLED_SECTIONS: readonly string[] = [...PLAIN_SECTIONS, "appearance"];
+export const HANDLED_SECTIONS: readonly string[] = [...PLAIN_SECTIONS, "appearance", "items"];
 
 /**
  * `AuthPages::page()` `:88-103` copies the `Cache-Control` line PHP's session sent when `noStore` is
@@ -124,6 +137,28 @@ export const viewerOf = (ctx: Ctx): MenuViewer | null => {
 	};
 };
 
+/**
+ * `ControlPanelPages.php:54-66`: what `itemDefaults()` needs, per `Kind::KINDS` in v3's order — the
+ * default id and every entry as `[id, text]`, `path` for a location and `name` for a category.
+ */
+const itemDefaults = async (ctx: Ctx): Promise<readonly ItemDefaultKind[]> => {
+	const sql = ctx.session.sql;
+	const kinds: ItemDefaultKind[] = [];
+	for (const kind of KINDS) {
+		const config = kindConfig(kind);
+		const current = await defaultId(sql, kind);
+		const rows = await taxonomyAll(sql, kind);
+		kinds.push({
+			kind,
+			One: config.One,
+			Many: config.Many,
+			current,
+			options: rows.map((row) => [row.id, kind === "location" ? row.path : row.name] as const),
+		});
+	}
+	return kinds;
+};
+
 /** `sectionPage($section, …)` as the controller calls it, with the request's own reads. */
 export const renderSectionPage = async (
 	ctx: Ctx,
@@ -136,13 +171,18 @@ export const renderSectionPage = async (
 	// branding's, and it is resolved here because `Branding::logoUrl()` reads the brand store and this
 	// builder is not asynchronous. `logo` is the stored row (`''`, `svg` or `png`), which is what the
 	// card's sentence and its reset button branch on.
-	const extra =
-		section === "appearance"
-			? {
-					logo: settingText(new Map(Object.entries(values) as [string, SettingValue][]), "logo"),
-					logoUrl: await logoUrlFor(new Map(Object.entries(values) as [string, SettingValue][])),
-				}
-			: undefined;
+	let extra: SectionExtra | undefined;
+	if (section === "appearance") {
+		extra = {
+			logo: settingText(new Map(Object.entries(values) as [string, SettingValue][]), "logo"),
+			logoUrl: await logoUrlFor(new Map(Object.entries(values) as [string, SettingValue][])),
+		};
+	} else if (section === "items") {
+		// `ControlPanelPages::sectionPage()` `:54-66`: per kind, the default id and every entry, with the
+		// location's `path` and the category's `name` — the two labels differ, and the nested row the
+		// capture inserts is what tells them apart (D374).
+		extra = { items: await itemDefaults(ctx) };
+	}
 	const deps: SectionPageDeps = {
 		schema: settings.schema(),
 		values,
@@ -188,9 +228,37 @@ export const sectionSave =
 				"Cache-Control": POST_PAGE_CACHE_CONTROL,
 			});
 		}
+		if (section === "items") {
+			await saveItemDefaults(ctx);
+		}
 		const done = settings.tokenCleared() ? "saved-token-cleared" : "saved";
 		return sectionRedirect(ctx, `/settings/${section}?done=${done}`);
 	};
+
+/**
+ * `save()`'s `items` branch `:63-76`: the default location and default category, read from the POST
+ * rather than from `sectionKeys()` — they are not settings, they are `is_default` on the two list
+ * tables (`★` on the lists' own pages). Three outcomes, and the third is the one a port must not
+ * "improve": an empty value clears a set default, a digit naming an existing entry sets it, and
+ * ANYTHING ELSE — an unknown id, a non-digit — is ignored in silence: no error, no note, still
+ * `?done=saved`. A stale form posting a deleted id is a normal case, not a failure (D374).
+ */
+const saveItemDefaults = async (ctx: Ctx): Promise<void> => {
+	const sql = ctx.session.sql;
+	for (const kind of KINDS) {
+		// `$this->post()` is `(string)`, so an absent field is `''` and takes the clear branch.
+		const value = ctx.post.get(`default_${kind}`) ?? "";
+		const current = await defaultId(sql, kind);
+		if (value === "" && current !== null) {
+			await setDefault(sql, kind, current, false);
+		} else if (/^\d+$/.test(value)) {
+			const id = Number(value);
+			if ((await taxonomyGet(sql, kind, id)) !== null && id !== current) {
+				await setDefault(sql, kind, id, true);
+			}
+		}
+	}
+};
 
 /** `reset()` `:84-91`: the section's defaults from config.php, then the same redirect. */
 export const sectionReset =

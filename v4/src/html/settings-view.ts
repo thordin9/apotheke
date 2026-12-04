@@ -128,10 +128,22 @@ export interface SettingsSectionView {
 	readonly extra?: SectionExtra;
 }
 
-/** `$extra` as `appearance` fills it: the stored logo's kind (`''`, `svg`, `png`) and its URL. */
+/** One kind's default entry, as `ControlPanelPages.php:58-65` builds it for `itemDefaults()`. */
+export interface ItemDefaultKind {
+	readonly kind: string;
+	readonly One: string;
+	readonly Many: string;
+	/** `defaultId($kind)`: `null` when nothing is the default. */
+	readonly current: number | null;
+	/** `[id, text]` per row of `all($kind)`, in the order the repository answered — `path` for a location. */
+	readonly options: readonly (readonly [number, string])[];
+}
+
+/** `$extra` as the sections fill it: `appearance`'s logo, and `items`' two default-entry lists. */
 export interface SectionExtra {
 	readonly logo?: string;
 	readonly logoUrl?: string;
+	readonly items?: readonly ItemDefaultKind[];
 }
 
 /**
@@ -220,6 +232,31 @@ const data = (tok: string): string =>
 	`<button class="btn btn-primary btn-wide" id="import-go">${icon("undo")} Import settings</button></form></section>`;
 
 /**
+ * `ControlPanelView::itemDefaults()` `:200-213`: the default location and default category selects.
+ *
+ * Printed INSIDE the section's save form (`:86`), between the fields and `.set-actions` — v3 puts it
+ * there, and a card outside the form is a different page (D374). `None` is always the first option and
+ * its value is empty, which is what makes "clear the default" reachable by the same POST that saves
+ * the six settings; `selected` compares integers, because the option's value is the id and the
+ * repository answers a number.
+ */
+const itemDefaults = (kinds: readonly ItemDefaultKind[]): string => {
+	let out = "";
+	for (const kind of kinds) {
+		let opts = '<option value="">None</option>';
+		for (const [id, text] of kind.options) {
+			opts += `<option value="${id}"${id === kind.current ? " selected" : ""}>${e(text)}</option>`;
+		}
+		out +=
+			`<div class="field set-field"><label class="field-l" for="s-default_${kind.kind}">${e(kind.One)}</label>` +
+			`<select name="default_${kind.kind}" id="s-default_${kind.kind}">${opts}</select>` +
+			`<div class="field-desc"><small class="field-help">Pre-selected for new items (same as ★ on the ${e(kind.Many)} page).</small></div></div>`;
+	}
+
+	return out;
+};
+
+/**
  * `ControlPanelView::field()` `:107-152`: one field of the section form.
  *
  * The `bool` arm is the one the `data` section renders and the one the capture pins. The other six are
@@ -296,7 +333,7 @@ export const field = (
  * Refusing them is the difference between an unfinished port and a page that silently differs from
  * v3's. `appearance` left this list in S2.1d-e-b, when its card and its preview were drawn here.
  */
-const UNPORTED_SECTIONS: readonly string[] = ["items", "system", "autofill", "security"];
+const UNPORTED_SECTIONS: readonly string[] = ["system", "autofill", "security"];
 
 /** `ControlPanelView::section()` `:61-104`: the whole document. */
 export const settingsSectionPage = (
@@ -371,8 +408,12 @@ export const settingsSectionPage = (
 			}
 			out += "    ";
 		}
-		// `:86`: the `items` line's four spaces when it prints nothing, then `:87`'s.
+		// `:86`: the line's own four spaces print whether or not the card does, `?>` eats the newline,
+		// and `:87`'s four spaces follow — so the card sits between the fields and `.set-actions`.
 		out += "    ";
+		if (section === "items") {
+			out += itemDefaults(view.extra?.items ?? []);
+		}
 		out +=
 			`    <div class="set-actions"><button class="btn btn-primary btn-wide" id="set-save">${icon("check")} Save</button></div>\n` +
 			"    " +

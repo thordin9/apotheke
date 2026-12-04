@@ -46,6 +46,10 @@ SOURCES=(
   "modules/Core/Config/ApothekeConfig.php"
   "modules/ControlPanel/Controllers/ControlPanelPages.php"
   "modules/ControlPanel/Views/ControlPanelView.php"
+  "modules/Taxonomy/Kind.php"
+  "modules/Taxonomy/LocationTree.php"
+  "modules/Taxonomy/TaxonomyRepository.php"
+  "modules/Taxonomy/Controllers/ManageController.php"
   "modules/Auth/Controllers/SecurityController.php"
   "app/Config/Consent.php"
   "public/assets/app.css"
@@ -194,6 +198,99 @@ post_jar() { # name payload — multipart, the page's own form
 post_jar importOk "$DATA/import-ok.json"
 post_jar importRefused "$DATA/import-foreign.json"
 
+# The items section (plan S2.1d-e-c, D374): six settings plus a card printed INSIDE the save form, whose
+# two selects list every location and category. The seed is FLAT (`LegacyFunctions.php:64,67`: six
+# locations, ten categories), so `path` and `name` are the same string and a port that printed the wrong
+# one would pass — which is why one NESTED location is created first, through v3's own POST (the same
+# code path an admin's form takes), and why every taxonomy row the page depends on is recorded below.
+sqlite_read() { # name php-read-expression — one value out of the capture's own database
+  "$PHP" -r '
+    $db = new SQLite3($argv[1], SQLITE3_OPEN_READONLY);
+    $row = $db->querySingle($argv[2], true);
+    echo is_array($row) ? (string)reset($row) : "";
+  ' "$DATA_DIR/catalog.sqlite" "$1"
+}
+
+GARAGE_ID=$(sqlite_read "SELECT id FROM locations WHERE name = 'Garage'")
+[ -n "$GARAGE_ID" ] || { echo "no Garage among the seeded locations" >&2; exit 1; }
+CATEGORY_DEFAULT_ID=$(sqlite_read "SELECT id FROM categories WHERE is_default = 1")
+[ -n "$CATEGORY_DEFAULT_ID" ] || { echo "no default category in the seed" >&2; exit 1; }
+
+NESTED_NAME="Shelf B"
+CREATE_STATUS=$(curl -sS -b "$JAR" -c "$JAR" -D "$DATA/locationsPost.headers" -o "$DATA/locationsPost.html" -w '%{http_code}' \
+  -H "Origin: $BASE" -H "Referer: $BASE/locations" \
+  --data-urlencode "csrf=$TOKEN" --data-urlencode "name=$NESTED_NAME" --data-urlencode "parent=$GARAGE_ID" \
+  "$BASE/locations")
+[ "$CREATE_STATUS" = "303" ] || { echo "the location create answered $CREATE_STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /locations?done=" "$DATA/locationsPost.headers" ||
+  { echo "the location create did not redirect: see $DATA/locationsPost.headers" >&2; exit 1; }
+NESTED_ID=$(sqlite_read "SELECT id FROM locations WHERE name = '$NESTED_NAME'")
+[ -n "$NESTED_ID" ] || { echo "the created location is not in the database" >&2; exit 1; }
+
+capture_jar settingsItems /settings/items
+
+# The taxonomy rows the page above depends on (D374), read from the capture's own database in the
+# SQL's order (`sort_key, id`); the rendered tree order and the `path` labels are paired with these by
+# `fixtures.mjs` from the page's own `<option>` text, so no path is computed a second time here.
+"$PHP" -r '
+  $db = new SQLite3($argv[1], SQLITE3_OPEN_READONLY);
+  $out = [];
+  foreach (["location" => "locations", "category" => "categories"] as $kind => $table) {
+      $q = $db->query("SELECT id, name, is_default, " . ($kind === "location" ? "parent_id" : "NULL") . " AS parent_id
+                       FROM " . $table . " ORDER BY sort_key, id");
+      $rows = [];
+      while ($r = $q->fetchArray(SQLITE3_ASSOC)) {
+          $rows[] = ["id" => (int)$r["id"], "name" => (string)$r["name"], "is_default" => (int)$r["is_default"],
+                     "parent_id" => $r["parent_id"] === null ? null : (int)$r["parent_id"]];
+      }
+      $out[$kind] = $rows;
+  }
+  file_put_contents($argv[2], json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
+' "$DATA_DIR/catalog.sqlite" "$DATA/taxonomy.json"
+
+# The two writes behind the state pages: the six settings the page's form carries (read out of the
+# export, never invented), and the default location — set to the nested row, then cleared. The default
+# category is posted unchanged, so the page after each write differs in exactly one select.
+node - "$DATA/settingsExport.html" "$DATA/csrf.txt" "$NESTED_ID" "$CATEGORY_DEFAULT_ID" "$DATA" <<'NODE'
+const fs = require("fs");
+const [exportFile, csrfFile, nestedId, categoryId, dir] = process.argv.slice(2);
+const settings = JSON.parse(fs.readFileSync(exportFile, "utf8")).settings;
+const csrf = fs.readFileSync(csrfFile, "utf8");
+const text = (v) => (v === null || v === undefined ? "" : typeof v === "boolean" ? (v ? "1" : "0") : String(v));
+const keys = ["default_quantity", "default_min_qty", "default_tags", "default_notes", "default_purchase_today", "default_expiry_months"];
+const body = (locationId) => {
+  const form = new URLSearchParams();
+  form.set("csrf", csrf);
+  for (const key of keys) form.set(key, text(settings[key]));
+  form.set("default_location", locationId);
+  form.set("default_category", categoryId);
+  return form.toString();
+};
+fs.writeFileSync(`${dir}/items-set.body`, body(nestedId));
+fs.writeFileSync(`${dir}/items-clear.body`, body(""));
+fs.writeFileSync(`${dir}/items-values.json`, JSON.stringify({ set: { ...Object.fromEntries(keys.map((k) => [k, text(settings[k])])), default_location: nestedId, default_category: categoryId }, clear: { default_location: "" } }));
+NODE
+
+post_items() { # name body-file — the page's own form, as the browser posts it
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$1.headers" -o "$DATA/$1.html" -w '%{http_code}' \
+    -H "Origin: $BASE" -H "Referer: $BASE/settings/items" \
+    -H "Content-Type: application/x-www-form-urlencoded" \
+    --data-binary "@$2" "$BASE/settings/items"
+}
+
+ITEMS_SET_STATUS=$(post_items itemsSetPost "$DATA/items-set.body")
+[ "$ITEMS_SET_STATUS" = "303" ] || { echo "the items save answered $ITEMS_SET_STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/items?done=saved" "$DATA/itemsSetPost.headers" ||
+  { echo "the items save did not redirect to ?done=saved: see $DATA/itemsSetPost.headers" >&2; exit 1; }
+capture_jar settingsItemsSaved "/settings/items?done=saved"
+
+ITEMS_CLEAR_STATUS=$(post_items itemsClearPost "$DATA/items-clear.body")
+[ "$ITEMS_CLEAR_STATUS" = "303" ] || { echo "the items clear answered $ITEMS_CLEAR_STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/items?done=saved" "$DATA/itemsClearPost.headers" ||
+  { echo "the items clear did not redirect to ?done=saved: see $DATA/itemsClearPost.headers" >&2; exit 1; }
+capture_jar settingsItemsCleared "/settings/items?done=saved"
+
+
 # The write family (plan S2.1d-d, D343): a save followed to its redirect, a reset followed to its,
 # and one refused save. The values are the page's own three fields for `general`, read out of the
 # export so the script never invents a default it could have asked the app for.
@@ -284,6 +381,8 @@ header_json() { # out status headers-file — the answer's status and every stab
 header_json "$DATA/save-redirect.json" "$SAVE_STATUS" "$DATA/savePost.headers"
 header_json "$DATA/reset-redirect.json" "$RESET_STATUS" "$DATA/resetPost.headers"
 header_json "$DATA/appearance-redirect.json" "$APPEARANCE_STATUS" "$DATA/appearancePost.headers"
+header_json "$DATA/items-set-redirect.json" "$ITEMS_SET_STATUS" "$DATA/itemsSetPost.headers"
+header_json "$DATA/items-clear-redirect.json" "$ITEMS_CLEAR_STATUS" "$DATA/itemsClearPost.headers"
 
 post_fetch() { # name path field-value-pairs... — the same form, posted as the menu's script posts it
   local name="$1" path="$2"; shift 2

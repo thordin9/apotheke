@@ -171,9 +171,10 @@ describe("the toast table", () => {
 
 describe("the sections whose extras are not ported", () => {
 	it("refuses them by name rather than printing a page without its card", () => {
-		// `appearance` left this list in S2.1d-e-b (D364): its card and its accent preview are drawn
-		// there, and `settings-appearance.spec.ts` compares that page to v3's capture.
-		for (const section of ["items", "system", "autofill", "security"]) {
+		// `appearance` left this list in S2.1d-e-b (D364) and `items` in S2.1d-e-c (D374): their cards
+		// are drawn there, and `settings-appearance.spec.ts` / `settings-items.spec.ts` compare those
+		// pages to v3's captures.
+		for (const section of ["system", "autofill", "security"]) {
 			expect(() => sectionPage(deps, section)).toThrow(/is not ported here yet/);
 		}
 	});

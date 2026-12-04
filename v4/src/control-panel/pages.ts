@@ -10,11 +10,12 @@
 // because it is where the two questions live: *which* keys a section edits is the schema's, *how* a
 // field looks is the view's.
 //
-// What is not here, and is refused by name rather than stubbed (`sectionPage` throws): the extras
-// `items` (`TaxonomyRepository`'s defaults), `system` (`SystemInfo`) and `autofill`
-// (`AutofillService` + `AutofillView`) add. Each needs a reader this slice does not have, and a page
-// rendered without its card is a different page, not a smaller one. `appearance`'s two values
-// (`logo` + `logoUrl`, `:49-53`) do have one now, and arrive as `SectionPageArgs.extra`.
+// What is not here, and is refused by name rather than stubbed (`settings-view.ts`'s
+// `UNPORTED_SECTIONS` throws): the extras `system` (`SystemInfo`) and `autofill` (`AutofillService` +
+// `AutofillView`) add. Each needs a reader this slice does not have, and a page rendered without its
+// card is a different page, not a smaller one. `appearance`'s two values (`logo` + `logoUrl`, `:49-53`,
+// S2.1d-e-b) and `items`' two default-entry lists (`:54-66`, S2.1d-e-c) do have one now, and arrive as
+// `SectionPageArgs.extra`.
 
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";

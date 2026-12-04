@@ -113,8 +113,9 @@ const notPorted: Handler = (ctx) => {
 };
 
 /**
- * The eight settings sections whose page needs no reader beyond the schema: the seven plain ones
- * (plan S2.1d-d, D343) and `appearance` (S2.1d-e-b, D364). One handler per verb, keyed by the handler
+ * The nine settings sections whose page, save and reset this Worker answers: the seven plain ones
+ * (plan S2.1d-d, D343), `appearance` (S2.1d-e-b, D364) and `items` (S2.1d-e-c, D374). One handler per
+ * verb, keyed by the handler
  * name v3's route table gives each row — `show/<section>` for GET|HEAD, `save/<section>` and
  * `reset/<section>` for the two POSTs. The section is closed over rather than parsed out of the
  * route: the generated paths are literals (`settings/general`), so there is no `$1` to read.

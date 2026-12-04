@@ -84,13 +84,54 @@ const write = ([dir, out, root, php, ...sources]) => {
 	// The two import payloads the script posts, kept with their answers so the fixture says what was
 	// uploaded rather than leaving it to the script's heredoc (plan S2.1d-c, D336).
 	const payload = (file) => readFileSync(join(dir, file), "utf8");
+	// The items page's two selects, as v3 rendered them: the option text is the location's `path` and
+	// the category's `name`, so pairing it with the row the database holds is what records `path`
+	// without computing it a second time (plan S2.1d-e-c, D374).
+	const decode = (text) =>
+		text
+			.replace(/&lt;/g, "<")
+			.replace(/&gt;/g, ">")
+			.replace(/&quot;/g, '"')
+			.replace(/&#039;/g, "'")
+			.replace(/&amp;/g, "&");
+	const renderedOptions = (html, kind) => {
+		const select = new RegExp(`<select name="default_${kind}"[^>]*>(.*?)</select>`, "s").exec(html);
+		if (select === null) {
+			throw new Error(`the items page has no default_${kind} select`);
+		}
+		const out = [];
+		for (const m of select[1].matchAll(/<option value="([^"]*)"([^>]*)>(.*?)<\/option>/gs)) {
+			if (m[1] !== "") {
+				out.push({ id: Number(m[1]), text: decode(m[3]), selected: m[2].includes("selected") });
+			}
+		}
+		return out;
+	};
+	// The rows the capture's own database held, in the page's rendered order, with the rendered label
+	// as `path` — for a location that is `Garage › Shelf B`, for a category the name.
+	const taxonomyOf = () => {
+		const rowsRaw = values("taxonomy.json");
+		const html = normalise(dir, readFileSync(join(dir, "settingsItems.html"), "utf8"));
+		const out = {};
+		for (const kind of ["location", "category"]) {
+			const byId = new Map(rowsRaw[kind].map((row) => [row.id, row]));
+			out[kind] = renderedOptions(html, kind).map((option) => {
+				const row = byId.get(option.id);
+				if (row === undefined) {
+					throw new Error(`the page renders ${kind} ${option.id}, which the database does not hold`);
+				}
+				return { ...row, path: option.text, selected: option.selected };
+			});
+		}
+		return out;
+	};
 	const fixture = {
 		generatedBy: "v4/scripts/gen-html-fixtures.sh",
 		php,
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers; GET /settings/appearance at default and the page ?done=saved after a save of a non-default accent. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
+		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers; GET /settings/appearance at default and the page ?done=saved after a save of a non-default accent; GET /settings/items after one nested location was created through POST /locations, and the page ?done=saved after setting that location as the default and after clearing it. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -108,6 +149,11 @@ const write = ([dir, out, root, php, ...sources]) => {
 			appConfig: values("app-config.json"),
 		},
 		settings,
+		// The taxonomy the items page prints (plan S2.1d-e-c, D374): every row it depends on, in the
+		// page's own rendered order, with the row's `path` — the option's text — recorded next to the
+		// database's columns. The seed is flat, so the nested `Garage › Shelf B` is the one row that
+		// tells `path` from `name`; `selected` is the option the page marked at capture time.
+		taxonomy: taxonomyOf(),
 		// Named by file and by bytes: the two uploads behind the import pages below.
 		imports: {
 			accepted: { file: "import-ok.json", body: payload("import-ok.json") },
@@ -146,6 +192,26 @@ const write = ([dir, out, root, php, ...sources]) => {
 				location: "/settings/appearance?done=saved",
 				redirect: values("appearance-redirect.json"),
 			},
+			// The items section's two writes (plan S2.1d-e-c, D374): the six settings the page's form
+			// carries, plus the default location — set to the nested row, then cleared. Both answers are
+			// the same `?done=saved`: an unknown id or a non-digit would be ignored silently and still
+			// answer this, which is the contract the spec pins.
+			items: {
+				set: {
+					path: "/settings/items",
+					values: values("items-values.json").set,
+					status: 303,
+					location: "/settings/items?done=saved",
+					redirect: values("items-set-redirect.json"),
+				},
+				clear: {
+					path: "/settings/items",
+					values: values("items-values.json").clear,
+					status: 303,
+					location: "/settings/items?done=saved",
+					redirect: values("items-clear-redirect.json"),
+				},
+			},
 			fetch: {
 				save: { ...values("save-fetch.json"), body: payload("saveFetch.html") },
 				login: { ...values("login-fetch.json"), body: payload("loginFetch.html") },
@@ -174,6 +240,11 @@ const write = ([dir, out, root, php, ...sources]) => {
 			settingsRefused: page("settingsRefused"),
 			// The appearance section (plan S2.1d-e-b, D364): at default, then after the accent save.
 			settingsAppearance: page("settingsAppearance"),
+			// The items section (plan S2.1d-e-c, D374): at default (the nested location present, not
+			// selected), after it was made the default, and after the default was cleared.
+			settingsItems: page("settingsItems"),
+			settingsItemsSaved: page("settingsItemsSaved"),
+			settingsItemsCleared: page("settingsItemsCleared"),
 			settingsAppearanceSaved: page("settingsAppearanceSaved"),
 		},
 	};
