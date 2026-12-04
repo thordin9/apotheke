@@ -27,6 +27,7 @@
 // The refusals answer problem+json with the PHP app's header set for their path — see `problem.ts`.
 
 import { type Actor, refusal as permissionRefusal, SIGN_IN } from "../auth/permission";
+import { bodyClasses } from "../html/menu";
 import type { PageSettings } from "../html/page";
 import { errorPage } from "../html/views";
 import { CONSENT_CODE, CONSENT_MESSAGE, CONSENT_STATUS, consentNeeded } from "../session/consent";
@@ -326,14 +327,47 @@ const ERROR_PAGE_CACHE: Readonly<Record<string, string>> = {
 	"Cache-Control": "no-store, max-age=0, no-cache",
 };
 
-/** `Services::errorPage()->html($status, $message)`: the app's error page, with the page headers. */
+/**
+ * `Services::errorPage()->html($status, $message)`: the app's error page, with the page headers.
+ *
+ * The shell is the REQUEST's, not the static config's: the 419 arm below has always built it from
+ * the session (`csrf`, `consent`), and v3's error page prints the session's token in its meta tag
+ * (`php-filters.json`, `createViewer`). Until S2.2c this arm passed `ctx.config.page`, whose `csrf`
+ * is `""`, so every refusal page carried an empty token — invisible until a capture compared one.
+ */
 const pageError = (
 	ctx: Ctx,
 	status: number,
 	message: string,
 	extra: Readonly<Record<string, string>>,
 	cache: Readonly<Record<string, string>>,
-): Response => html(errorPage(ctx.config.page, message), status, { ...cache, ...extra });
+): Response =>
+	html(
+		errorPage(
+			{
+				...ctx.config.page,
+				csrf: ctx.session.csrf,
+				consent: ctx.session.consent,
+				requestUri: ctx.path,
+				// v3's error page is the app's page, so it carries the viewer's body classes too
+				// (`php-filters.json`, `createViewer`: `role-viewer no-create …`).
+				bodyClasses:
+					ctx.actor === null
+						? ""
+						: bodyClasses({
+								username: ctx.actor.username,
+								role: ctx.actor.role,
+								roleName: ctx.actor.roleName,
+								guest: ctx.actor.guest,
+								anon: ctx.actor.anon,
+								allows: (key: string) => ctx.actor !== null && ctx.actor.perms.includes(key),
+							}),
+			},
+			message,
+		),
+		status,
+		{ ...cache, ...extra },
+	);
 
 /**
  * `json_out()`: v3's refusal for a client that wants JSON (`WantsJson`) — `{"ok":false,"error":…}`
@@ -554,9 +588,18 @@ const permissionRefused = (ctx: Ctx, verdict: string): Response => {
 			});
 		}
 		// Since S1.1 there is a `/login` to send them to, so v3's answer is the real one again.
+		//
+		// `Content-Type: text/html; charset=UTF-8` is CI4's own default on a 303 and is in the capture
+		// (`php-filters.json`, `filtersSignedOut`): v3 sends it, this arm did not until S2.2c, and a
+		// 303 with no body is exactly where a missing type is invisible until someone compares headers.
 		return new Response(null, {
 			status: 303,
-			headers: { ...PAGE_HEADERS, Location: "/login", "Cache-Control": "no-store, max-age=0, no-cache" },
+			headers: {
+				...PAGE_HEADERS,
+				"Content-Type": "text/html; charset=UTF-8",
+				Location: "/login",
+				"Cache-Control": "no-store, max-age=0, no-cache",
+			},
 		});
 	}
 	if (json) {

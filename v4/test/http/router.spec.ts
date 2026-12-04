@@ -136,9 +136,16 @@ describe("every route in the table", () => {
 		for (const { route, path, response } of requests) {
 			const type = response.headers.get("content-type") ?? "";
 			const label = `${route.method} ${path} ${response.status}`;
-			if (response.status === 204 || response.status === 303) {
-				// No body: the preflight, and S1.3's redirect to /login.
+			if (response.status === 204) {
+				// No body: the preflight.
 				expect(type, label).toBe("");
+				continue;
+			}
+			if (response.status === 303) {
+				// No body, but CI4's own `text/html; charset=UTF-8` on the redirect — what v3 sends,
+				// and what S2.2c's saved-filters capture showed this arm was missing
+				// (`php-filters.json`, `filtersSignedOut`).
+				expect(type, label).toBe("text/html; charset=UTF-8");
 				continue;
 			}
 			if (type === "") {

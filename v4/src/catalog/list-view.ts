@@ -7,8 +7,8 @@
 // `chip()` `:98`, `card()` `:109`, `cards()` `:144`, `favButton()` `:150`, `recent()` `:158`,
 // `expiryBadge()` `:175`, `lendBadge()` `:188`, `activeChips()` `:209`, `svgBars()` `:265`,
 // `hbars()` `:299`, `statsBody()` `:323`, `statsSection()` `:377`, `newItemHref()` `:390`,
-// `filterSelect()` `:400`, `savedChips()` `:424`, `bulkBar()` `:444` and `page()` `:491-611`.
-// `savedFiltersPage()` `:613` is the saved-filters page and belongs to that slice, not this one.
+// `filterSelect()` `:400`, `savedChips()` `:424`, `bulkBar()` `:444`, `page()` `:491-611` and
+// `savedFiltersPage()` `:613-661` — the last one added by S2.2c, the slice that gave `/filters` a page.
 //
 // The whitespace is the point (§4 rule 1). Every string below is what PHP prints, including the
 // artifacts its `?>` leaves behind: a closing tag swallows exactly one newline, so a `<?php … ?>` or
@@ -52,12 +52,13 @@ export interface ListSettings {
 	readonly appName: string;
 }
 
-/** One saved filter, as the chips render it. */
-export interface SavedFilter {
-	readonly id: number;
-	readonly name: string;
-	readonly query: string;
-}
+/**
+ * One saved filter, as the chips render it. The type is the repository's (`catalog/saved-filters.ts`,
+ * `SavedFilters` `:23`): the page renders what `all()` answers, so there is one definition.
+ */
+import type { SavedFilter } from "./saved-filters";
+
+export type { SavedFilter };
 
 /** One row of the "Recently viewed" strip. */
 export interface RecentItem {
@@ -596,6 +597,81 @@ export class ListView {
 			"  </div>\n" +
 			"</form>\n"
 		);
+	}
+
+	/**
+	 * `savedFiltersPage()` `:613-661`: the saved filters page — open, rename, delete (legacy
+	 * `view_saved_filters()`).
+	 *
+	 * The whitespace is PHP's, artifact for artifact: the `foreach` line prints four spaces once and its
+	 * body opens with four more, so the first `<li>` sits eight spaces in and the `endforeach` line's own
+	 * four spaces trail every item — which is why the list's `</ul>` is preceded by six. The empty
+	 * branch prints the `else` line's two spaces and skips the `endif` line's, and the list branch the
+	 * other way round; `test/http/filters.spec.ts` compares every byte of both.
+	 */
+	savedFiltersPage(
+		list: readonly SavedFilter[],
+		describe: (query: string) => string,
+		error: string | null,
+		toast: string | null,
+	): string {
+		const head = pageStart(this.shell, "Saved filters", "page-locs");
+		const tok = e(this.shell.csrf);
+		let body =
+			'<header class="top top-simple">\n' +
+			'  <div class="bar">\n' +
+			`    <a class="btn btn-ghost btn-round" href="/" aria-label="Back">${icon("back")}</a>\n` +
+			'    <h1 class="title-sm">Saved filters</h1>\n' +
+			`    ${menu(this.shell, this.viewer)}  </div>\n` +
+			"</header>\n" +
+			'<main class="wrap narrow">\n' +
+			`  <div class="err" role="alert"${error === null ? " hidden" : ""}>${e(error ?? "")}</div>\n` +
+			'  <p class="hint">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n';
+		body += "  ";
+		if (list.length === 0) {
+			body +=
+				`  <div class="empty">${icon("star")}<p>No saved filters yet.</p><a class="btn" href="/">Go to the list</a></div>\n` +
+				"  ";
+		} else {
+			body +=
+				'  <ul class="loclist" id="sflist">\n' +
+				"    " +
+				list
+					.map(
+						(sf) =>
+							`    <li class="loc" id="sf-${sf.id}">\n` +
+							'      <div class="loc-main sf-main">\n' +
+							`        <a class="loc-name" href="/?${e(sf.query)}">${e(sf.name)}</a>\n` +
+							`        <span class="loc-count sf-desc">${e(describe(sf.query))}</span>\n` +
+							"      </div>\n" +
+							'      <details class="loc-more">\n' +
+							`        <summary>${icon("edit")} Edit</summary>\n` +
+							'        <div class="loc-actions">\n' +
+							`          <form method="post" action="/filters/${sf.id}/rename" class="loc-rename">\n` +
+							`            <input type="hidden" name="csrf" value="${tok}">\n` +
+							`            <input type="text" name="name" value="${e(sf.name)}" required maxlength="60" autocomplete="off" aria-label="Rename \u201c${e(sf.name)}\u201d">\n` +
+							'            <button class="btn">Rename</button>\n' +
+							"          </form>\n" +
+							'          <div class="loc-btns">\n' +
+							`            <form method="post" action="/filters/${sf.id}/delete" data-confirm="Delete the saved filter \u201c${e(sf.name)}\u201d?">\n` +
+							`              <input type="hidden" name="csrf" value="${tok}">\n` +
+							`              <button class="btn btn-danger">${icon("trash")} Delete</button>\n` +
+							"            </form>\n" +
+							"          </div>\n" +
+							"        </div>\n" +
+							"      </details>\n" +
+							"    </li>\n" +
+							"    ",
+					)
+					.join("") +
+				"  </ul>\n" +
+				"  ";
+		}
+		body += "</main>\n";
+		if (toast !== null) {
+			body += `<div class="toast" role="status">${e(toast)}</div>`;
+		}
+		return head + body + pageEnd();
 	}
 
 	/** `page()` `:491-611`: the list page. */

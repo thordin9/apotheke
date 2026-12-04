@@ -23,7 +23,7 @@
 //   - dropped carries a reason.
 //   - retired rows reconcile against `git show --name-status 5d65939e` in both directions when
 //     history is present; a surviving row's file must exist and must not be in that commit.
-//   - the 18 `v4/**.php` exceptions exist and each says why it is allowed to be PHP (S5a added the
+//   - the 19 `v4/**.php` exceptions exist and each says why it is allowed to be PHP (S5a added the
 //     export fixture's state writer, S5b the imports fixture's, S6b.1 the backup-download one).
 //   - every .php the branch commits under tests/ or v4/ is accounted for: under tests/ it needs a
 //     row, under v4/ it needs to be a named exception. The ruling is "no php in the v4 branch",
@@ -47,7 +47,7 @@ const SURVIVING = 14;
 const ROWS = RETIRED + SURVIVING;
 const METHODS = 1435;
 const DATA_PROVIDERS = 388;
-const EXCEPTIONS = 18;
+const EXCEPTIONS = 19;
 const DELETING_COMMIT = "5d65939e";
 
 /** The slice and gate ids the plan itself defines, read from the plan rather than typed here. */

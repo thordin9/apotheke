@@ -350,7 +350,7 @@
    "dataProviders": 7,
    "state": "scheduled",
    "target": "P2",
-   "note": "read-only catalog: list, filters, detail",
+   "note": "six of nine methods have a subject after S2.2b (search + index rebuild, ranking, the LIKE engine, filters/sorts/paging, Calendar, Stats); three write — testSavedFilters :196, testTheStarAndRecentlyViewed :217, testAFailedWriteThrowsAndChangesNothing :254 — so the row flips at the ITEM WRITE (D416), after saved filters, favourites/recent and item detail",
    "kind": "retired"
   },
   {
@@ -2276,6 +2276,10 @@
   {
    "path": "v4/scripts/settings-import-dump.php",
    "reason": "D36a capture side: dumps v3's SettingsService export()/import() answers for php-settings-import.json, run by hand, never in CI (S2.1c)"
+  },
+  {
+   "path": "v4/scripts/filters-fixture-state.php",
+   "reason": "D36a capture side: inserts the viewer account the saved-filters fixture's 403 needs and dumps the three starting tables it replays, run by hand from gen-filters-fixture.sh, never in CI"
   },
   {
    "path": "v4/scripts/list-fixture-state.php",

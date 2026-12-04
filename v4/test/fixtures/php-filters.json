@@ -1,0 +1,1286 @@
+{
+	"generatedBy": "v4/scripts/gen-filters-fixture.sh",
+	"php": "8.4.4",
+	"note": "Raw answers of v3's saved filters — `GET /filters`, `POST /filters` and `POST /filters/{id}/{act}` — captured over HTTP from a migrated, seeded and signed-in SQLite install with `APOTHEKE_CLOCK=2026-06-15 09:00:00` and assets' mtimes pinned to 0. The catalog is `CatalogTest::seed()`'s six items, inserted by `list-fixture-state.php`; the viewer account is `filters-fixture-state.php`'s. The POSTs change the database, so `answers` is a SEQUENCE: the replay sends the recorded requests in this order. Normalised out of every page: the CSRF token (`<csrf>`) and the version the footer prints (`<version>`).",
+	"environment": {
+		"publicBase": "http://127.0.0.1:8098",
+		"clock": "2026-06-15T09:00:00Z",
+		"timezone": "UTC"
+	},
+	"sources": {
+		"modules/Catalog/Controllers/CatalogController.php": "8cedeee69c2946183d5baf2c9f76b37a4b88a0fa5fa44c689832da95042146b1",
+		"modules/Catalog/Controllers/FilterController.php": "2a629c2401f22d7de27412a90a22f5257519abd333f17aa62643f3736c1fe366",
+		"modules/Catalog/SavedFilters.php": "3177a9324f167deb9eb807ddb456974006f4fef5d1b836bb98108328faee586a",
+		"modules/Catalog/ListFilters.php": "56c6d873018c6ce56d244e3c028767e06b969b6387a92807e8eac8f6701b58c7",
+		"modules/Catalog/Calendar.php": "106ab760d5c1aef6aff9e015e2835e1aea5fca342e847ad67734f9ebe2a35b59",
+		"modules/Catalog/Views/ListView.php": "2e013288077326789e422151bbb2fcd2d139d5953af948a7fca88f091f54e80b",
+		"modules/Taxonomy/Kind.php": "f002fe9320a4e8880bf3293b576a605a3c73659816d5411e046921966215831c",
+		"modules/Taxonomy/LocationTree.php": "00c7bf6687fb436502a1d93e8847aaa3a8b690a2636a297fa969d4accc38c4ad",
+		"modules/Taxonomy/TagRepository.php": "ac1a5ac818f52848f70b4c20c2615e88309c548f8529a9e0cac096f440739b63",
+		"modules/Taxonomy/TaxonomyRepository.php": "31e73971b95dbb59435246f2b3ddd52c780de051e3ac53d8f86b89c6079244b5",
+		"modules/Layout/Page.php": "ad021633eff78c66e0b86b1c7bfce7f8edd0ecd1e3e1fe40ddc37c0ef534a85f",
+		"modules/Layout/Icons.php": "cb5f2b9f7f91d122429e87e8941587160b98869f473caba9a2c7f5b098eb84dd",
+		"modules/Layout/Theme.php": "ce819657869edaede75d36b4bb23772f7586965ddcaafcc6d736a9f99c84e4fa",
+		"modules/Layout/Viewer.php": "d2425cb6c8c3b99fac8f3f8e6973b140684e1e2a60084ba81de02ea821d61efd",
+		"modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
+		"modules/Core/Libraries/Version.php": "becb6811bc6e962559c0f190cba1240f55b8e651cdda2b7827400f63d6e00750",
+		"modules/Core/Http/WantsJson.php": "18bee354cab008e0a2d4bd0e18d931994961c18e6906ee98dbfed99638764b7c",
+		"modules/Settings/SettingsService.php": "1f7c398352e0b42afc4a4883c1f31c56730f25955b7220796d9a927495ad7272",
+		"modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+		"VERSION": "33f9d8bf8931fdf0c3119e10cd2ad936d8efa099e18c2b08e1d9416feee12357",
+		"public/assets/app.css": "a18ee11f8ff46ce7883bdfb31a568363772c7697ef179fe820dae84c7aa58d95",
+		"public/assets/app.js": "cb9a7956d0c4a1bd3a442992bdf50e9083b6fda005f4536974022e7d832df1b2",
+		"public/assets/theme.js": "86ee01f96055db8bad058a962469af0fc1e46288788232badd31b868e60cd002",
+		"public/assets/icon.svg": "3802f3c19ba91fe895ddd6c35b56d5c3198ef449e5936ccf5f83e117b32f75fa",
+		"public/assets/favicon.svg": "ab24a87f918328a8b68ebcdef89ff7d24ce046c9c061f5fda6ad56a3874490aa",
+		"public/assets/favicon.ico": "a56231e3a98edd92576cbe93ebb96dd0f5b50a25a6e7996acb06868649f6296b",
+		"public/assets/apple-touch-icon.png": "a4f78dc379a6f9250c6acc603512aac4f3900341d2d7e0812e432221084da62d",
+		"public/assets/icon-32.png": "4d6db28f8e5ebbffa62ac690ebecf1936fe854f1263ee2d71e77ac99145bbd6b"
+	},
+	"dataset": {
+		"locations": [
+			{
+				"id": 1,
+				"name": "Box 1",
+				"name_key": "box 1",
+				"sort_key": "box 000000000001",
+				"is_default": 1,
+				"parent_id": null
+			},
+			{
+				"id": 2,
+				"name": "Living room",
+				"name_key": "living room",
+				"sort_key": "living room",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 3,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 4,
+				"name": "Garage",
+				"name_key": "garage",
+				"sort_key": "garage",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 5,
+				"name": "Basement",
+				"name_key": "basement",
+				"sort_key": "basement",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 6,
+				"name": "Attic",
+				"name_key": "attic",
+				"sort_key": "attic",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 7,
+				"name": "Shelf 2",
+				"name_key": "shelf 2",
+				"sort_key": "shelf 000000000002",
+				"is_default": 0,
+				"parent_id": 4
+			},
+			{
+				"id": 8,
+				"name": "Box 10",
+				"name_key": "box 10",
+				"sort_key": "box 000000000010",
+				"is_default": 0,
+				"parent_id": 7
+			}
+		],
+		"categories": [
+			{
+				"id": 1,
+				"name": "General",
+				"name_key": "general",
+				"sort_key": "general",
+				"is_default": 1
+			},
+			{
+				"id": 2,
+				"name": "Tools",
+				"name_key": "tools",
+				"sort_key": "tools",
+				"is_default": 0
+			},
+			{
+				"id": 3,
+				"name": "Electronics",
+				"name_key": "electronics",
+				"sort_key": "electronics",
+				"is_default": 0
+			},
+			{
+				"id": 4,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0
+			},
+			{
+				"id": 5,
+				"name": "Documents",
+				"name_key": "documents",
+				"sort_key": "documents",
+				"is_default": 0
+			},
+			{
+				"id": 6,
+				"name": "Hobby",
+				"name_key": "hobby",
+				"sort_key": "hobby",
+				"is_default": 0
+			},
+			{
+				"id": 7,
+				"name": "Clothing",
+				"name_key": "clothing",
+				"sort_key": "clothing",
+				"is_default": 0
+			},
+			{
+				"id": 8,
+				"name": "Shoes",
+				"name_key": "shoes",
+				"sort_key": "shoes",
+				"is_default": 0
+			},
+			{
+				"id": 9,
+				"name": "Books",
+				"name_key": "books",
+				"sort_key": "books",
+				"is_default": 0
+			},
+			{
+				"id": 10,
+				"name": "Lighting",
+				"name_key": "lighting",
+				"sort_key": "lighting",
+				"is_default": 0
+			},
+			{
+				"id": 11,
+				"name": "Food",
+				"name_key": "food",
+				"sort_key": "food",
+				"is_default": 0
+			}
+		],
+		"items": [
+			{
+				"id": 1,
+				"name": "Hammer",
+				"location_id": 7,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1999,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 1,
+				"notes": "claw",
+				"sort_key": "hammer",
+				"search": "hammer claw",
+				"created_at": "2026-01-02 08:00:00",
+				"updated_at": "2026-01-02 08:00:00"
+			},
+			{
+				"id": 2,
+				"name": "Apple",
+				"location_id": null,
+				"category_id": 11,
+				"quantity": 3,
+				"min_qty": 5,
+				"expires_on": "2026-06-10",
+				"value_cents": null,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "apple",
+				"search": "apple ",
+				"created_at": "2026-02-01 23:30:00",
+				"updated_at": "2026-02-01 23:30:00"
+			},
+			{
+				"id": 3,
+				"name": "Saw",
+				"location_id": 4,
+				"category_id": 2,
+				"quantity": 2,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 4550,
+				"lent_to": "Bob",
+				"lent_at": "2026-05-01",
+				"lent_due": "2026-06-01",
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "saw",
+				"search": "saw ",
+				"created_at": "2026-03-01 12:00:00",
+				"updated_at": "2026-03-01 12:00:00"
+			},
+			{
+				"id": 4,
+				"name": "Screwdriver set",
+				"location_id": 8,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1250,
+				"lent_to": "Ann",
+				"lent_at": "2026-05-01",
+				"lent_due": "2026-07-01",
+				"favourite": 0,
+				"notes": "philips",
+				"sort_key": "screwdriver set",
+				"search": "screwdriver set philips",
+				"created_at": "2026-04-15 00:30:00",
+				"updated_at": "2026-04-15 00:30:00"
+			},
+			{
+				"id": 5,
+				"name": "Milk",
+				"location_id": 6,
+				"category_id": 11,
+				"quantity": 0,
+				"min_qty": 1,
+				"expires_on": "2026-06-18",
+				"value_cents": 129,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "milk",
+				"search": "milk ",
+				"created_at": "2026-05-20 10:00:00",
+				"updated_at": "2026-05-20 10:00:00"
+			},
+			{
+				"id": 6,
+				"name": "Notebook",
+				"location_id": null,
+				"category_id": null,
+				"quantity": 7,
+				"min_qty": null,
+				"expires_on": "2027-01-01",
+				"value_cents": null,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "A5 dotted",
+				"sort_key": "notebook",
+				"search": "notebook a5 dotted",
+				"created_at": "2026-06-15 08:00:00",
+				"updated_at": "2026-06-15 08:00:00"
+			}
+		],
+		"tags": [
+			{
+				"id": 1,
+				"name": "winter",
+				"name_key": "winter",
+				"sort_key": "winter",
+				"created_at": "2026-01-01"
+			}
+		],
+		"item_tags": [
+			{
+				"item_id": 1,
+				"tag_id": 1
+			}
+		]
+	},
+	"state": {
+		"roles": [
+			{
+				"role_key": "admin",
+				"name": "Admin",
+				"perms": "[\"view\",\"create\",\"edit\",\"delete\",\"move\",\"bulk\",\"lend\",\"import\",\"export\",\"stocktake\",\"labels\",\"settings\",\"users\",\"backup\"]",
+				"builtin": 1
+			},
+			{
+				"role_key": "editor",
+				"name": "Editor",
+				"perms": "[\"view\",\"create\",\"edit\",\"delete\",\"move\",\"bulk\",\"lend\",\"import\",\"export\",\"stocktake\",\"labels\",\"backup\"]",
+				"builtin": 1
+			},
+			{
+				"role_key": "guest",
+				"name": "Guest",
+				"perms": "[\"view\"]",
+				"builtin": 1
+			},
+			{
+				"role_key": "viewer",
+				"name": "Viewer",
+				"perms": "[\"view\",\"export\",\"labels\",\"backup-only\"]",
+				"builtin": 1
+			}
+		],
+		"users": [
+			{
+				"id": 1,
+				"username": "admin",
+				"username_key": "admin",
+				"role": "admin"
+			},
+			{
+				"id": 2,
+				"username": "viewer",
+				"username_key": "viewer",
+				"role": "viewer"
+			}
+		],
+		"saved_filters": []
+	},
+	"settings": {
+		"app_name": "Apotheke",
+		"app_tagline": "the storehouse for your stuff",
+		"theme_default": "auto",
+		"accent": "#5b3b8e",
+		"default_sort": "recent",
+		"list_view": "grid",
+		"page_size": 4,
+		"search_typos": true,
+		"overview_open": true,
+		"expiry_soon_days": 30,
+		"currency": "EUR",
+		"currency_position": "after",
+		"money_format": "en",
+		"timezone": "UTC",
+		"saved_filters_max": 50
+	},
+	"answers": {
+		"filtersEmpty": {
+			"path": "/filters",
+			"method": "GET",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Saved filters · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-locs\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg></a>\n    <h1 class=\"title-sm\">Saved filters</h1>\n    <details class=\"menu\" id=\"menu\"><summary class=\"btn btn-ghost btn-round\" id=\"menu-btn\" aria-label=\"Menu\" title=\"Menu\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></summary><div class=\"menu-panel\" role=\"menu\"><form method=\"post\" action=\"/theme\" class=\"theme-form\" id=\"theme-form\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><input type=\"hidden\" name=\"back\" value=\"/filters\"><p class=\"menu-label\" id=\"theme-label\">Appearance</p><div class=\"seg seg-lg\" role=\"radiogroup\" aria-labelledby=\"theme-label\"><button name=\"theme\" value=\"auto\" role=\"radio\" aria-checked=\"true\" class=\"seg-btn on\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17A8.5 8.5 0 0 0 12 3.5z\" fill=\"currentColor\"/></svg><span>Auto</span></button><button name=\"theme\" value=\"light\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg><span>Light</span></button><button name=\"theme\" value=\"dark\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/></svg><span>Dark</span></button></div></form><a class=\"menu-item\" href=\"/locations\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg> Locations</a><a class=\"menu-item\" href=\"/categories\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\"/></svg> Categories</a><a class=\"menu-item\" href=\"/barcode\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg> Find by barcode</a><a class=\"menu-item\" href=\"/labels\" role=\"menuitem\" id=\"menu-labels\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Print QR labels</a><a class=\"menu-item\" href=\"/export.csv\" role=\"menuitem\" id=\"menu-export\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg> Export CSV</a><a class=\"menu-item\" href=\"/import\" role=\"menuitem\" id=\"menu-import\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Import CSV</a><a class=\"menu-item\" href=\"/lent\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M12 15v2\"/></svg> Lent out</a><a class=\"menu-item\" href=\"/stocktake\" role=\"menuitem\" id=\"menu-stocktake\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg> Stocktake</a><a class=\"menu-item\" href=\"/activity\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg> Recent activity</a><a class=\"menu-item\" href=\"/backup\" role=\"menuitem\" id=\"menu-backup\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Backup &amp; restore</a><a class=\"menu-item\" href=\"/settings\" role=\"menuitem\" id=\"menu-settings\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/></svg> Settings</a><a class=\"menu-item\" href=\"/account\" role=\"menuitem\" id=\"menu-account\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg> <span>admin <small class=\"menu-role\">Admin</small></span></a><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><button class=\"menu-item\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/></svg> Sign out</button></form></div></details>  </div>\n</header>\n<main class=\"wrap narrow\">\n  <div class=\"err\" role=\"alert\" hidden></div>\n  <p class=\"hint\">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n    <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/></svg><p>No saved filters yet.</p><a class=\"btn\" href=\"/\">Go to the list</a></div>\n  </main>\n\n</body>\n</html>\n",
+			"bodySha256": "95d26fadf771e212b78cb3a7008a03a4efd90601d6a4d3604096f3e814df63cd",
+			"bodyLength": 8422,
+			"request": {
+				"method": "GET",
+				"path": "/filters",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"filtersHead": {
+			"path": "/filters",
+			"method": "HEAD",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "HEAD",
+				"path": "/filters",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"createNoName": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Give the filter a name.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "e949f20f0f4ddb72b990be88c10ec79217d4427c294a62eb77b6b447a21ee6c0",
+			"bodyLength": 1689,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						""
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"createNoNameJson": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":false,\"error\":\"Give the filter a name.\"}",
+			"bodySha256": "7969381d6cbf10f6c49be8a1470c14f2b4a2b1f84dae5c466b2bce4c1af36f55",
+			"bodyLength": 46,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						""
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": true,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"createNoQuery": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Choose a search, filter or sort first – there is nothing to save.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "b8e6372a8a731fa305cdf319be027c355fbe193959fd506b4db263c7587e7e5d",
+			"bodyLength": 1733,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"Just a name"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"createOk": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?q=garage&sort=value&filter_saved=1",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"Garage things"
+					],
+					[
+						"q",
+						"garage"
+					],
+					[
+						"sort",
+						"value"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"createOkJson": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":true,\"id\":2,\"html\":\"<a class=\\\"achip sfchip\\\" href=\\\"/?q=garage&amp;sort=value\\\" data-query=\\\"q=garage&amp;sort=value\\\"><svg class=\\\"i\\\" viewBox=\\\"0 0 24 24\\\" aria-hidden=\\\"true\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"><path d=\\\"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\\\"/></svg><span>Garage things</span></a><a class=\\\"achip sfchip is-on\\\" href=\\\"/?loc=4&amp;tag=1\\\" data-query=\\\"loc=4&amp;tag=1\\\" aria-current=\\\"true\\\"><svg class=\\\"i\\\" viewBox=\\\"0 0 24 24\\\" aria-hidden=\\\"true\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"><path d=\\\"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\\\"/></svg><span>Winter shelf</span></a><a class=\\\"achip sfchip-manage\\\" href=\\\"/filters\\\" aria-label=\\\"Manage saved filters\\\"><svg class=\\\"i\\\" viewBox=\\\"0 0 24 24\\\" aria-hidden=\\\"true\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\"><path d=\\\"M4 20h4L19 9l-4-4L4 16z\\\"/><path d=\\\"m13.5 6.5 4 4\\\"/></svg><span>Edit</span></a>\"}",
+			"bodySha256": "c4529a8b5cc51be14532bfa06c8b7857f5080337e76c89f2b0333a4ffccb5825",
+			"bodyLength": 1161,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"Winter shelf"
+					],
+					[
+						"loc",
+						"4"
+					],
+					[
+						"tag",
+						"1"
+					]
+				],
+				"json": true,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"duplicatePage": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 409,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>A saved filter called “Garage things” already exists.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "5b93db0aa56e1a985fa42db87cebcf7bbb1a1734b7f722c2a5383e2e0220f088",
+			"bodyLength": 1723,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"garage THINGS"
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"duplicateJson": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 409,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":false,\"error\":\"A saved filter called “Garage things” already exists.\"}",
+			"bodySha256": "e7f4ff495ed81c0375e86f7fcb73da3c918633917c35517041a4d6b54d134d7b",
+			"bodyLength": 80,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"garage THINGS"
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": true,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"createTrimmed": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?cat=2&filter_saved=3",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+					],
+					[
+						"cat",
+						"2"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"filtersThree": {
+			"path": "/filters",
+			"method": "GET",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Saved filters · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-locs\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg></a>\n    <h1 class=\"title-sm\">Saved filters</h1>\n    <details class=\"menu\" id=\"menu\"><summary class=\"btn btn-ghost btn-round\" id=\"menu-btn\" aria-label=\"Menu\" title=\"Menu\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></summary><div class=\"menu-panel\" role=\"menu\"><form method=\"post\" action=\"/theme\" class=\"theme-form\" id=\"theme-form\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><input type=\"hidden\" name=\"back\" value=\"/filters\"><p class=\"menu-label\" id=\"theme-label\">Appearance</p><div class=\"seg seg-lg\" role=\"radiogroup\" aria-labelledby=\"theme-label\"><button name=\"theme\" value=\"auto\" role=\"radio\" aria-checked=\"true\" class=\"seg-btn on\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17A8.5 8.5 0 0 0 12 3.5z\" fill=\"currentColor\"/></svg><span>Auto</span></button><button name=\"theme\" value=\"light\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg><span>Light</span></button><button name=\"theme\" value=\"dark\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/></svg><span>Dark</span></button></div></form><a class=\"menu-item\" href=\"/locations\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg> Locations</a><a class=\"menu-item\" href=\"/categories\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\"/></svg> Categories</a><a class=\"menu-item\" href=\"/barcode\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg> Find by barcode</a><a class=\"menu-item\" href=\"/labels\" role=\"menuitem\" id=\"menu-labels\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Print QR labels</a><a class=\"menu-item\" href=\"/export.csv\" role=\"menuitem\" id=\"menu-export\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg> Export CSV</a><a class=\"menu-item\" href=\"/import\" role=\"menuitem\" id=\"menu-import\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Import CSV</a><a class=\"menu-item\" href=\"/lent\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M12 15v2\"/></svg> Lent out</a><a class=\"menu-item\" href=\"/stocktake\" role=\"menuitem\" id=\"menu-stocktake\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg> Stocktake</a><a class=\"menu-item\" href=\"/activity\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg> Recent activity</a><a class=\"menu-item\" href=\"/backup\" role=\"menuitem\" id=\"menu-backup\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Backup &amp; restore</a><a class=\"menu-item\" href=\"/settings\" role=\"menuitem\" id=\"menu-settings\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/></svg> Settings</a><a class=\"menu-item\" href=\"/account\" role=\"menuitem\" id=\"menu-account\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg> <span>admin <small class=\"menu-role\">Admin</small></span></a><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><button class=\"menu-item\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/></svg> Sign out</button></form></div></details>  </div>\n</header>\n<main class=\"wrap narrow\">\n  <div class=\"err\" role=\"alert\" hidden></div>\n  <p class=\"hint\">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n    <ul class=\"loclist\" id=\"sflist\">\n        <li class=\"loc\" id=\"sf-1\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?q=garage&amp;sort=value\">Garage things</a>\n        <span class=\"loc-count sf-desc\">“garage” · sorted by Value (highest first)</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/1/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Garage things\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Garage things”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/1/delete\" data-confirm=\"Delete the saved filter “Garage things”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-2\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?loc=4&amp;tag=1\">Winter shelf</a>\n        <span class=\"loc-count sf-desc\">Garage · #winter</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/2/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Winter shelf\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Winter shelf”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/2/delete\" data-confirm=\"Delete the saved filter “Winter shelf”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-3\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?cat=2\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</a>\n        <span class=\"loc-count sf-desc\">Tools</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/3/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/3/delete\" data-confirm=\"Delete the saved filter “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n      </ul>\n  </main>\n\n</body>\n</html>\n",
+			"bodySha256": "e44d495b1f9e77a98264ce0c3835bc31b8e72f922d1924e473e6c513c2c249c1",
+			"bodyLength": 12738,
+			"request": {
+				"method": "GET",
+				"path": "/filters",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"renameSelf": {
+			"path": "/filters/1/rename",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/filters?done=renamed",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/filters/1/rename",
+				"form": [
+					[
+						"name",
+						"Garage things"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"renameOk": {
+			"path": "/filters/1/rename",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/filters?done=renamed",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/filters/1/rename",
+				"form": [
+					[
+						"name",
+						"Garage gear"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"filtersRenamed": {
+			"path": "/filters?done=renamed",
+			"method": "GET",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Saved filters · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-locs\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg></a>\n    <h1 class=\"title-sm\">Saved filters</h1>\n    <details class=\"menu\" id=\"menu\"><summary class=\"btn btn-ghost btn-round\" id=\"menu-btn\" aria-label=\"Menu\" title=\"Menu\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></summary><div class=\"menu-panel\" role=\"menu\"><form method=\"post\" action=\"/theme\" class=\"theme-form\" id=\"theme-form\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><input type=\"hidden\" name=\"back\" value=\"/filters?done=renamed\"><p class=\"menu-label\" id=\"theme-label\">Appearance</p><div class=\"seg seg-lg\" role=\"radiogroup\" aria-labelledby=\"theme-label\"><button name=\"theme\" value=\"auto\" role=\"radio\" aria-checked=\"true\" class=\"seg-btn on\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17A8.5 8.5 0 0 0 12 3.5z\" fill=\"currentColor\"/></svg><span>Auto</span></button><button name=\"theme\" value=\"light\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg><span>Light</span></button><button name=\"theme\" value=\"dark\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/></svg><span>Dark</span></button></div></form><a class=\"menu-item\" href=\"/locations\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg> Locations</a><a class=\"menu-item\" href=\"/categories\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\"/></svg> Categories</a><a class=\"menu-item\" href=\"/barcode\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg> Find by barcode</a><a class=\"menu-item\" href=\"/labels\" role=\"menuitem\" id=\"menu-labels\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Print QR labels</a><a class=\"menu-item\" href=\"/export.csv\" role=\"menuitem\" id=\"menu-export\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg> Export CSV</a><a class=\"menu-item\" href=\"/import\" role=\"menuitem\" id=\"menu-import\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Import CSV</a><a class=\"menu-item\" href=\"/lent\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M12 15v2\"/></svg> Lent out</a><a class=\"menu-item\" href=\"/stocktake\" role=\"menuitem\" id=\"menu-stocktake\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg> Stocktake</a><a class=\"menu-item\" href=\"/activity\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg> Recent activity</a><a class=\"menu-item\" href=\"/backup\" role=\"menuitem\" id=\"menu-backup\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Backup &amp; restore</a><a class=\"menu-item\" href=\"/settings\" role=\"menuitem\" id=\"menu-settings\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/></svg> Settings</a><a class=\"menu-item\" href=\"/account\" role=\"menuitem\" id=\"menu-account\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg> <span>admin <small class=\"menu-role\">Admin</small></span></a><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><button class=\"menu-item\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/></svg> Sign out</button></form></div></details>  </div>\n</header>\n<main class=\"wrap narrow\">\n  <div class=\"err\" role=\"alert\" hidden></div>\n  <p class=\"hint\">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n    <ul class=\"loclist\" id=\"sflist\">\n        <li class=\"loc\" id=\"sf-1\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?q=garage&amp;sort=value\">Garage gear</a>\n        <span class=\"loc-count sf-desc\">“garage” · sorted by Value (highest first)</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/1/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Garage gear\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Garage gear”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/1/delete\" data-confirm=\"Delete the saved filter “Garage gear”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-2\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?loc=4&amp;tag=1\">Winter shelf</a>\n        <span class=\"loc-count sf-desc\">Garage · #winter</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/2/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Winter shelf\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Winter shelf”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/2/delete\" data-confirm=\"Delete the saved filter “Winter shelf”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-3\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?cat=2\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</a>\n        <span class=\"loc-count sf-desc\">Tools</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/3/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/3/delete\" data-confirm=\"Delete the saved filter “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n      </ul>\n  </main>\n<div class=\"toast\" role=\"status\">Filter renamed</div>\n</body>\n</html>\n",
+			"bodySha256": "0b6bea90182ab38810d029fa7793e2ca290de616d35ce9bd9483f233cdb9f710",
+			"bodyLength": 12796,
+			"request": {
+				"method": "GET",
+				"path": "/filters?done=renamed",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"renameDuplicate": {
+			"path": "/filters/2/rename",
+			"method": "POST",
+			"status": 409,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Saved filters · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-locs\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg></a>\n    <h1 class=\"title-sm\">Saved filters</h1>\n    <details class=\"menu\" id=\"menu\"><summary class=\"btn btn-ghost btn-round\" id=\"menu-btn\" aria-label=\"Menu\" title=\"Menu\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></summary><div class=\"menu-panel\" role=\"menu\"><form method=\"post\" action=\"/theme\" class=\"theme-form\" id=\"theme-form\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><input type=\"hidden\" name=\"back\" value=\"/filters/2/rename\"><p class=\"menu-label\" id=\"theme-label\">Appearance</p><div class=\"seg seg-lg\" role=\"radiogroup\" aria-labelledby=\"theme-label\"><button name=\"theme\" value=\"auto\" role=\"radio\" aria-checked=\"true\" class=\"seg-btn on\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17A8.5 8.5 0 0 0 12 3.5z\" fill=\"currentColor\"/></svg><span>Auto</span></button><button name=\"theme\" value=\"light\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg><span>Light</span></button><button name=\"theme\" value=\"dark\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/></svg><span>Dark</span></button></div></form><a class=\"menu-item\" href=\"/locations\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg> Locations</a><a class=\"menu-item\" href=\"/categories\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\"/></svg> Categories</a><a class=\"menu-item\" href=\"/barcode\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg> Find by barcode</a><a class=\"menu-item\" href=\"/labels\" role=\"menuitem\" id=\"menu-labels\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Print QR labels</a><a class=\"menu-item\" href=\"/export.csv\" role=\"menuitem\" id=\"menu-export\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg> Export CSV</a><a class=\"menu-item\" href=\"/import\" role=\"menuitem\" id=\"menu-import\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Import CSV</a><a class=\"menu-item\" href=\"/lent\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M12 15v2\"/></svg> Lent out</a><a class=\"menu-item\" href=\"/stocktake\" role=\"menuitem\" id=\"menu-stocktake\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg> Stocktake</a><a class=\"menu-item\" href=\"/activity\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg> Recent activity</a><a class=\"menu-item\" href=\"/backup\" role=\"menuitem\" id=\"menu-backup\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Backup &amp; restore</a><a class=\"menu-item\" href=\"/settings\" role=\"menuitem\" id=\"menu-settings\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/></svg> Settings</a><a class=\"menu-item\" href=\"/account\" role=\"menuitem\" id=\"menu-account\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg> <span>admin <small class=\"menu-role\">Admin</small></span></a><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><button class=\"menu-item\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/></svg> Sign out</button></form></div></details>  </div>\n</header>\n<main class=\"wrap narrow\">\n  <div class=\"err\" role=\"alert\">A saved filter called “Garage gear” already exists.</div>\n  <p class=\"hint\">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n    <ul class=\"loclist\" id=\"sflist\">\n        <li class=\"loc\" id=\"sf-1\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?q=garage&amp;sort=value\">Garage gear</a>\n        <span class=\"loc-count sf-desc\">“garage” · sorted by Value (highest first)</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/1/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Garage gear\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Garage gear”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/1/delete\" data-confirm=\"Delete the saved filter “Garage gear”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-2\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?loc=4&amp;tag=1\">Winter shelf</a>\n        <span class=\"loc-count sf-desc\">Garage · #winter</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/2/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Winter shelf\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Winter shelf”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/2/delete\" data-confirm=\"Delete the saved filter “Winter shelf”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-3\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?cat=2\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</a>\n        <span class=\"loc-count sf-desc\">Tools</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/3/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/3/delete\" data-confirm=\"Delete the saved filter “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n      </ul>\n  </main>\n\n</body>\n</html>\n",
+			"bodySha256": "682e1cb52656f2bc264852278ff19030bedb43fc41929c9f7add0f9be29e1b06",
+			"bodyLength": 12787,
+			"request": {
+				"method": "POST",
+				"path": "/filters/2/rename",
+				"form": [
+					[
+						"name",
+						"Garage gear"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"deleteOk": {
+			"path": "/filters/3/delete",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/filters?done=deleted",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/filters/3/delete",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"filtersDeleted": {
+			"path": "/filters?done=deleted",
+			"method": "GET",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Saved filters · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-locs\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg></a>\n    <h1 class=\"title-sm\">Saved filters</h1>\n    <details class=\"menu\" id=\"menu\"><summary class=\"btn btn-ghost btn-round\" id=\"menu-btn\" aria-label=\"Menu\" title=\"Menu\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></summary><div class=\"menu-panel\" role=\"menu\"><form method=\"post\" action=\"/theme\" class=\"theme-form\" id=\"theme-form\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><input type=\"hidden\" name=\"back\" value=\"/filters?done=deleted\"><p class=\"menu-label\" id=\"theme-label\">Appearance</p><div class=\"seg seg-lg\" role=\"radiogroup\" aria-labelledby=\"theme-label\"><button name=\"theme\" value=\"auto\" role=\"radio\" aria-checked=\"true\" class=\"seg-btn on\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17A8.5 8.5 0 0 0 12 3.5z\" fill=\"currentColor\"/></svg><span>Auto</span></button><button name=\"theme\" value=\"light\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg><span>Light</span></button><button name=\"theme\" value=\"dark\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/></svg><span>Dark</span></button></div></form><a class=\"menu-item\" href=\"/locations\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg> Locations</a><a class=\"menu-item\" href=\"/categories\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\"/></svg> Categories</a><a class=\"menu-item\" href=\"/barcode\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg> Find by barcode</a><a class=\"menu-item\" href=\"/labels\" role=\"menuitem\" id=\"menu-labels\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Print QR labels</a><a class=\"menu-item\" href=\"/export.csv\" role=\"menuitem\" id=\"menu-export\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg> Export CSV</a><a class=\"menu-item\" href=\"/import\" role=\"menuitem\" id=\"menu-import\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Import CSV</a><a class=\"menu-item\" href=\"/lent\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M12 15v2\"/></svg> Lent out</a><a class=\"menu-item\" href=\"/stocktake\" role=\"menuitem\" id=\"menu-stocktake\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg> Stocktake</a><a class=\"menu-item\" href=\"/activity\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg> Recent activity</a><a class=\"menu-item\" href=\"/backup\" role=\"menuitem\" id=\"menu-backup\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Backup &amp; restore</a><a class=\"menu-item\" href=\"/settings\" role=\"menuitem\" id=\"menu-settings\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/></svg> Settings</a><a class=\"menu-item\" href=\"/account\" role=\"menuitem\" id=\"menu-account\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg> <span>admin <small class=\"menu-role\">Admin</small></span></a><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><button class=\"menu-item\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/></svg> Sign out</button></form></div></details>  </div>\n</header>\n<main class=\"wrap narrow\">\n  <div class=\"err\" role=\"alert\" hidden></div>\n  <p class=\"hint\">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n    <ul class=\"loclist\" id=\"sflist\">\n        <li class=\"loc\" id=\"sf-1\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?q=garage&amp;sort=value\">Garage gear</a>\n        <span class=\"loc-count sf-desc\">“garage” · sorted by Value (highest first)</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/1/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Garage gear\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Garage gear”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/1/delete\" data-confirm=\"Delete the saved filter “Garage gear”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-2\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?loc=4&amp;tag=1\">Winter shelf</a>\n        <span class=\"loc-count sf-desc\">Garage · #winter</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/2/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Winter shelf\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Winter shelf”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/2/delete\" data-confirm=\"Delete the saved filter “Winter shelf”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n      </ul>\n  </main>\n<div class=\"toast\" role=\"status\">Filter deleted</div>\n</body>\n</html>\n",
+			"bodySha256": "58df92bf9b883f7cae422a0f0ae04efe4806bf14ba75bd8321dd91645ce1a6fa",
+			"bodyLength": 11161,
+			"request": {
+				"method": "GET",
+				"path": "/filters?done=deleted",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"actNotFound": {
+			"path": "/filters/999/delete",
+			"method": "POST",
+			"status": 404,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Saved filter not found.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "9ee56a19abb8788c35e4e809cbf8447fa8379700cf0f05faa5d23d46c7c639c5",
+			"bodyLength": 1689,
+			"request": {
+				"method": "POST",
+				"path": "/filters/999/delete",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"limitJson": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":false,\"error\":\"You can keep up to 2 saved filters. Delete one first.\"}",
+			"bodySha256": "12ecb736e7ca6c94f2d499275383eefe8dfade0440c65b31b36968ba0e615641",
+			"bodyLength": 76,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"Fourth"
+					],
+					[
+						"q",
+						"hammer"
+					]
+				],
+				"json": true,
+				"setup": "setting:saved_filters_max=2",
+				"who": "admin",
+				"csrf": true
+			}
+		},
+		"createNoCsrf": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 419,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your session expired. Reload the page and try again.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "09ca01a129b2d61de11f55c4e4b2387e65136e550a902824f60c522a13a581ba",
+			"bodyLength": 1718,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"No token"
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"renameNoCsrf": {
+			"path": "/filters/1/rename",
+			"method": "POST",
+			"status": 419,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your session expired. Reload the page and try again.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "09ca01a129b2d61de11f55c4e4b2387e65136e550a902824f60c522a13a581ba",
+			"bodyLength": 1718,
+			"request": {
+				"method": "POST",
+				"path": "/filters/1/rename",
+				"form": [
+					[
+						"name",
+						"Nope"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false
+			}
+		},
+		"filtersViewer": {
+			"path": "/filters",
+			"method": "GET",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Saved filters · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-locs role-viewer no-create no-edit no-delete no-move no-bulk no-lend no-import no-stocktake no-settings no-users no-restore\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" aria-label=\"Back\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 5l-7 7 7 7\"/></svg></a>\n    <h1 class=\"title-sm\">Saved filters</h1>\n    <details class=\"menu\" id=\"menu\"><summary class=\"btn btn-ghost btn-round\" id=\"menu-btn\" aria-label=\"Menu\" title=\"Menu\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg></summary><div class=\"menu-panel\" role=\"menu\"><form method=\"post\" action=\"/theme\" class=\"theme-form\" id=\"theme-form\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><input type=\"hidden\" name=\"back\" value=\"/filters\"><p class=\"menu-label\" id=\"theme-label\">Appearance</p><div class=\"seg seg-lg\" role=\"radiogroup\" aria-labelledby=\"theme-label\"><button name=\"theme\" value=\"auto\" role=\"radio\" aria-checked=\"true\" class=\"seg-btn on\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17A8.5 8.5 0 0 0 12 3.5z\" fill=\"currentColor\"/></svg><span>Auto</span></button><button name=\"theme\" value=\"light\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg><span>Light</span></button><button name=\"theme\" value=\"dark\" role=\"radio\" aria-checked=\"false\" class=\"seg-btn\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/></svg><span>Dark</span></button></div></form><a class=\"menu-item\" href=\"/locations\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg> Locations</a><a class=\"menu-item\" href=\"/categories\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z\"/><circle cx=\"8\" cy=\"8\" r=\"1.6\"/></svg> Categories</a><a class=\"menu-item\" href=\"/barcode\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg> Find by barcode</a><a class=\"menu-item\" href=\"/labels\" role=\"menuitem\" id=\"menu-labels\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Print QR labels</a><a class=\"menu-item\" href=\"/export.csv\" role=\"menuitem\" id=\"menu-export\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg> Export CSV</a><a class=\"menu-item\" href=\"/lent\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M12 15v2\"/></svg> Lent out</a><a class=\"menu-item\" href=\"/activity\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg> Recent activity</a><a class=\"menu-item\" href=\"/backup\" role=\"menuitem\" id=\"menu-backup\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4\"/></svg> Backup &amp; restore</a><a class=\"menu-item\" href=\"/account\" role=\"menuitem\" id=\"menu-account\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg> <span>viewer <small class=\"menu-role\">Viewer</small></span></a><form method=\"post\" action=\"/logout\"><input type=\"hidden\" name=\"csrf\" value=\"<csrf>\"><button class=\"menu-item\" role=\"menuitem\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/></svg> Sign out</button></form></div></details>  </div>\n</header>\n<main class=\"wrap narrow\">\n  <div class=\"err\" role=\"alert\" hidden></div>\n  <p class=\"hint\">Set up a search, filters and sort on the list, then tap <b>Save filter</b>. Saved filters appear as chips above the list.</p>\n    <ul class=\"loclist\" id=\"sflist\">\n        <li class=\"loc\" id=\"sf-1\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?q=garage&amp;sort=value\">Garage gear</a>\n        <span class=\"loc-count sf-desc\">“garage” · sorted by Value (highest first)</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/1/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Garage gear\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Garage gear”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/1/delete\" data-confirm=\"Delete the saved filter “Garage gear”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n        <li class=\"loc\" id=\"sf-2\">\n      <div class=\"loc-main sf-main\">\n        <a class=\"loc-name\" href=\"/?loc=4&amp;tag=1\">Winter shelf</a>\n        <span class=\"loc-count sf-desc\">Garage · #winter</span>\n      </div>\n      <details class=\"loc-more\">\n        <summary><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg> Edit</summary>\n        <div class=\"loc-actions\">\n          <form method=\"post\" action=\"/filters/2/rename\" class=\"loc-rename\">\n            <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n            <input type=\"text\" name=\"name\" value=\"Winter shelf\" required maxlength=\"60\" autocomplete=\"off\" aria-label=\"Rename “Winter shelf”\">\n            <button class=\"btn\">Rename</button>\n          </form>\n          <div class=\"loc-btns\">\n            <form method=\"post\" action=\"/filters/2/delete\" data-confirm=\"Delete the saved filter “Winter shelf”?\">\n              <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n              <button class=\"btn btn-danger\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3\"/></svg> Delete</button>\n            </form>\n          </div>\n        </div>\n      </details>\n    </li>\n      </ul>\n  </main>\n\n</body>\n</html>\n",
+			"bodySha256": "3e140936daa7f38c2dd67a9445758da8cff0315d39a37304ce6ed0105e25a3b7",
+			"bodyLength": 10192,
+			"request": {
+				"method": "GET",
+				"path": "/filters",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "viewer",
+				"csrf": false
+			}
+		},
+		"createViewer": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 403,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"role-viewer no-create no-edit no-delete no-move no-bulk no-lend no-import no-stocktake no-settings no-users no-restore\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your role (Viewer) does not allow this – it needs the “Edit” permission. Ask an admin.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "437297f04da4a7379706f6c1e85e50fc62fb2ee6746e5cb6e51ab29f616131ef",
+			"bodyLength": 1876,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"Viewer"
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "viewer",
+				"csrf": true
+			}
+		},
+		"filtersSignedOut": {
+			"path": "/filters",
+			"method": "GET",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"location": "/login",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "GET",
+				"path": "/filters",
+				"form": null,
+				"json": false,
+				"setup": null,
+				"who": "anon",
+				"csrf": false
+			}
+		},
+		"createSignedOut": {
+			"path": "/filters",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"location": "/login",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/filters",
+				"form": [
+					[
+						"name",
+						"Anon"
+					],
+					[
+						"q",
+						"garage"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "anon",
+				"csrf": false
+			}
+		}
+	}
+}

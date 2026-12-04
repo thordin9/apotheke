@@ -39,6 +39,7 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
+import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
@@ -218,6 +219,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// not a second route.
 	["\\Apotheke\\Catalog\\Controllers\\ListController::index", listIndex],
 	["\\Apotheke\\Catalog\\Controllers\\ListController::stats", listStats],
+	// P2 S2.2c, D416: the saved filters (`view` for the page, `edit` for its two POSTs) — v3's
+	// `FilterController::index|create|act`, `routes.generated.ts:48`/`:124` and `:179`/`:180`.
+	["\\Apotheke\\Catalog\\Controllers\\FilterController::index", filtersIndex],
+	["\\Apotheke\\Catalog\\Controllers\\FilterController::create", filtersCreate],
+	["\\Apotheke\\Catalog\\Controllers\\FilterController::act/$1/$2", filtersAct],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],
