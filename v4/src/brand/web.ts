@@ -72,7 +72,12 @@ const settingFlag = (values: Map<string, SettingValue>, key: string): boolean =>
 };
 
 /** The store this Worker's installation reads: `brand/<name>` under the same prefix `Blobs` uses. */
-const store = (): BrandStore => new BrandStore(new R2Blobs(env.BLOBS, INSTALLATION_ID));
+/**
+ * The install's own brand store over R2 (`LocalBrandStore`'s v4 subject). Exported since S2.1d-e-b
+ * (D364) for the two callers outside this file: the appearance page, which prints `logoUrl()`, and
+ * `resetSection('appearance')`, which clears it.
+ */
+export const brandStore = (): BrandStore => new BrandStore(new R2Blobs(env.BLOBS, INSTALLATION_ID));
 
 /** `BrandingController::plain()`: status, type, one cache header, the body. */
 const plain = (
@@ -121,8 +126,20 @@ export const labels = async (ctx: Ctx): Promise<Response> => {
 	return css(ctx, body);
 };
 
-/** `Branding::logoUrl()`: the stored logo when `logo` names one the store holds, else the bundled icon. */
-const logoUrl = async (
+/**
+ * `Branding::logoUrl()`: the stored logo when `logo` names one the store holds, else the bundled
+ * icon. Exported since S2.1d-e-b (D364): the appearance page prints the same answer in
+ * `img#logo-current`, and one derivation is what keeps the card and the manifest from disagreeing.
+ */
+/**
+ * `Branding::logoUrl()` for a caller that already holds the settings: the appearance card's
+ * `img#logo-current`. One derivation with the manifest's, so a logo that is stored but missing (or
+ * missing but stored) reads the same in both places.
+ */
+export const logoUrlFor = async (values: Map<string, SettingValue>): Promise<string> =>
+	logoUrl(values, brandStore(), settingText(values, "logo"));
+
+export const logoUrl = async (
 	values: Map<string, SettingValue>,
 	brand: BrandStore,
 	logo: string,
@@ -159,7 +176,7 @@ const iconUrl = async (
  */
 export const manifest = async (ctx: Ctx): Promise<Response> => {
 	const values = await settingsValues(ctx.session.sql);
-	const brand = store();
+	const brand = brandStore();
 	const accent = settingText(values, "accent");
 	const logo = settingText(values, "logo");
 	const iconBackground = settingText(values, "icon_background");
@@ -223,7 +240,7 @@ export const favicon = async (ctx: Ctx): Promise<Response> => {
 			"Content-Length": String(bytes.byteLength),
 		});
 	if (settingText(values, "logo") === "png") {
-		const own = await store().read("favicon.ico");
+		const own = await brandStore().read("favicon.ico");
 		if (own !== null) {
 			return icon(new Uint8Array(own));
 		}
@@ -242,7 +259,7 @@ export const brand = async (ctx: Ctx): Promise<Response> => {
 	if (!/^[a-z0-9.-]+$/.test(name) || BRAND_FILES[name] === undefined) {
 		return new Response(null, { status: 404 });
 	}
-	const bytes = await store().read(name);
+	const bytes = await brandStore().read(name);
 	if (bytes === null) {
 		// The name is allowed and the store has no file: the same 404, not an empty 200.
 		return new Response(null, { status: 404 });

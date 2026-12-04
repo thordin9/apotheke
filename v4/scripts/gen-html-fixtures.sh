@@ -163,6 +163,11 @@ capture_jar settingsList /settings/list
 capture_jar settingsLimits /settings/limits
 capture_jar settingsLabels /settings/labels
 capture_jar settingsUploads /settings/uploads
+# The appearance section (plan S2.1d-e-b, D364): the only section whose page carries an extra before
+# the form (`appearanceExtra()`, the logo card) and a preview after the accent field
+# (`accentPreview()`, the ten presets and the two contrast panes). At default, so `logo` is empty and
+# the `#logo-reset` branch is not printed.
+capture_jar settingsAppearance /settings/appearance
 
 # The page prints the session's CSRF token in its meta tag and in four hidden fields. It is the only
 # value normalised (D326): the fixture stores `<csrf>` where the token was, and the golden test does
@@ -231,6 +236,26 @@ capture_jar settingsReset "/settings/general?done=reset"
 STATUS=$(post_general settingsRefused "app_name=$LONG_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
 [ "$STATUS" = "422" ] || { echo "the refused save answered $STATUS, not 422" >&2; exit 1; }
 
+# The appearance section's write (plan S2.1d-e-b, D364): a save of a colour the default is not, so the
+# page after it prints the stored value, the `on` swatch moves and `#accent-warn` stops being hidden.
+# The three values are the page's own three fields: `accent`, `theme_default` and `icon_background`,
+# the first two read out of the export rather than invented here.
+THEME_DEFAULT=$(node -p "JSON.parse(require('fs').readFileSync('$DATA/settingsExport.html','utf8')).settings.theme_default")
+ICON_BACKGROUND=$(node -p "JSON.parse(require('fs').readFileSync('$DATA/settingsExport.html','utf8')).settings.icon_background")
+SAVED_ACCENT="#ffe600"
+node -e "require('fs').writeFileSync(process.argv[4], JSON.stringify({accent: process.argv[1], theme_default: process.argv[2], icon_background: process.argv[3]}))" \
+  "$SAVED_ACCENT" "$THEME_DEFAULT" "$ICON_BACKGROUND" "$DATA/appearance-values.json"
+
+APPEARANCE_STATUS=$(curl -sS -b "$JAR" -c "$JAR" -D "$DATA/appearancePost.headers" -o "$DATA/appearancePost.html" -w '%{http_code}' \
+  -H "Origin: $BASE" -H "Referer: $BASE/settings/appearance" \
+  --data-urlencode "csrf=$TOKEN" --data-urlencode "accent=$SAVED_ACCENT" \
+  --data-urlencode "theme_default=$THEME_DEFAULT" --data-urlencode "icon_background=$ICON_BACKGROUND" \
+  "$BASE/settings/appearance")
+[ "$APPEARANCE_STATUS" = "303" ] || { echo "the appearance save answered $APPEARANCE_STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/appearance?done=saved" "$DATA/appearancePost.headers" ||
+  { echo "the appearance save did not redirect to ?done=saved: see $DATA/appearancePost.headers" >&2; exit 1; }
+capture_jar settingsAppearanceSaved "/settings/appearance?done=saved"
+
 # The two answers the POSTs above cannot show (D346/D347): the 303 that carries the `Location`, and
 # the 200 JSON a fetch form reads instead of it. Both are captured WITHOUT `-L`, so the 3xx is the
 # answer; PHP's session cache limiter has already sent `Cache-Control`, `Pragma` and `Expires` by
@@ -258,6 +283,7 @@ header_json() { # out status headers-file — the answer's status and every stab
 
 header_json "$DATA/save-redirect.json" "$SAVE_STATUS" "$DATA/savePost.headers"
 header_json "$DATA/reset-redirect.json" "$RESET_STATUS" "$DATA/resetPost.headers"
+header_json "$DATA/appearance-redirect.json" "$APPEARANCE_STATUS" "$DATA/appearancePost.headers"
 
 post_fetch() { # name path field-value-pairs... — the same form, posted as the menu's script posts it
   local name="$1" path="$2"; shift 2

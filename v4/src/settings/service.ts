@@ -25,9 +25,10 @@
 //     `:520-522` and of the two sign-in questions (`:291`, `:309`). P6's, and `HostedLimits` has no v4
 //     subject. `save()` therefore has no `hostedProblem()` step, which is exactly v3's behaviour on a
 //     self-hosted install (`HostedLimits::off()`), not a narrowing.
-//   * **`resetSection('appearance')`** `:354-368` — carried for every other section since S2.1d-d
-//     (D343); the `appearance` branch also clears the brand store (`BrandStore::clear()`, S5c's
-//     block), so that one section is refused by name rather than half-reset.
+//   * **`resetSection('appearance')`** `:354-369` — carried whole since S2.1d-e-b (D364): its branch
+//     `:360-364` appends `logo`, clears the brand store (`BrandStore::clear()`) and stores `logo` empty
+//     before the section's own defaults, which is four statements and one order. The store arrives as
+//     an injected dep (`SettingsDeps.brand`), because this module must not know about R2.
 //   * **`rotateSecrets()`** `:246`, `secretStorageWarning()` `:228`, `sealPlaintextRows()` `:544` — the
 //     three that need `SecretBox::key()`/`problem()`/`label()` and a write inside a read. `store()`'s
 //     and `values()`'s *own* seal/open step is not among them: see the delta below.
@@ -80,6 +81,12 @@ export interface SettingsDeps {
 	readonly actor: Actor | null;
 	/** Where `apotheke autofill: token cleared: …` goes; v3's `error_log`. */
 	readonly log?: (message: string) => void;
+	/**
+	 * The brand store, for `resetSection('appearance')`'s one line (`BrandStore::clear()`). Optional
+	 * because a caller that never resets that section has no store to pass; the branch refuses by name
+	 * when it is absent rather than half-resetting the section.
+	 */
+	readonly brand?: { clear(): Promise<void> };
 }
 
 /** `IMPORT_MAX_BYTES` `:40`: the largest settings file `import()` accepts by default. */
@@ -408,14 +415,22 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 			if (!SECTIONS.some(([key]) => key === section)) {
 				throw new UserError("Unknown section.", 404);
 			}
+			// `:359`: the section's keys, and `:360-364` prepends the one the generic form cannot edit.
+			const keys = [...schema().sectionKeys(section)];
 			if (section === "appearance") {
-				// `:355-360` also clears the brand store (`BrandStore::clear()`) and stores an empty
-				// `logo`. Both are the brand store's, which v4 does not have yet (S2.1d-e, D343): a
-				// reset that stored the colours and left the logo behind would be a different state.
-				throw new Error("resetSection('appearance') needs the brand store (S2.1d-e)");
+				// `logo` is `internal` (`SettingsSchema.php:68`), so `sectionKeys()` leaves it out and this
+				// branch is the only way back to the bundled logo: append the key, clear every brand file,
+				// then store the empty one. Same order as v3, so a concurrent read can see the files gone
+				// and the setting not yet cleared, which is the state v3 shows too.
+				if (deps.brand === undefined) {
+					throw new Error("resetSection('appearance') needs the brand store");
+				}
+				keys.push("logo");
+				await deps.brand.clear();
+				await store({ logo: "" });
 			}
 			const values: Record<string, SettingValue> = {};
-			for (const key of schema().sectionKeys(section)) {
+			for (const key of keys) {
 				values[key] = schema().default(key, deps.config);
 			}
 			await store(values);

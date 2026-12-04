@@ -90,7 +90,7 @@ const write = ([dir, out, root, php, ...sources]) => {
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
+		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers; GET /settings/appearance at default and the page ?done=saved after a save of a non-default accent. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -137,6 +137,15 @@ const write = ([dir, out, root, php, ...sources]) => {
 				redirect: values("reset-redirect.json"),
 			},
 			refused: { path: "/settings/general", values: values("refused-values.json"), status: 422 },
+			// The appearance section's one write (plan S2.1d-e-b, D364): a non-default accent, posted as
+			// the page's own form posts its three fields.
+			appearance: {
+				path: "/settings/appearance",
+				values: values("appearance-values.json"),
+				status: 303,
+				location: "/settings/appearance?done=saved",
+				redirect: values("appearance-redirect.json"),
+			},
 			fetch: {
 				save: { ...values("save-fetch.json"), body: payload("saveFetch.html") },
 				login: { ...values("login-fetch.json"), body: payload("loginFetch.html") },
@@ -163,6 +172,9 @@ const write = ([dir, out, root, php, ...sources]) => {
 			settingsSaved: page("settingsSaved"),
 			settingsReset: page("settingsReset"),
 			settingsRefused: page("settingsRefused"),
+			// The appearance section (plan S2.1d-e-b, D364): at default, then after the accent save.
+			settingsAppearance: page("settingsAppearance"),
+			settingsAppearanceSaved: page("settingsAppearanceSaved"),
 		},
 	};
 	writeFileSync(out, `${JSON.stringify(fixture, null, "\t")}\n`);

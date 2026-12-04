@@ -11,14 +11,20 @@
 // field looks is the view's.
 //
 // What is not here, and is refused by name rather than stubbed (`sectionPage` throws): the extras
-// `appearance` (`Branding`'s logo), `items` (`TaxonomyRepository`'s defaults), `system` (`SystemInfo`)
-// and `autofill` (`AutofillService` + `AutofillView`) add. Each needs a reader this slice does not
-// have, and a page rendered without its card is a different page, not a smaller one.
+// `items` (`TaxonomyRepository`'s defaults), `system` (`SystemInfo`) and `autofill`
+// (`AutofillService` + `AutofillView`) add. Each needs a reader this slice does not have, and a page
+// rendered without its card is a different page, not a smaller one. `appearance`'s two values
+// (`logo` + `logoUrl`, `:49-53`) do have one now, and arrive as `SectionPageArgs.extra`.
 
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";
 import type { PageSettings } from "../html/page";
-import { type SettingField, type SettingsSectionView, settingsSectionPage } from "../html/settings-view";
+import {
+	type SectionExtra,
+	type SettingField,
+	type SettingsSectionView,
+	settingsSectionPage,
+} from "../html/settings-view";
 import type { AppConfig } from "../platform/config";
 import { SECTIONS } from "../settings/definitions";
 import type { SettingsSchema } from "../settings/schema";
@@ -45,6 +51,12 @@ export interface SectionPageArgs {
 	readonly errors?: Readonly<Record<string, string>>;
 	readonly toast?: string | null;
 	readonly notes?: readonly string[];
+	/**
+	 * The section's own parts (`$extra`, `ControlPanelPages.php:49-79`). `appearance`'s `logo` and
+	 * `logoUrl` arrive resolved rather than resolved here: `Branding::logoUrl()` asks the brand store,
+	 * and that read is asynchronous while this builder is not.
+	 */
+	readonly extra?: SectionExtra;
 }
 
 /** `SettingsSchema::SECTIONS[$section]`'s first two fields; an unknown section is a caller's bug. */
@@ -88,6 +100,9 @@ export const sectionPage = (deps: SectionPageDeps, section: string, args: Sectio
 		notes: args.notes ?? [],
 		timezones: deps.timezones,
 		publicBase: deps.publicBase,
+		// Absent rather than `undefined`: `exactOptionalPropertyTypes` is on, and a view with no extra
+		// is a view whose `$extra` the controller never filled.
+		...(args.extra === undefined ? {} : { extra: args.extra }),
 	};
 	return settingsSectionPage(deps.page, deps.viewer, view);
 };
