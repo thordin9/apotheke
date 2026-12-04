@@ -44,17 +44,29 @@ export const CSV_ROWS = [
 ];
 export const CSV = `${[HEADER, ...CSV_ROWS].join("\n")}\n`;
 
-/** The seed's catalogue plus the tag and the item `imports-fixture-state.php` adds. */
+/**
+ * The seed's catalogue — the capture's ids 1..6 and 1..10, in `SEED` order — plus the tag and the
+ * item `imports-fixture-state.php` adds.
+ *
+ * A v4 install now seeds the same sixteen rows itself (`seedStarterData()`, plan S2.1d-h), so this
+ * function states them with their ids rather than depending on whether the install ran: the API
+ * replay clears the tables first, and a database that already holds the seed would otherwise collide
+ * on `name_key` and on the partial unique index over `is_default`. Clearing also resets the id
+ * sequence, so the ids below are the capture's and not "whatever came next".
+ */
 export const seedCatalogue = async (sql: Sql): Promise<void> => {
 	const names = (table: string, list: readonly string[], defaultName: string) =>
-		list.map((name) =>
+		list.map((name, i) =>
 			statement(
-				`INSERT INTO ${table} (name, name_key, sort_key, is_default, created_at)
-				 VALUES (?,?,?,?, '2026-01-02 10:00:00')`,
-				[name, fold(name), natKey(name), name === defaultName ? 1 : 0],
+				`INSERT INTO ${table} (id, name, name_key, sort_key, is_default, created_at)
+				 VALUES (?,?,?,?,?, '2026-01-02 10:00:00')`,
+				[i + 1, name, fold(name), natKey(name), name === defaultName ? 1 : 0],
 			),
 		);
 	await sql.batch([
+		statement("DELETE FROM locations"),
+		statement("DELETE FROM categories"),
+		statement("DELETE FROM sqlite_sequence WHERE name IN ('locations','categories')"),
 		...names("locations", SEED_LOCATIONS, "Box 1"),
 		...names("categories", SEED_CATEGORIES, "General"),
 		statement(
@@ -63,6 +75,8 @@ export const seedCatalogue = async (sql: Sql): Promise<void> => {
 		),
 	]);
 	// Item 1, `Mug` in Garage / Kitchen at quantity 3 — `imports-fixture-state.php`'s `catalogue`.
+	// Both lookups read the rows inserted above (Garage 4, Kitchen 3), which is also what the capture
+	// addressed: the fixture was made on a seeded install, so its ids are the seed's.
 	const garage = (
 		await sql.all(statement("SELECT id FROM locations WHERE name_key = ?", [fold("Garage")]))
 	)[0];

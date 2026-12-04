@@ -20,6 +20,21 @@ describe("config loader", () => {
 		expect(loadConfig({ PAGE_SIZE: "", CURRENCY: "  ", APP_PASSWORD: "" })).toEqual(CONFIG_DEFAULTS);
 	});
 
+	it("reads seed_defaults in PHP's boolean spellings, and falls back to on", () => {
+		// `filter_var(..., FILTER_NULL_ON_FAILURE) ?? true` (`config-functions.php:111`): the four
+		// spellings PHP reads as false turn the starter data off, and anything it cannot read leaves
+		// the default — which is on, not off, so a typo cannot silently ship an empty catalogue.
+		expect(loadConfig({}).seedDefaults).toBe(true);
+		expect(loadConfig({ SEED_DEFAULTS: "" }).seedDefaults).toBe(true);
+		for (const spelling of ["0", "false", "off", "no", "No", " FALSE "]) {
+			expect(loadConfig({ SEED_DEFAULTS: spelling }).seedDefaults).toBe(false);
+		}
+		for (const spelling of ["1", "true", "on", "yes", " YES "]) {
+			expect(loadConfig({ SEED_DEFAULTS: spelling }).seedDefaults).toBe(true);
+		}
+		expect(loadConfig({ SEED_DEFAULTS: "maybe" }).seedDefaults).toBe(true);
+	});
+
 	it("normalises the values a settings default reads", () => {
 		const config = loadConfig({
 			PUBLIC_URL: "https://apotheke.example/",

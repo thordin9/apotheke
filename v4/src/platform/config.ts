@@ -25,6 +25,12 @@ export interface AppConfig {
 	readonly timezone: string;
 	readonly pageSize: number;
 	readonly expirySoonDays: number;
+	/**
+	 * `seed_defaults` (`config-functions.php:69`): a brand-new database gets v3's starter locations
+	 * and categories (`seedStarterData()` in `db/seed.ts`). Default on; an upgrade never reads it,
+	 * because v3 seeds inside the fresh migration run (`PdoMigrationRunner.php:224`).
+	 */
+	readonly seedDefaults: boolean;
 	/** `Config\Consent::$required`: false when COOKIE_CONSENT=off, and then every request carries consent. */
 	readonly consentRequired: boolean;
 	readonly uploads: {
@@ -54,6 +60,7 @@ export const CONFIG_DEFAULTS = {
 	timezone: "UTC",
 	pageSize: 60,
 	expirySoonDays: 30,
+	seedDefaults: true,
 	consentRequired: true,
 	uploads: {
 		maxMb: 20,
@@ -102,6 +109,27 @@ const flag = (raw: string | undefined): boolean => {
 	return v !== null && ["1", "true", "on", "yes"].includes(v.trim().toLowerCase());
 };
 
+/**
+ * `filter_var($v, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? $fallback`: the four spellings
+ * PHP reads as true, the four it reads as false, and anything it cannot read taking the fallback.
+ * `seed_defaults` is the one flag whose fallback is `true` (`config-functions.php:111`), so
+ * `SEED_DEFAULTS=maybe` seeds rather than silently turning the starter data off.
+ */
+const boolFlag = (raw: string | undefined, fallback: boolean): boolean => {
+	const v = given(raw);
+	if (v === null) {
+		return fallback;
+	}
+	const spelling = v.trim().toLowerCase();
+	if (["1", "true", "on", "yes"].includes(spelling)) {
+		return true;
+	}
+	if (["0", "false", "off", "no"].includes(spelling)) {
+		return false;
+	}
+	return fallback;
+};
+
 /** `mb_substr(trim($v), 0, 8) ?: 'EUR'` — code points, not bytes. */
 const currency = (raw: string | undefined): string => {
 	const v = given(raw);
@@ -121,6 +149,7 @@ export const loadConfig = (env: ConfigVars): AppConfig => ({
 	pageSize: positiveInt(env.PAGE_SIZE, CONFIG_DEFAULTS.pageSize),
 	// `min(3650, max(1, (int)$v))`, the one config value PHP clamps in both directions.
 	expirySoonDays: Math.min(3650, positiveInt(env.EXPIRY_SOON_DAYS, CONFIG_DEFAULTS.expirySoonDays)),
+	seedDefaults: boolFlag(env.SEED_DEFAULTS, CONFIG_DEFAULTS.seedDefaults),
 	// `Consent::requiredFrom()`: anything but `off` (case and space ignored) requires the cookie.
 	consentRequired: (given(env.COOKIE_CONSENT) ?? "").trim().toLowerCase() !== "off",
 	uploads: {

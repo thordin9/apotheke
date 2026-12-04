@@ -143,6 +143,12 @@ const seedCatalogue = async (sql: Sql): Promise<void> => {
 		statement("INSERT INTO item_tags (item_id, tag_id) VALUES (?,?)", [itemId, tagId]);
 
 	await sql.batch([
+		// The fixture is the capture's database, which holds these five rows and none of the sixteen a
+		// v4 install now seeds (S2.1d-h): the rows and their ids are the comparison, so the seed's own
+		// are removed first rather than shifted out of the way.
+		statement("DELETE FROM items"),
+		statement("DELETE FROM locations"),
+		statement("DELETE FROM categories"),
 		location(1, "Garage"),
 		location(2, "Attic"),
 		location(3, "Café"),

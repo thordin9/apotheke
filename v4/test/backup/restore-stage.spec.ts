@@ -100,9 +100,24 @@ const copiesOf = async (sql: Sql): Promise<string[]> => {
 	return TABLES.map(copy).filter((name) => names.has(name));
 };
 
+/**
+ * v3's `RestoreStageTest` runs on a database with no catalogue; a v4 install seeds the sixteen starter
+ * locations and categories (plan S2.1d-h), so the fixtures below clear them first — otherwise 'Old'
+ * would be a second default location and id 5 a second row.
+ */
+const emptyCatalogue = async (sql: Sql): Promise<void> => {
+	await sql.batch([
+		statement("DELETE FROM item_tags"),
+		statement("DELETE FROM items"),
+		statement("DELETE FROM locations"),
+		statement("DELETE FROM categories"),
+	]);
+};
+
 /** The started install: one location and one item that a restore must replace. */
 const target = async (): Promise<Sql> => {
 	const sql = await database();
+	await emptyCatalogue(sql);
 	await sql.batch([
 		statement(
 			"INSERT INTO locations (name, name_key, is_default, created_at) VALUES ('Old', 'old', 1, '2025-01-01 00:00:00')",
@@ -126,6 +141,7 @@ interface Source {
  */
 const source = async (): Promise<Source> => {
 	const sql = await database();
+	await emptyCatalogue(sql);
 	const at = "'2026-01-02 08:00:00'";
 	await sql.batch([
 		statement(

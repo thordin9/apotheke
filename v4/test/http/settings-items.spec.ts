@@ -38,7 +38,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { permsJson, ROLE_DEFAULTS } from "../../src/auth/permissions";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
-import { fold, natKey } from "../../src/db/natural-key";
 import { encodeSetting, type SettingValue } from "../../src/db/settings-schema";
 import type { Sql } from "../../src/db/sql";
 import { type RouterConfig, routeRequest } from "../../src/http/router";
@@ -80,10 +79,15 @@ interface CapturedWrite {
 	readonly redirect: CapturedAnswer;
 }
 
-/** One recorded taxonomy row: the database's columns plus the label v3 rendered for it. */
+/**
+ * One recorded taxonomy row: the database's columns — including `name_key` and `sort_key`, which the
+ * page capture reads out of v3's own database (S2.1d-h) — plus the label v3 rendered for it.
+ */
 interface RecordedRow {
 	readonly id: number;
 	readonly name: string;
+	readonly name_key: string;
+	readonly sort_key: string;
 	readonly is_default: number;
 	readonly parent_id: number | null;
 	readonly path: string;
@@ -159,7 +163,8 @@ const seedSettings = async (sql: Sql, extra: Readonly<Record<string, SettingValu
 
 /**
  * The rows the capture's database held (plan D374), inserted with their own ids so every option's
- * value is the one v3 printed, `sort_key` from the same natural key the capture's `ORDER BY` used.
+ * value is the one v3 printed, and with `name_key`/`sort_key` exactly as v3 stored them — read from
+ * the capture's database, not recomputed here, so the ordering the page must reproduce is PHP's.
  */
 const seedTaxonomy = async (sql: Sql): Promise<void> => {
 	await sql.batch([
@@ -183,8 +188,8 @@ const seedTaxonomy = async (sql: Sql): Promise<void> => {
 							VALUES (?,?,?,?,?, '2026-01-02 10:00:00')`,
 				params:
 					kind === "location"
-						? [row.id, row.name, fold(row.name), natKey(row.name), row.is_default, row.parent_id]
-						: [row.id, row.name, fold(row.name), natKey(row.name), row.is_default],
+						? [row.id, row.name, row.name_key, row.sort_key, row.is_default, row.parent_id]
+						: [row.id, row.name, row.name_key, row.sort_key, row.is_default],
 			})),
 		);
 	}

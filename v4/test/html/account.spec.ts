@@ -87,6 +87,9 @@ const APP_CONFIG: AppConfig = {
 	timezone: "UTC",
 	pageSize: 60,
 	expirySoonDays: 30,
+	// A fresh install seeds the sixteen starter locations and categories (S2.1d-h); this config is
+	// only read by the page under test, so the flag is stated rather than exercised here.
+	seedDefaults: true,
 	consentRequired: true,
 	uploads: {
 		maxMb: 20,

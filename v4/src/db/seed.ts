@@ -1,3 +1,6 @@
+// Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
+// `5d65939e^`, the last commit before the PHP app was retired.
+//
 // The seed phase (plan §5 S0.3, decision 2 of the phase-0 report).
 //
 // The schema steps deliberately did not write configuration rows: those read configuration and, in
@@ -9,6 +12,8 @@
 //   0022 FreshInstallRoles    the editor and viewer permission lists
 //   0023 settings_seed()      (autofill keys — covered by the pass above, which uses current defaults)
 //   0024–0027 row writes      (their values are current defaults on a fresh install, so no-op here)
+//   seed_defaults()           the sixteen starter locations and categories, when `seed_defaults` is on
+//                             (PHP runs it inside the fresh migration run, `PdoMigrationRunner.php:224`)
 //
 // Two rules that are not obvious:
 //   - The replay is gated on `fresh`. A v3.72 database already owes none of it, and 0025's
@@ -21,6 +26,7 @@
 import type { AppConfig } from "../platform/config";
 import { hashPassword } from "../platform/passwords";
 import { SEED_DONE, SEED_STAMP } from "./migration-runner";
+import { fold, natKey } from "./natural-key";
 import { allSettingDefaults, decodeSetting, encodeSetting } from "./settings-schema";
 import type { Sql, Statement } from "./sql";
 
@@ -57,6 +63,125 @@ export const FRESH_INSTALL_ROLE_PERMS: Readonly<Record<string, readonly string[]
 	viewer: ["view", "export", "labels", "backup-only"],
 };
 
+/**
+ * v3's starter taxonomy: `SEED_LOCATIONS` (`modules/Migrations/LegacyFunctions.php:64`),
+ * `SEED_CATEGORIES` (`:67`) and the two defaults (`:70`, `:73`), in the order v3 inserts them.
+ * Those constants are `define()`d inside the migration helpers, which is why they are restated
+ * here rather than read: the PHP app is not present at a Worker's runtime.
+ */
+export const SEED_LOCATIONS = ["Box 1", "Living room", "Kitchen", "Garage", "Basement", "Attic"] as const;
+export const SEED_CATEGORIES = [
+	"General",
+	"Tools",
+	"Electronics",
+	"Kitchen",
+	"Documents",
+	"Hobby",
+	"Clothing",
+	"Shoes",
+	"Books",
+	"Lighting",
+] as const;
+export const SEED_DEFAULT_LOCATION = "Box 1";
+export const SEED_DEFAULT_CATEGORY = "General";
+
+/**
+ * The marker `seed_defaults()` writes (`LegacyFunctions.php:265`) and checks (`:247`): once it
+ * exists, a run without `force` adds nothing, which is what keeps an upgrade from restoring the
+ * rows an operator deleted. It lives in `app_settings`, next to the seed stamp — v3's `setting_set()`.
+ */
+export const SEEDED_DEFAULTS = "seeded_defaults";
+
+/** One table's starter names and its default entry, in the order v3's loop visits them (`:251`). */
+const STARTER_TABLES: readonly {
+	readonly table: "locations" | "categories";
+	readonly names: readonly string[];
+	readonly byDefault: string;
+}[] = [
+	{ table: "locations", names: SEED_LOCATIONS, byDefault: SEED_DEFAULT_LOCATION },
+	{ table: "categories", names: SEED_CATEGORIES, byDefault: SEED_DEFAULT_CATEGORY },
+];
+
+export interface StarterDataOptions {
+	/**
+	 * `seed_defaults($pdo, true)` — `Services::starterData()` (`app/Config/Services.php:923`), the
+	 * `apotheke:seed` command's path. v4 has no CLI, so this arm is exercised by a test and by
+	 * nothing else: it ignores the marker, and still skips names that already exist.
+	 */
+	readonly force?: boolean;
+	/** The stored UTC form, from the injected clock. */
+	readonly now: string;
+}
+
+export interface StarterDataRun {
+	/** Rows this run inserts — v3's `$n` (`:245`). */
+	readonly inserted: number;
+	/**
+	 * The statements that do it. They join the seed phase's own `batch()` so the phase stays one
+	 * unit of work: v3 seeds inside the migration transaction (`PdoMigrationRunner.php:224-229`),
+	 * and a second batch here would leave a window where the marker exists and the rows do not.
+	 */
+	readonly statements: readonly Statement[];
+	/** True when the marker was there and `force` was not: v3 returns 0 without touching anything. */
+	readonly marked: boolean;
+}
+
+/**
+ * `seed_defaults()` (`modules/Migrations/LegacyFunctions.php:245-268`), read as SQL.
+ *
+ * Per table, v3 walks its names in `SEED` order and inserts only the ones whose folded name is not
+ * there yet (`:252-259`), then marks the table's default **only when no row is default already**
+ * (`:261-263`) — so an operator who made `Kitchen` the default keeps `Kitchen`, and a fresh install
+ * gets `Box 1` / `General`. Finally it writes the marker (`:265`) whether or not it inserted
+ * anything.
+ *
+ * `sort_key` is `natKey(name)` and `name_key` is `fold(name)`, exactly as v3's `db_insert()` call
+ * computes them (`:258`). Both come from `db/natural-key.ts`, the same pair migration 0002 uses.
+ */
+export const seedStarterData = async (sql: Sql, options: StarterDataOptions): Promise<StarterDataRun> => {
+	const { force = false, now } = options;
+	if (!force) {
+		const marker = await sql.all({
+			sql: "SELECT value FROM app_settings WHERE name = ?",
+			params: [SEEDED_DEFAULTS],
+		});
+		if (marker.length > 0) {
+			return { inserted: 0, statements: [], marked: true };
+		}
+	}
+
+	const statements: Statement[] = [];
+	let inserted = 0;
+	for (const { table, names, byDefault } of STARTER_TABLES) {
+		const rows = await sql.all({ sql: `SELECT name_key, is_default FROM ${table}` });
+		const have = new Set(rows.map((row) => String(row.name_key)));
+		const anyDefault = rows.some((row) => Number(row.is_default) === 1);
+		for (const name of names) {
+			const key = fold(name);
+			if (have.has(key)) {
+				continue;
+			}
+			statements.push({
+				sql: `INSERT INTO ${table} (name, name_key, sort_key, created_at) VALUES (?,?,?,?)`,
+				params: [name, key, natKey(name), now],
+			});
+			inserted += 1;
+		}
+		if (!anyDefault) {
+			statements.push({
+				sql: `UPDATE ${table} SET is_default = 1 WHERE name_key = ?`,
+				params: [fold(byDefault)],
+			});
+		}
+	}
+	statements.push({
+		sql: "INSERT INTO app_settings (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+		params: [SEEDED_DEFAULTS, now],
+	});
+
+	return { inserted, statements, marked: false };
+};
+
 /** The seed refused to run; the message is shown to the operator on `/readyz`. */
 export class SeedRefusedError extends Error {
 	constructor(message: string) {
@@ -78,6 +203,8 @@ export interface SeedOptions {
 export interface SeedRun {
 	/** Settings keys this run inserted, in definition order. */
 	readonly inserted: readonly string[];
+	/** Starter locations/categories this run inserted (`seedStarterData()`), 0 on an upgrade. */
+	readonly starterInserted: number;
 	/** Roles whose permission list was re-applied (fresh installs only). */
 	readonly rolesUpdated: readonly string[];
 	/** Whether this run created the first `admin` account. */
@@ -151,6 +278,17 @@ export const runSeeds = async (sql: Sql, options: SeedOptions): Promise<SeedRun>
 		}
 	}
 
+	// v3's starter taxonomy, inside the same batch: `PdoMigrationRunner.php:224-229` seeds when the
+	// database is fresh and `seed_defaults` is on, and the marker it writes is what keeps the rows
+	// from coming back after an operator deletes them. An upgrade never reaches this arm, because
+	// `fresh` is false — which is also why the flag is read only here.
+	let starterInserted = 0;
+	if (fresh && config.seedDefaults) {
+		const starter = await seedStarterData(sql, { now });
+		statements.push(...starter.statements);
+		starterInserted = starter.inserted;
+	}
+
 	statements.push({
 		sql: "INSERT INTO app_settings (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
 		params: [SEED_STAMP, SEED_DONE],
@@ -160,6 +298,7 @@ export const runSeeds = async (sql: Sql, options: SeedOptions): Promise<SeedRun>
 
 	return {
 		inserted: missing,
+		starterInserted,
 		rolesUpdated: fresh ? Object.keys(FRESH_INSTALL_ROLE_PERMS) : [],
 		adminCreated,
 	};

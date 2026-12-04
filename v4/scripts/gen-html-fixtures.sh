@@ -232,15 +232,21 @@ capture_jar settingsItems /settings/items
 # The taxonomy rows the page above depends on (D374), read from the capture's own database in the
 # SQL's order (`sort_key, id`); the rendered tree order and the `path` labels are paired with these by
 # `fixtures.mjs` from the page's own `<option>` text, so no path is computed a second time here.
+#
+# `name_key` and `sort_key` are recorded verbatim (plan S2.1d-h): they are the two columns the seed
+# writes and nothing renders, so a page capture cannot prove them. Reading them out of the database
+# the seeder wrote is what makes `test/seed-starter.spec.ts` compare v4's rows to PHP's own output
+# instead of to `fold()`/`natKey()` applied by the test to the same names.
 "$PHP" -r '
   $db = new SQLite3($argv[1], SQLITE3_OPEN_READONLY);
   $out = [];
   foreach (["location" => "locations", "category" => "categories"] as $kind => $table) {
-      $q = $db->query("SELECT id, name, is_default, " . ($kind === "location" ? "parent_id" : "NULL") . " AS parent_id
+      $q = $db->query("SELECT id, name, name_key, sort_key, is_default, " . ($kind === "location" ? "parent_id" : "NULL") . " AS parent_id
                        FROM " . $table . " ORDER BY sort_key, id");
       $rows = [];
       while ($r = $q->fetchArray(SQLITE3_ASSOC)) {
-          $rows[] = ["id" => (int)$r["id"], "name" => (string)$r["name"], "is_default" => (int)$r["is_default"],
+          $rows[] = ["id" => (int)$r["id"], "name" => (string)$r["name"], "name_key" => (string)$r["name_key"],
+                     "sort_key" => (string)$r["sort_key"], "is_default" => (int)$r["is_default"],
                      "parent_id" => $r["parent_id"] === null ? null : (int)$r["parent_id"]];
       }
       $out[$kind] = $rows;

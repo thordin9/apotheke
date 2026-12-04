@@ -19,6 +19,12 @@ export interface ConfigVars {
 	readonly CURRENCY?: string;
 	readonly TZ?: string;
 	readonly PAGE_SIZE?: string;
+	/**
+	 * `seed_defaults`: starter locations and categories on a brand-new database (default on).
+	 * v3's boolean spellings, and an unreadable value falls back to `true` rather than refusing —
+	 * `filter_var(..., FILTER_NULL_ON_FAILURE) ?? true` (`config-functions.php:111`).
+	 */
+	readonly SEED_DEFAULTS?: string;
 	readonly MAX_UPLOAD_MB?: string;
 	/** `uploads.restore_keep_backups`: how many pre-restore backups are kept, clamped 1–50. */
 	readonly RESTORE_KEEP_BACKUPS?: string;

@@ -62,6 +62,7 @@
 		"CURRENCY": "EUR",
 		"TZ": "UTC",
 		"PAGE_SIZE": "60",
+		"SEED_DEFAULTS": "true",
 		"MAX_UPLOAD_MB": "20",
 		"IMAGE_FULL_MAX": "1600",
 		"IMAGE_THUMB_MAX": "480",
