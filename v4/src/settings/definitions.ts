@@ -57,7 +57,7 @@ export interface Definition {
 	readonly options: DefinitionOptions;
 }
 
-/** `SECTIONS` (`:27-41`): key => [label, blurb, icon], in v3's order. */
+/** `SECTIONS` (`:27-40`): key => [label, blurb, icon], in v3's order. */
 export const SECTIONS: ReadonlyArray<readonly [string, string, string, string]> = [
 	["general", "General", "Name, tagline and the address printed on QR labels", "box"],
 	["appearance", "Appearance", "Accent colour, logo and the default theme", "sun"],
