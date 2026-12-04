@@ -39,6 +39,7 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
+import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
 import { controlPanelHome } from "../control-panel/home";
@@ -212,6 +213,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// the served copy or the thumbnail, never an original. The two route rows are
 	// `routes.generated.ts:33` and `:117`.
 	["\\Apotheke\\Media\\Controllers\\MediaController::serve/$1/$2", mediaServe],
+	// P2 S2.2b, D412: the list and its overview (`view`) — v3's `ListController::index` and `::stats`,
+	// `routes.generated.ts:46`/`:122` and `:47`/`:123`. The JSON arm is the same handler (a fetch),
+	// not a second route.
+	["\\Apotheke\\Catalog\\Controllers\\ListController::index", listIndex],
+	["\\Apotheke\\Catalog\\Controllers\\ListController::stats", listStats],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],
