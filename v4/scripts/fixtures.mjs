@@ -90,7 +90,7 @@ const write = ([dir, out, root, php, ...sources]) => {
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages.",
+		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -116,15 +116,31 @@ const write = ([dir, out, root, php, ...sources]) => {
 		// The three writes behind the two `general` state pages and the refused one (plan S2.1d-d): the
 		// values the page's own form posted, recorded so the golden test submits what v3 submitted
 		// rather than a value of its own choosing.
+		//
+		// `redirect` is the 303 itself, read without `-L` (plan S2.1d-g, D347): v3's `redirectTo()`
+		// sets `Location` and nothing else, so the caching lines on it are whatever PHP's session
+		// limiter had already sent. `fetch` is the other arm of the same method — the 200 JSON a form
+		// the menu's script posts reads instead — on a save and on `POST /login`. Every header is kept
+		// except `date`, `set-cookie` and `transfer-encoding`; the script says why.
 		writes: {
 			saved: {
 				path: "/settings/general",
 				values: values("save-values.json"),
 				status: 303,
 				location: "/settings/general?done=saved",
+				redirect: values("save-redirect.json"),
 			},
-			reset: { path: "/settings/general/reset", status: 303, location: "/settings/general?done=reset" },
+			reset: {
+				path: "/settings/general/reset",
+				status: 303,
+				location: "/settings/general?done=reset",
+				redirect: values("reset-redirect.json"),
+			},
 			refused: { path: "/settings/general", values: values("refused-values.json"), status: 422 },
+			fetch: {
+				save: { ...values("save-fetch.json"), body: payload("saveFetch.html") },
+				login: { ...values("login-fetch.json"), body: payload("loginFetch.html") },
+			},
 		},
 		sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 		pages: {

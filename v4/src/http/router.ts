@@ -165,7 +165,8 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2, D200: the five public branding paths (`none`, no filters) - `/theme.css`, `/labels.css`,
 	// `/manifest.webmanifest`, `/favicon.ico` and `/brand/{file}`. v3's `BrandingController`; public
 	// because a sign-in page and a home screen need them before anything is signed in
-	// (`tests/Unit/BrandingControllerTest.php:122`). HEAD is answered from the same handlers
+	// (`tests/Modules/Settings/BrandingControllerTest.php:122`, read at `5d65939e^`). HEAD is answered
+	// from the same handlers
 	// (`headasget` turns HEAD into GET, and the body is dropped on the way out).
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::theme", theme],
 	["\\Apotheke\\Settings\\Controllers\\BrandingController::labels", labels],

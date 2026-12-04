@@ -151,6 +151,13 @@ const write = ([dir, out, root, php, settingsJson, pacingJson, password, ...sour
 			"part of the API contract and are not pinned. `setup` is what the capture changed first: a settings row " +
 			"written the way the settings page writes it, or an account whose password is `password`.",
 		appPassword: password,
+		// D304: the one environment fact a re-capture could change silently. With no `APP_KEY`,
+		// `SecretBox::seal()` returns its input (it throws only for a configured-but-unusable key), and
+		// both secret-typed settings are protected, so no answer here carries a sealed value. A run with
+		// a key set would still answer the same bytes — this field says which state produced them.
+		env: {
+			APP_KEY: "absent",
+		},
 		sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 		settings: JSON.parse(settingsJson),
 		pacing: JSON.parse(pacingJson),

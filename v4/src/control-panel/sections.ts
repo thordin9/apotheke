@@ -2,28 +2,28 @@
 // the PHP app was retired.
 //
 // The seven plain settings sections, end to end (plan §5 Phase 2 S2.1d-d, D343): v3's
-// `ControlPanelController::show()` `:37-42`, `save()` `:45-83` and `reset()` `:85-92` at the cited
+// `ControlPanelController::show()` `:36-42`, `save()` `:44-82` and `reset()` `:84-91` at the cited
 // commit, over the page S2.1d-b ported (`control-panel/pages.ts`) and the service S2.1c ported
 // (`settings/service.ts`).
 //
 // Why one handler per verb and not seven: v3's `save()` has no per-section branch for these seven.
-// Its two branches are `items` `:62-74` (the taxonomy defaults) and `autofill` `:75-77`
+// Its two branches are `items` `:63-76` (the taxonomy defaults) and `autofill` `:77-79`
 // (`primeInfo()`), and `sectionPage()` gives an extra only to `appearance` `:49-53`, `items` `:54-66`,
 // `system` `:67-72` and `autofill` `:73-79`. Those four sections need a reader v4 does not have, so
 // they stay 501 (D343's `e`), and what is left is uniform: a page, one `save()`, one `reset()`.
 //
-// v3's `save()` `:45-83`, as this file answers it:
+// v3's `save()` `:44-82`, as this file answers it:
 //
 //   $raw = [key => getPost(key) ?? ''] for each sectionKeys(section), in the section's order
 //   $errors = $settings->save($raw, [])            (no `extra`: that arm is autofill's)
 //   $errors !== [] → 422, the page, $raw first and the per-field messages
 //   else → redirectTo('/settings/<section>?done=' . ($cleared ? 'saved-token-cleared' : 'saved'))
 //
-// `reset()` `:85-92` is `resetSection()` then the same redirect with `reset` / `reset-token-cleared`.
-// `show()` `:37-42` is the page with `TOASTS[?done]` as its toast and nothing else.
+// `reset()` `:84-91` is `resetSection()` then the same redirect with `reset` / `reset-token-cleared`.
+// `show()` `:36-42` is the page with `TOASTS[?done]` as its toast and nothing else.
 //
-// `redirectTo()` is TWO answers (`AuthPages::redirectTo()` `:71-86`): 303 + `Location` for a page
-// request, and `{ok:true, redirect}` at 200 with `no-store` for a fetch (`WantsJson` `:9-17`). A form
+// `redirectTo()` is TWO answers (`AuthPages::redirectTo()` `:70-81`): 303 + `Location` for a page
+// request, and `{ok:true, redirect}` at 200 with `no-store` for a fetch (`WantsJson` `:10-14`). A form
 // the menu's own script posts is read by the second, so both are answered here rather than the first
 // alone (D343).
 //
@@ -38,7 +38,7 @@
 import { env } from "cloudflare:workers";
 import { allows } from "../auth/permission";
 import { listed } from "../auth/roles";
-import { pageSettings } from "../auth/session-routes";
+import { pageSettings, redirectTo } from "../auth/session-routes";
 import { publicBase } from "../branding";
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";
@@ -130,7 +130,7 @@ export const renderSectionPage = async (
 	return sectionPage(deps, section, args);
 };
 
-/** `show()` `:37-42`: the section page, the `?done=` toast, no notes and no errors. */
+/** `show()` `:36-42`: the section page, the `?done=` toast, no notes and no errors. */
 export const sectionShow =
 	(section: string) =>
 	async (ctx: Ctx): Promise<Response> => {
@@ -141,7 +141,7 @@ export const sectionShow =
 		return html(await renderSectionPage(ctx, settings, section, { toast }));
 	};
 
-/** `save()` `:45-83`: every field as the form sent it, then v3's all-or-none save. */
+/** `save()` `:44-82`: every field as the form sent it, then v3's all-or-none save. */
 export const sectionSave =
 	(section: string) =>
 	async (ctx: Ctx): Promise<Response> => {
@@ -165,7 +165,7 @@ export const sectionSave =
 		return sectionRedirect(ctx, `/settings/${section}?done=${done}`);
 	};
 
-/** `reset()` `:85-92`: the section's defaults from config.php, then the same redirect. */
+/** `reset()` `:84-91`: the section's defaults from config.php, then the same redirect. */
 export const sectionReset =
 	(section: string) =>
 	async (ctx: Ctx): Promise<Response> => {
@@ -175,30 +175,10 @@ export const sectionReset =
 		return sectionRedirect(ctx, `/settings/${section}?done=${done}`);
 	};
 
-/** `WantsJson::check()` `:9-17`: a form the menu's script posts reads the second answer. */
-const wantsJson = (ctx: Ctx): boolean =>
-	(ctx.request.headers.get("x-requested-with") ?? "") === "fetch" ||
-	(ctx.request.headers.get("accept") ?? "").includes("application/json");
-
 /**
- * `AuthPages::redirectTo()` `:71-86`: 303 + `Location`, or `{ok, redirect}` at 200 for a fetch.
- *
- * Deliberately local rather than `session-routes.ts`'s `redirectTo()`: that one answers a fetch
- * through `json()`, which carries the API's `apiHeaders()` — five headers v3's page redirect does not
- * send. The page path below is v3's own two: `Content-Type` and `no-store`.
+ * The redirect is `session-routes.ts`'s, and that is a correction rather than a convenience (plan
+ * S2.1d-g, D346): v3 has ONE `AuthPages::redirectTo()` (`:70-81`), and v4 answering a page redirect
+ * two different ways — this file's own set here, `json()`'s API set on the sign-in path — was the
+ * divergence the d-c capture could not see. One helper, one header set, on every page path.
  */
-export const sectionRedirect = (ctx: Ctx, to: string): Response => {
-	if (!wantsJson(ctx)) {
-		return new Response(null, {
-			status: 303,
-			headers: { Location: to, "Cache-Control": "no-store" },
-		});
-	}
-	return new Response(JSON.stringify({ ok: true, redirect: to }), {
-		status: 200,
-		headers: {
-			"Content-Type": "application/json; charset=utf-8",
-			"Cache-Control": "no-store",
-		},
-	});
-};
+export const sectionRedirect = (ctx: Ctx, to: string): Response => redirectTo(ctx, to);

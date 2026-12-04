@@ -1,5 +1,6 @@
 #!/bin/bash
-# Regenerate the twelve v3 oracles (plan §5 S1.6, D36a). This is the one step of v4's proof that needs
+# Regenerate all NINETEEN v3 oracles (plan §5 S1.6, D36a; the count is D296's drift, corrected here).
+# This is the one step of v4's proof that needs
 # PHP, and it never runs in CI.
 #
 #     npm run fixtures:capture      # rewrite test/fixtures/*.json from v3's own answers
@@ -33,10 +34,17 @@ done
   { echo "$PHP needs the intl, sqlite3 and gd extensions (gd draws the branding fixture's icons)" >&2; exit 1; }
 
 cd "$ROOT"
-# The same twelve generators as `fixtures:check`, in the same order, without --check.
+# Every generator `fixtures:check` runs, in that order, without --check. D296 found this list six short
+# of the then-18: `gen-backup-download-fixture`, `gen-backup-page-fixture`, `gen-export-fixture`,
+# `gen-imports-fixture`, `gen-restore-media-fixture` and `gen-settings-fixture` were missing, and
+# `gen-settings-import-fixture` joined afterwards — hence nineteen, and the list is now checked against
+# the package script by `scripts/check-capture-list.mjs` so it cannot drift again.
 for gen in gen-html-fixtures gen-session-fixture gen-claim-fixture gen-security-fixture \
            gen-permissions-fixture gen-api-fixture gen-account-fixture gen-branding-fixture \
-           gen-backups-fixture gen-restores-fixture gen-restore-finish-fixture gen-jobs-fixture; do
+           gen-backups-fixture gen-restores-fixture gen-restore-finish-fixture gen-jobs-fixture \
+           gen-export-fixture gen-imports-fixture gen-backup-download-fixture \
+           gen-restore-media-fixture gen-backup-page-fixture gen-settings-fixture \
+           gen-settings-import-fixture; do
   echo "== $gen"
   bash "v4/scripts/$gen.sh"
 done

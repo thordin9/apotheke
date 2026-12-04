@@ -69,6 +69,23 @@ const EXPORT = fixture.export as unknown as {
 	readonly settings: Readonly<Record<string, SettingValue>>;
 };
 const OMITTED = fixture.export_omitted;
+/**
+ * D316: v3's literal body — `json_encode(PRETTY | UNESCAPED_SLASHES | UNESCAPED_UNICODE)` of the same
+ * array, on the box that produced the fixture. The answer is compared to this text, so what is pinned
+ * is PHP's encoder rather than `JSON.stringify()`'s agreement with it.
+ */
+const EXPORT_BODY = (fixture as unknown as { readonly export_body: string }).export_body;
+/**
+ * D308: where the two encoders part. `json` is PHP's `json_encode` (serialize_precision = -1), which
+ * is what an exported body carries; `string` is its `(string)` cast (precision = 14), which is what a
+ * label would carry. Neither boundary is `1e15`: `json_encode` agrees with `JSON.stringify()` at
+ * `1e14` and parts at `1e21` (`1.0e+21` against `1e+21`), while the cast parts at `1e14`.
+ */
+const FLOATS = (
+	fixture as unknown as {
+		readonly floats: readonly { readonly value: number; readonly json: string; readonly string: string }[];
+	}
+).floats;
 
 let n = 0;
 const fresh = (): Sql => {
@@ -239,7 +256,10 @@ describe("GET /settings/export.json", () => {
 		const { text } = await send(sql, "/settings/export.json", { cookie: admin });
 		// The whole document, as text: `JSON_PRETTY_PRINT | UNESCAPED_SLASHES | UNESCAPED_UNICODE`'s
 		// four-space output for v3's own answer.
-		expect(text).toBe(JSON.stringify(EXPORT, null, 4));
+		expect(text).toBe(EXPORT_BODY);
+		// And v3's text is what JS would have produced for these 60 values: the assumption D316 named
+		// is now a measured fact rather than one the comparison relies on silently.
+		expect(EXPORT_BODY).toBe(JSON.stringify(EXPORT, null, 4));
 		// The envelope's keys in v3's order, `settings` last.
 		expect(Object.keys(JSON.parse(text) as object)).toEqual(["format", "version", "exported_at", "settings"]);
 		// A `/` in a URL value, left unescaped.
@@ -249,6 +269,24 @@ describe("GET /settings/export.json", () => {
 		for (const key of OMITTED) {
 			expect(text).not.toContain(`"${key}":`);
 		}
+	});
+
+	it("records where PHP's encoders and JSON.stringify part, so the export's boundary is known", () => {
+		expect(FLOATS).toHaveLength(4);
+		const [agrees, castParts, jsonParts, ordinary] = FLOATS;
+		// 1e13: both agree with JS.
+		expect(agrees?.json).toBe(JSON.stringify(agrees?.value));
+		expect(agrees?.string).toBe(JSON.stringify(agrees?.value));
+		// 1e14: the cast departs (`1.0E+14`), the JSON encoder does not — D308 measured the cast.
+		expect(castParts?.string).not.toBe(JSON.stringify(castParts?.value));
+		expect(castParts?.json).toBe(JSON.stringify(castParts?.value));
+		// 1e21: the JSON encoder departs too, in the exponent's spelling.
+		expect(jsonParts?.json).not.toBe(JSON.stringify(jsonParts?.value));
+		expect(jsonParts?.json).toBe("1.0e+21");
+		expect(JSON.stringify(jsonParts?.value)).toBe("1e+21");
+		// An ordinary 15-significant-digit value: the cast rounds it, the JSON encoder does not.
+		expect(ordinary?.string).toBe("12345678901235");
+		expect(ordinary?.json).toBe(JSON.stringify(ordinary?.value));
 	});
 
 	it("leaves a non-ASCII value raw (JSON_UNESCAPED_UNICODE)", async () => {

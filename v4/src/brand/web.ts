@@ -9,7 +9,7 @@
 //
 // Public and sessionless by construction: the route table gives all five `permission: none` and no
 // filters (`src/http/routes.generated.ts:28-32` for GET, `:112-116` for HEAD), and v3 asserts exactly
-// that — `tests/Unit/BrandingControllerTest.php:122 testBrandingPathsDoNotStartASession`. They are what
+// that — `tests/Modules/Settings/BrandingControllerTest.php:122 testBrandingPathsDoNotStartASession`. They are what
 // the sign-in page and an install's home screen need before anything is signed in.
 //
 // Every byte here is v3's, not an improvement on it, and the odd ones are the ones a rewrite loses:

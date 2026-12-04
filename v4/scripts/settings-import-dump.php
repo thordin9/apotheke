@@ -348,6 +348,10 @@ echo json_encode([
     'php' => PHP_VERSION,
     'clock' => NOW,
     'export' => $export,
+    // D316: the answer's own bytes, encoded the way `ControlPanelController::export()` :104 encodes them
+    // (PRETTY | UNESCAPED_SLASHES | UNESCAPED_UNICODE). The test compares v4's body to this text rather
+    // than to `JSON.stringify()` of `export`, so what it pins is PHP's encoder, not JS's.
+    'export_body' => (string)json_encode($export, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
     'export_omitted' => $omitted,
     'export_invalid_rows' => [
         'rows' => ['recent_limit' => '"abc"', 'theme_default' => '"purple"'],
@@ -357,4 +361,19 @@ echo json_encode([
         ],
     ],
     'cases' => $answers,
+    // D308: where PHP's `json_encode` and JS's `JSON.stringify` part company. `encoded` is PHP's own
+    // text for the value; the test asserts JS's text beside it, so the boundary is a recorded fact
+    // rather than a remembered threshold.
+    // Two encoders, because they are two: `json` is `json_encode()` under `serialize_precision = -1`
+    // (the shortest round-trip text, which is what an exported body carries) and `string` is PHP's
+    // `(string)` cast under `precision = 14` (what a label or a form value would carry). D308 measured
+    // the cast; the boundary for the export body is a different one, and both are recorded.
+    'floats' => array_map(
+        static fn (float $v): array => [
+            'value' => $v,
+            'json' => (string)json_encode($v),
+            'string' => (string)$v,
+        ],
+        [1e13, 1e14, 1e21, 12345678901234.56],
+    ),
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";

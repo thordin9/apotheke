@@ -10,7 +10,15 @@
 // convention kept by a sentence in a message is the failure D160 named, so this is a gate.
 //
 // What it asserts: every file under `v4/src` and `v4/test` that cites a retired path also names
-// `5d65939e`, the commit that deleted the PHP app and its tests. Two classes are excluded by rule, not by
+// `5d65939e`, the commit that deleted the PHP app and its tests, and every line RANGE it cites is
+// inside that file at that commit — `1 <= NN <= MM <= the file's line count` (D348). The second half
+// exists because four ranges went wrong in one slice: `WantsJson :9-17` on a 15-line file,
+// `AuthPages :71-86` five lines into `page()`, `save()`'s branches cited two lines early, and v4's
+// own `resetSection` cited at the line it had in an older file. The path rule caught none of them,
+// because it counts paths and cannot see a range. A range is checked only where it can be resolved:
+// a fully-qualified `modules/...php:NN-MM`, or a backticked name that is exactly one PHP file's
+// basename at that commit. `save()` names a method on several files, so it is skipped rather than
+// guessed — what a range points INTO stays the reader's job. Two classes are excluded by rule, not by
 // convenience:
 //   * `v4/test/fixtures/**` — a generated provenance manifest (`scripts/gen-api-fixture.mjs:131` writes
 //     `sources: { file: sha256(...) }` and `:152` verifies it), so a hand-added marker is erased at the
@@ -27,6 +35,7 @@
 // filename. Its cases assert the words this script prints, so a pattern that stops matching a form shows
 // up as a failed case rather than a green run.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,6 +87,79 @@ export function corpus(root) {
 	walk(path.join(root, "src"));
 	walk(path.join(root, "test"));
 	return out;
+}
+
+/**
+ * Every citation of a line range this repository makes in a comment, in the two forms it uses: a
+ * fully-qualified `modules/...php:NN-MM`, and a backticked `Name` followed by a backticked
+ * `:NN-MM`. Returns `{ path, first, last }` for the fully-qualified form and `{ name, first, last }`
+ * for the other, so `resolveRanges()` can decide which can be checked.
+ */
+export function citationsOf(text) {
+	const out = [];
+	const qualified = /((?:modules|tests|app)\/[A-Za-z0-9_/.\-]+\.php):(\d+)(?:-(\d+))?/g;
+	for (const m of text.matchAll(qualified)) {
+		out.push({ path: m[1], first: Number(m[2]), last: Number(m[3] ?? m[2]) });
+	}
+	const named = /`([A-Za-z][A-Za-z0-9_.()]*)`\s*`:(\d+)(?:-(\d+))?`/g;
+	for (const m of text.matchAll(named)) {
+		out.push({ name: m[1].replace(/\(\)$/, ""), first: Number(m[2]), last: Number(m[3] ?? m[2]) });
+	}
+	return out;
+}
+
+/** True when the range is impossible on its face: `1 <= first <= last <= lines`. */
+export function rangeProblem(first, last, lines) {
+	if (!Number.isInteger(first) || !Number.isInteger(last)) {
+		return "not a number";
+	}
+	if (first < 1) {
+		return `line ${first} is before the file's first line`;
+	}
+	if (last < first) {
+		return `ends at ${last}, before its own start ${first}`;
+	}
+	if (last > lines) {
+		return `ends at ${last}, past the file's last line (${lines})`;
+	}
+	return null;
+}
+
+/**
+ * The ranges that cannot be true, given a way to ask for a file's line count. `lineCount(path)`
+ * returns the file's length at the cited commit, or `null` when the path is not there. `names` maps
+ * a bare basename to the paths it names, so an ambiguous name is skipped rather than guessed.
+ */
+export function rangeFindings(files, lineCount, names) {
+	const findings = [];
+	for (const { rel, text } of files) {
+		for (const cite of citationsOf(text)) {
+			let target = cite.path ?? null;
+			const label = cite.path ?? cite.name;
+			if (target === null) {
+				// A class name is CamelCase; a method name is not, and `run()`/`restore()` would resolve to
+				// unrelated files called `run.php` and `restore.php`. Only a class is looked up.
+				if (!/^[A-Z]/.test(cite.name)) {
+					continue;
+				}
+				const candidates = names.get(`${cite.name}.php`) ?? [];
+				if (candidates.length !== 1) {
+					continue; // a method name, or a name several files share: not resolvable, so not checked
+				}
+				target = candidates[0];
+			}
+			const lines = lineCount(target);
+			if (lines === null) {
+				findings.push(`  ${rel}: ${label}:${cite.first}-${cite.last} names no file at the cited commit`);
+				continue;
+			}
+			const problem = rangeProblem(cite.first, cite.last, lines);
+			if (problem !== null) {
+				findings.push(`  ${rel}: ${label}:${cite.first}-${cite.last} ${problem}`);
+			}
+		}
+	}
+	return findings;
 }
 
 /** Files that cite a retired path, and the ones that cite one without naming the commit. */
@@ -137,6 +219,23 @@ function selfTest() {
 			EXTENSIONS.has(".md"),
 			false,
 		],
+		[
+			"a range that ends past the file is a finding, and it says by how much (D348)",
+			rangeProblem(9, 17, 15),
+			"ends at 17, past the file's last line (15)",
+		],
+		["a range inside the file is not", rangeProblem(1, 15, 15), null],
+		["a range that ends before it starts is", rangeProblem(14, 9, 20), "ends at 9, before its own start 14"],
+		[
+			"both citation forms are read: the qualified path and the backticked class name",
+			citationsOf("`WantsJson` `:9-17`, see `modules/Core/Http/WantsJson.php:10-14`").length,
+			2,
+		],
+		[
+			"a backticked method name is read too — the caller decides it is not a file",
+			citationsOf("`save()` `:44-82`")[0]?.name,
+			"save",
+		],
 	];
 	let failed = 0;
 	for (const [what, got, want] of cases) {
@@ -150,6 +249,50 @@ function selfTest() {
 	return failed === 0;
 }
 
+/**
+ * The line counts and names a range check needs, read from the commit the citations name. `git` is
+ * only used here; the path rule above needs none. A repository without `5d65939e^` cannot answer, and
+ * says so rather than passing — a range gate that silently skips is the class of gate this file is.
+ */
+function gitIndex() {
+	const commit = `${RETIRE_COMMIT}^`;
+	try {
+		execFileSync("git", ["rev-parse", "--verify", "--quiet", `${commit}^{commit}`], { cwd: ROOT });
+	} catch {
+		console.error(
+			`citations:check: ${commit} is not in this clone, so no line range can be checked; fetch history (\`git fetch --unshallow\`)`,
+		);
+		process.exit(1);
+	}
+	// `--full-tree`: `ls-tree` prints paths relative to the working directory without it, and this runs
+	// from `v4/` — the first run of this check saw six PHP files and passed every range by finding none.
+	const listing = execFileSync("git", ["ls-tree", "-r", "--name-only", "--full-tree", commit], { cwd: ROOT, encoding: "utf8" })
+		.split("\n")
+		.filter((one) => one.endsWith(".php"));
+	const names = new Map();
+	for (const path of listing) {
+		const base = path.split("/").pop() ?? path;
+		const list = names.get(base) ?? [];
+		list.push(path);
+		names.set(base, list);
+	}
+	const counts = new Map();
+	const lineCount = (path) => {
+		if (!counts.has(path)) {
+			let lines = null;
+			try {
+				const text = execFileSync("git", ["show", `${commit}:${path}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+				lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+			} catch {
+				lines = null;
+			}
+			counts.set(path, lines);
+		}
+		return counts.get(path) ?? null;
+	};
+	return { lineCount, names };
+}
+
 function main(argv) {
 	if (!selfTest()) {
 		console.error("citations:check: the self-test failed, so this check cannot be trusted");
@@ -157,8 +300,18 @@ function main(argv) {
 	}
 	if (argv.includes("--self-test")) return;
 
-	const result = verdict(corpus(ROOT));
+	const files = corpus(ROOT);
+	const result = verdict(files);
 	console.log(report(result));
+	const { lineCount, names } = gitIndex();
+	const findings = rangeFindings(files, lineCount, names);
+	if (findings.length > 0) {
+		console.error(`citations:check: ${findings.length} citation(s) name a line range that cannot be true:`);
+		for (const line of findings) {
+			console.error(line);
+		}
+		process.exit(1);
+	}
 	if (result.citing.length === 0) {
 		// A green zero would be a green nothing: the class is 46 files at D172, so none means the scan stopped.
 		console.error("citations:check: no file cites a retired path at all, so this scan is not reading the tree");

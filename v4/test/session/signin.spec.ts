@@ -25,6 +25,7 @@ import { CONSENT_COOKIE } from "../../src/session/consent";
 import { newToken } from "../../src/session/csrf";
 import { openSession } from "../../src/session/request";
 import { sessionKey, writeSession } from "../../src/session/store";
+import fixture from "../fixtures/php-html.json";
 import { SLOW_TEST_MS } from "../helpers/deadline";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
 
@@ -306,6 +307,52 @@ describe("POST /login", () => {
 		expect(deletes).toHaveLength(1);
 		// The key on the delete is the digest of the cookie value, not the value (D19).
 		expect(statements[0]?.params).toEqual([await sessionKey(session.id)]);
+	});
+
+	it("answers a fetch sign-in with v3's {ok, redirect} and its whole header set, from the capture", async () => {
+		// The capture is the signed-in branch, because that is the POST v3's script could make twice:
+		// `SignInController::login()` `:30-32` redirects before it reads the form. The answer is
+		// `redirectTo()`'s second arm (`:73-78`) either way — one method, one header set — so this
+		// submits a valid sign-in instead: the same `{ok:true, redirect:"/"}`, with `Pragma: no-cache`
+		// and the 1981 `Expires` beside `no-store` (plan S2.1d-g, D346/D347).
+		//
+		// Named, not fixed: v3 checks `signedIn()` before `checkCsrf()` and v4 checks the token first, so
+		// a signed-in POST without one answers 303 in v3 and 419 here. That ordering is not this
+		// slice's, and no capture pinned it before now.
+		const captured = (
+			fixture.writes as unknown as {
+				readonly fetch: {
+					readonly login: {
+						readonly status: number;
+						readonly body: string;
+						readonly headers: Readonly<Record<string, string>>;
+					};
+				};
+			}
+		).fetch.login;
+		const answer = await send(sql, "/login", {
+			method: "POST",
+			cookie: `${CONSENTED}; apothekesid=${session.id}`,
+			headers: {
+				"content-type": "application/x-www-form-urlencoded",
+				"sec-fetch-site": "same-origin",
+				accept: "application/json",
+			},
+			body: form({ username: "Ada", password: PASSWORD, csrf: session.token }),
+		});
+		expect(answer.status).toBe(captured.status);
+		expect(answer.body).toBe(captured.body);
+		// Every line v3 sent, minus the ones that describe the box or the run rather than the answer.
+		const skip = new Set(["host", "connection", "x-powered-by", "date", "set-cookie", "transfer-encoding"]);
+		const got: Record<string, string> = {};
+		for (const [name, value] of answer.headers) {
+			if (!skip.has(name)) {
+				got[name] = value;
+			}
+		}
+		expect(got).toEqual(
+			Object.fromEntries(Object.entries(captured.headers).filter(([name]) => !skip.has(name))),
+		);
 	});
 
 	it("signs in: 303 to /, a row with the account and the epoch, and a new id", async () => {

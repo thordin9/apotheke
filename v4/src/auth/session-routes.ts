@@ -20,7 +20,7 @@
 import { claimPage, errorPage, loginPage } from "../html/views";
 import type { Ctx } from "../http/filters";
 import { formFields } from "../http/form";
-import { html, json, problem } from "../http/problem";
+import { html, problem } from "../http/problem";
 import {
 	CONSENT_CODE,
 	CONSENT_MESSAGE,
@@ -48,14 +48,48 @@ export const wantsJson = (ctx: Ctx): boolean =>
 	(ctx.request.headers.get("x-requested-with") ?? "") === "fetch" ||
 	(ctx.request.headers.get("accept") ?? "").includes("application/json");
 
-/** `AuthPages::redirectTo()`: 303 with `Location`, or `{ok, redirect}` for a fetch. */
+/**
+ * The caching line PHP's session sent before either answer: `no-store, max-age=0, no-cache`, with
+ * `Pragma` and the 1981 `Expires` beside it. v3's `redirectTo()` (`AuthPages.php:70-81`) sets
+ * `Location` and nothing else, so these are what v3 really answers on a 303 — measured, not assumed
+ * (plan S2.1d-g, D347): `php-html.json`'s `writes.saved.redirect` is the raw header set.
+ *
+ * The value differs from the one a rendered page carries (`no-store, no-cache, must-revalidate`,
+ * `sections.ts`'s `POST_PAGE_CACHE_CONTROL`). Both are v3's own answers on the same box; why the two
+ * paths differ is not established, so each is reproduced where it was measured (D338).
+ */
+export const REDIRECT_CACHE_CONTROL = "no-store, max-age=0, no-cache";
+
+/** PHP's `session.cache_limiter = nocache` clock: a date, so it is a constant, not a reading. */
+export const PHP_SESSION_EXPIRES = "Thu, 19 Nov 1981 08:52:00 GMT";
+
+/**
+ * `AuthPages::redirectTo()` (`AuthPages.php:70-81`): 303 + `Location`, or `{ok, redirect}` at 200 for
+ * a fetch (`WantsJson` `:10-14`). The page header set (`PAGE_HEADERS`) is added by the after chain on
+ * both arms, exactly as v3's `SecurityPolicy` adds it; the three caching lines and v3's own
+ * `Content-Type` are set here because they are what the capture shows on each.
+ */
 export const redirectTo = (ctx: Ctx, to: string): Response => {
 	if (wantsJson(ctx)) {
-		return json({ ok: true, redirect: to }, 200, ctx.config.https);
+		return new Response(JSON.stringify({ ok: true, redirect: to }), {
+			status: 200,
+			headers: {
+				"Content-Type": "application/json; charset=utf-8",
+				"Cache-Control": "no-store",
+				Pragma: "no-cache",
+				Expires: PHP_SESSION_EXPIRES,
+			},
+		});
 	}
 	return new Response(null, {
 		status: 303,
-		headers: { Location: to, "Cache-Control": "no-store" },
+		headers: {
+			"Content-Type": "text/html; charset=UTF-8",
+			"Cache-Control": REDIRECT_CACHE_CONTROL,
+			Pragma: "no-cache",
+			Expires: PHP_SESSION_EXPIRES,
+			Location: to,
+		},
 	});
 };
 

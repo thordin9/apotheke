@@ -2,7 +2,7 @@
 // the PHP app was retired; the pages are v3's own bytes, captured at `785fc514`.
 //
 // The seven plain settings sections, end to end (plan §5 Phase 2 S2.1d-d, D343): v3's
-// `ControlPanelController::show()` `:37-42`, `save()` `:45-83` and `reset()` `:85-92` at the cited
+// `ControlPanelController::show()` `:36-42`, `save()` `:44-82` and `reset()` `:84-91` at the cited
 // commit, over the page S2.1d-b ported and the service S2.1c ported.
 //
 // The oracle is `php-html.json`'s ten new pages — the seven sections at default
@@ -18,8 +18,9 @@
 //   * the ten pages byte for byte, headers included;
 //   * `general`'s `url` placeholder, which is `public_url('')` — the fixture's own origin — and moves
 //     with the request's Host, which is what says the handler derives it rather than typing it;
-//   * the two redirect answers `AuthPages::redirectTo()` `:71-86` has: 303 + `Location` for a page,
-//     `{ok, redirect}` at 200 with `no-store` for a fetch (`WantsJson` `:9-17`);
+//   * the two redirect answers `AuthPages::redirectTo()` `:70-81` has, each compared to the header set
+//     the capture recorded for it: 303 + `Location` for a page, `{ok, redirect}` at 200 with
+//     `no-store` for a fetch (`WantsJson` `:10-14`);
 //   * save → GET and reset → GET round trips: the stored value, then the default again;
 //   * 419 before the token on all fourteen POSTs, and 403 for a role without `settings`;
 //   * the twenty rows this slice leaves on 501 — the four sections whose page needs a reader v4 does
@@ -60,11 +61,18 @@ interface CapturedPage {
 	readonly body: string;
 }
 
+interface CapturedAnswer {
+	readonly status: number;
+	readonly headers: Readonly<Record<string, string>>;
+}
+
 interface CapturedWrite {
 	readonly path: string;
 	readonly values?: Readonly<Record<string, string>>;
 	readonly status: number;
 	readonly location?: string;
+	/** The 303 itself, read without `-L`: `Location` and every caching line v3's session sent. */
+	readonly redirect?: CapturedAnswer;
 }
 
 const PAGES = fixture.pages as unknown as Readonly<Record<string, CapturedPage>>;
@@ -73,6 +81,11 @@ const WRITES = fixture.writes as unknown as {
 	readonly saved: CapturedWrite;
 	readonly reset: CapturedWrite;
 	readonly refused: CapturedWrite;
+	/** The other arm of `redirectTo()`: the 200 JSON a fetch form reads, on a save and on `/login`. */
+	readonly fetch: {
+		readonly save: CapturedAnswer & { readonly body: string };
+		readonly login: CapturedAnswer & { readonly body: string };
+	};
 };
 /** The origin the capture was served on: `general`'s `url` placeholder is `public_url('')`. */
 const BASE = (fixture.environment as unknown as { readonly publicBase: string }).publicBase;
@@ -396,6 +409,79 @@ describe("the two post-write states of general", () => {
 		expect(out.text).toBe(JSON.stringify({ ok: true, redirect: WRITES.saved.location }));
 	});
 
+	/**
+	 * The two answers the followed POSTs above cannot show (plan S2.1d-g, D347): the 303 that carries
+	 * the `Location`, and the fetch's 200 JSON. Both are compared against the capture's own header set
+	 * — every line v3 sent, minus the three that describe the box or the run (`host`, the PHP
+	 * `x-powered-by`, `connection`) rather than the answer.
+	 */
+	const UNCOMPARABLE = new Set([
+		"host",
+		"connection",
+		"x-powered-by",
+		"date",
+		"set-cookie",
+		"transfer-encoding",
+	]);
+	const headerSet = (headers: Headers): Record<string, string> => {
+		const out: Record<string, string> = {};
+		for (const [name, value] of headers) {
+			if (!UNCOMPARABLE.has(name)) {
+				out[name] = value;
+			}
+		}
+		return out;
+	};
+	const comparable = (headers: Readonly<Record<string, string>>): Record<string, string> =>
+		Object.fromEntries(Object.entries(headers).filter(([name]) => !UNCOMPARABLE.has(name)));
+
+	it("answers the save with v3's 303 and its whole header set, read from the capture", async () => {
+		const captured = WRITES.saved.redirect;
+		if (captured === undefined) {
+			throw new Error("php-html.json records no 303 for the save");
+		}
+		const out = await send(sql, WRITES.saved.path, {
+			cookie: admin,
+			method: "POST",
+			headers: FORM_HEADERS,
+			body: form(WRITES.saved.values ?? {}),
+		});
+		expect(out.status).toBe(captured.status);
+		expect(out.headers.get("location")).toBe(WRITES.saved.location);
+		// `Cache-Control` is the session's `no-store, max-age=0, no-cache` — not the cached page's
+		// `no-store, no-cache, must-revalidate`; `Pragma` and the 1981 `Expires` ride with it.
+		expect(headerSet(out.headers)).toEqual(comparable(captured.headers));
+	});
+
+	it("answers the reset with the same 303 shape, from its own capture", async () => {
+		const captured = WRITES.reset.redirect;
+		if (captured === undefined) {
+			throw new Error("php-html.json records no 303 for the reset");
+		}
+		const out = await send(sql, WRITES.reset.path, {
+			cookie: admin,
+			method: "POST",
+			headers: FORM_HEADERS,
+			body: form({}),
+		});
+		expect(out.status).toBe(captured.status);
+		expect(out.headers.get("location")).toBe(WRITES.reset.location);
+		expect(headerSet(out.headers)).toEqual(comparable(captured.headers));
+	});
+
+	it("answers the fetch with the capture's whole header set, Pragma and Expires included", async () => {
+		const captured = WRITES.fetch.save;
+		const out = await send(sql, WRITES.saved.path, {
+			cookie: admin,
+			method: "POST",
+			headers: { ...FORM_HEADERS, accept: "application/json" },
+			body: form(WRITES.saved.values ?? {}),
+		});
+		expect(out.status).toBe(captured.status);
+		expect(out.text).toBe(captured.body);
+		expect(headerSet(out.headers)).toEqual(comparable(captured.headers));
+	});
+
 	it("answers a refused save with the 422 page, v3's alert and the per-field message", async () => {
 		const out = await send(sql, WRITES.refused.path, {
 			cookie: admin,
@@ -546,7 +632,7 @@ describe("the twenty rows this slice leaves on 501", () => {
 		"/settings/logo/reset",
 	];
 
-	it("counts them: thirteen GET|HEAD, ten POSTs, and nothing else in the controller", async () => {
+	it("counts them: five GET|HEAD pairs and ten POSTs — twenty rows, nothing else in the controller", async () => {
 		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(20);
 	});
 

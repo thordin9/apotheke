@@ -212,20 +212,84 @@ post_reset() { # name
     --data-urlencode "csrf=$TOKEN" "$BASE/settings/general/reset"
 }
 
-STATUS=$(post_general savePost "app_name=$SAVED_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
-[ "$STATUS" = "303" ] || { echo "the save answered $STATUS, not 303" >&2; exit 1; }
+SAVE_STATUS=$(post_general savePost "app_name=$SAVED_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
+[ "$SAVE_STATUS" = "303" ] || { echo "the save answered $SAVE_STATUS, not 303" >&2; exit 1; }
 grep -qi "^location: /settings/general?done=saved" "$DATA/savePost.headers" ||
   { echo "the save did not redirect to ?done=saved: see $DATA/savePost.headers" >&2; exit 1; }
 capture_jar settingsSaved "/settings/general?done=saved"
 
-STATUS=$(post_reset resetPost)
-[ "$STATUS" = "303" ] || { echo "the reset answered $STATUS, not 303" >&2; exit 1; }
+RESET_STATUS=$(post_reset resetPost)
+[ "$RESET_STATUS" = "303" ] || { echo "the reset answered $RESET_STATUS, not 303" >&2; exit 1; }
 grep -qi "^location: /settings/general?done=reset" "$DATA/resetPost.headers" ||
   { echo "the reset did not redirect to ?done=reset: see $DATA/resetPost.headers" >&2; exit 1; }
 capture_jar settingsReset "/settings/general?done=reset"
 
 STATUS=$(post_general settingsRefused "app_name=$LONG_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
 [ "$STATUS" = "422" ] || { echo "the refused save answered $STATUS, not 422" >&2; exit 1; }
+
+# The two answers the POSTs above cannot show (D346/D347): the 303 that carries the `Location`, and
+# the 200 JSON a fetch form reads instead of it. Both are captured WITHOUT `-L`, so the 3xx is the
+# answer; PHP's session cache limiter has already sent `Cache-Control`, `Pragma` and `Expires` by
+# then, and `redirectTo()` sets `Location` and nothing else, so those lines are what v3 really sends.
+#
+# Every header is kept except three that cannot be compared on a regenerated run: `date` moves,
+# `set-cookie` carries a new session id, and `transfer-encoding` is the SAPI's. The only value
+# normalised anywhere in this fixture is the CSRF token (D326).
+header_json() { # out status headers-file — the answer's status and every stable header
+  node -e '
+    const fs = require("fs");
+    const text = fs.readFileSync(process.argv[2], "utf8");
+    const out = { status: Number(process.argv[1]), headers: {} };
+    for (const line of text.split(/\r?\n/)) {
+      const at = line.indexOf(":");
+      if (at === -1) continue;
+      const name = line.slice(0, at).trim().toLowerCase();
+      if (name === "date" || name === "set-cookie" || name === "transfer-encoding") continue;
+      const value = line.slice(at + 1).trim();
+      out.headers[name] = out.headers[name] ? out.headers[name] + ", " + value : value;
+    }
+    fs.writeFileSync(process.argv[3], JSON.stringify(out, null, 1));
+  ' "$2" "$3" "$1"
+}
+
+header_json "$DATA/save-redirect.json" "$SAVE_STATUS" "$DATA/savePost.headers"
+header_json "$DATA/reset-redirect.json" "$RESET_STATUS" "$DATA/resetPost.headers"
+
+post_fetch() { # name path field-value-pairs... — the same form, posted as the menu's script posts it
+  local name="$1" path="$2"; shift 2
+  local body=()
+  for pair in "$@"; do body+=(--data-urlencode "$pair"); done
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$name.headers" -o "$DATA/$name.html" -w '%{http_code}' \
+    -H "Origin: $BASE" -H "Referer: $BASE/settings/general" -H "Accept: application/json" \
+    --data-urlencode "csrf=$TOKEN" "${body[@]}" "$BASE$path"
+}
+
+FETCH_STATUS=$(post_fetch saveFetch /settings/general "app_name=$SAVED_NAME" "app_tagline=$TAGLINE" "public_url=$PUBLIC_URL")
+[ "$FETCH_STATUS" = "200" ] || { echo "the fetch save answered $FETCH_STATUS, not 200" >&2; exit 1; }
+node -e '
+  const answer = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  if (answer.ok !== true || answer.redirect !== "/settings/general?done=saved") {
+    console.error("the fetch save did not answer {ok:true, redirect:/settings/general?done=saved}: " + JSON.stringify(answer));
+    process.exit(1);
+  }
+' "$DATA/saveFetch.html"
+header_json "$DATA/save-fetch.json" "$FETCH_STATUS" "$DATA/saveFetch.headers"
+
+# POST /login from a signed-in session: v3 answers `redirectTo('/')` before it looks at the form
+# (`SignInController.php:30-32`), so the fetch answer is the same shape. Last, because a sign-in
+# regenerates the session and the token the earlier captures used.
+LOGIN_FETCH_STATUS=$(curl -sS -b "$JAR" -c "$JAR" -D "$DATA/loginFetch.headers" -o "$DATA/loginFetch.html" -w '%{http_code}' \
+  -H "Origin: $BASE" -H "Referer: $BASE/login" -H "Accept: application/json" \
+  --data-urlencode "username=admin" --data-urlencode "password=$APP_PASSWORD" "$BASE/login")
+[ "$LOGIN_FETCH_STATUS" = "200" ] || { echo "the fetch sign-in answered $LOGIN_FETCH_STATUS, not 200" >&2; exit 1; }
+node -e '
+  const answer = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  if (answer.ok !== true || answer.redirect !== "/") {
+    console.error("the fetch sign-in did not answer {ok:true, redirect:/}: " + JSON.stringify(answer));
+    process.exit(1);
+  }
+' "$DATA/loginFetch.html"
+header_json "$DATA/login-fetch.json" "$LOGIN_FETCH_STATUS" "$DATA/loginFetch.headers"
 
 # The config values the pages' own bytes depend on, recorded rather than assumed (D326).
 printf '{"timezone":"%s"}' "$TZ" > "$DATA/app-config.json"

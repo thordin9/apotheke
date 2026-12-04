@@ -45,7 +45,7 @@
 // Two deltas that are v4's shape rather than v3's, both named where they happen: the item and taxonomy
 // reads live **in this module** (`itemRow()`, `taxonomyFind()`) because there is no catalog module in
 // v4 yet — P2 will move them, and the four columns each selects are v3's own; and `tags()` (~`Text::
-// tags()`, `modules/Core/Libraries/Text.php:51-70`) lives here rather than in `platform/text.ts`
+// tags()`, `modules/Core/Libraries/Text.php:51-67`) lives here rather than in `platform/text.ts`
 // because it throws `UserError`, which lives in `auth/users.ts` — and that file imports
 // `platform/text.ts` for `cleanLine()`, so the other way round would be a cycle.
 
@@ -206,7 +206,7 @@ const scalar = (value: unknown): string => {
 };
 
 /**
- * `Text::tags()` (`modules/Core/Libraries/Text.php:51-70`): split on commas, semicolons and newlines,
+ * `Text::tags()` (`modules/Core/Libraries/Text.php:51-67`): split on commas, semicolons and newlines,
  * clean each part to 40 characters, drop a leading `#` and the empties, and keep the first spelling of
  * a name that folds to one already seen. More than 20 distinct names is a refusal, not a truncation.
  */

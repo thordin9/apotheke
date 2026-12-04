@@ -68,10 +68,12 @@ $fixture = [
     "note" => "v3\u{2019}s own `SettingsService` answers for export() (:377) and import() (:412), dumped from `modules/Settings/SettingsService.php` at the commit in the plan, not transcribed. `export` is one database with all 64 keys stored; `export_omitted` is what isProtected() keeps out; `cases` is one import per state on a fresh database, with the rows before and after and v3\u{2019}s own answer or sentence. The 256 KiB refusal is a boundary, not a case: its input would be a 262 145-byte string.",
     "sources" => json_decode(getenv("SOURCES_JSON"), true, 512, JSON_THROW_ON_ERROR),
     "export" => $dump["export"],
+    "export_body" => $dump["export_body"],
     "export_omitted" => $dump["export_omitted"],
     "export_invalid_rows" => $dump["export_invalid_rows"],
     "max_bytes" => ["value" => 256 * 1024, "sentence" => "That settings file is too large."],
     "cases" => $dump["cases"],
+    "floats" => $dump["floats"],
 ];
 file_put_contents(getenv("OUT_JSON"), json_encode($fixture, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
 echo "wrote ", getenv("OUT_JSON"), " (", count($fixture["export"]["settings"]), " exported keys, ", count($fixture["cases"]), " import cases)\n";

@@ -1,7 +1,7 @@
 {
 	"generatedBy": "v4/scripts/gen-html-fixtures.sh",
 	"php": "8.4.23",
-	"note": "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages.",
+	"note": "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
 	"environment": {
 		"signedIn": "admin",
 		"consent": "given",
@@ -95,12 +95,46 @@
 				"public_url": ""
 			},
 			"status": 303,
-			"location": "/settings/general?done=saved"
+			"location": "/settings/general?done=saved",
+			"redirect": {
+				"status": 303,
+				"headers": {
+					"host": "127.0.0.1:8098",
+					"connection": "close",
+					"x-powered-by": "PHP/8.4.23",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"cache-control": "no-store, max-age=0, no-cache",
+					"content-type": "text/html; charset=UTF-8",
+					"location": "/settings/general?done=saved",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN",
+					"referrer-policy": "same-origin",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+				}
+			}
 		},
 		"reset": {
 			"path": "/settings/general/reset",
 			"status": 303,
-			"location": "/settings/general?done=reset"
+			"location": "/settings/general?done=reset",
+			"redirect": {
+				"status": 303,
+				"headers": {
+					"host": "127.0.0.1:8098",
+					"connection": "close",
+					"x-powered-by": "PHP/8.4.23",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"cache-control": "no-store, max-age=0, no-cache",
+					"content-type": "text/html; charset=UTF-8",
+					"location": "/settings/general?done=reset",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN",
+					"referrer-policy": "same-origin",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+				}
+			}
 		},
 		"refused": {
 			"path": "/settings/general",
@@ -110,6 +144,42 @@
 				"public_url": ""
 			},
 			"status": 422
+		},
+		"fetch": {
+			"save": {
+				"status": 200,
+				"headers": {
+					"host": "127.0.0.1:8098",
+					"connection": "close",
+					"x-powered-by": "PHP/8.4.23",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"content-type": "application/json; charset=utf-8",
+					"cache-control": "no-store",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN",
+					"referrer-policy": "same-origin",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+				},
+				"body": "{\"ok\":true,\"redirect\":\"/settings/general?done=saved\"}"
+			},
+			"login": {
+				"status": 200,
+				"headers": {
+					"host": "127.0.0.1:8098",
+					"connection": "close",
+					"x-powered-by": "PHP/8.4.23",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"content-type": "application/json; charset=utf-8",
+					"cache-control": "no-store",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN",
+					"referrer-policy": "same-origin",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+				},
+				"body": "{\"ok\":true,\"redirect\":\"/\"}"
+			}
 		}
 	},
 	"sources": {
