@@ -35,6 +35,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT="$ROOT/v4/test/fixtures/php-api.json"
 PORT=${PORT:-8093}
 PASSWORD=${APP_PASSWORD:-fixture-password}
+# The token the autofill capture stores: 1-512 printable ASCII, and never in an answer.
+AUTOFILL_TOKEN=api-settings-token-placeholder
 
 if [ "${1:-}" = "--check" ]; then
   exec node "$ROOT/v4/scripts/check-session-fixture.mjs" "$OUT" "api" "v4/scripts/gen-api-fixture.sh"
@@ -78,6 +80,8 @@ SOURCES=(
   "modules/Core/Http/SameOrigin.php"
   "modules/Core/Libraries/Text.php"
   "modules/Settings/SettingsService.php"
+  "modules/Settings/SettingsSchema.php"
+  "modules/ControlPanel/Controllers/Api/SettingsController.php"
   "app/Config/Filters.php"
   "app/Config/Routes.php"
   "docs/api/openapi.yaml"
@@ -97,7 +101,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-export DATA_DIR="$DATA" DB_DRIVER=sqlite APP_PASSWORD="$PASSWORD" TZ=Europe/Athens CI_ENVIRONMENT=production
+# `TZ` is pinned to v4's `CONFIG_DEFAULTS.timezone`, as `gen-html-fixtures.sh` pins it (S2.1d-d): the
+# settings answers carry `cfg:` defaults, so the box's own zone would otherwise decide a captured byte.
+export DATA_DIR="$DATA" DB_DRIVER=sqlite APP_PASSWORD="$PASSWORD" TZ=UTC CI_ENVIRONMENT=production
 mkdir -p "$DATA_DIR"
 ( cd "$ROOT" && "$PHP" spark apotheke:migrate >/dev/null && "$PHP" spark apotheke:seed >/dev/null )
 
@@ -124,11 +130,11 @@ ensure_consent() {
 
 # Capture one answer, and record what was asked so a test can replay it.
 #   step <name> <none|consent|session> <METHOD> <path> [--body <text>] [--ct <type>] [--csrf]
-#        [--origin <own|evil|none>] [--setup <json>]
+#        [--origin <own|evil|none>] [--setup <json>] [--inm <etag>]
 step() {
   local name=$1 uses=$2 method=$3 path=$4
   shift 4
-  local body="" body_sent=false ct="" csrf=none origin=own setup="[]"
+  local body="" body_sent=false ct="" csrf=none origin=own setup="[]" inm=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --body) body=$2; body_sent=true; shift 2 ;;
@@ -136,6 +142,7 @@ step() {
       --csrf) csrf=csrfsent; shift ;;
       --origin) origin=$2; shift 2 ;;
       --setup) setup=$2; shift 2 ;;
+      --inm) inm=$2; shift 2 ;;
       *) echo "step: bad argument $1" >&2; exit 2 ;;
     esac
   done
@@ -154,6 +161,7 @@ step() {
     evil) args+=(-H "Origin: https://evil.example") ;;
     none) ;;
   esac
+  if [ -n "$inm" ]; then args+=(-H "If-None-Match: $inm"); fi
   if [ "$csrf" = csrfsent ]; then
     if [ -z "$TOKEN" ]; then echo "step $name: no CSRF token to send" >&2; exit 2; fi
     args+=(-H "X-CSRF-Token: $TOKEN")
@@ -166,12 +174,13 @@ step() {
     --arg name "$name" --arg uses "$uses" --arg method "$method" --arg path "$path" \
     --arg body "$body" --argjson bodySent "$body_sent" --arg ct "$ct" \
     --argjson csrf "$([ "$csrf" = csrfsent ] && echo true || echo false)" \
-    --arg origin "$origin" --argjson setup "$setup" \
+    --arg origin "$origin" --argjson setup "$setup" --arg inm "$inm" \
     '{name: $name, uses: $uses, setup: $setup,
       request: {method: $method, path: $path,
                 body: (if $bodySent then $body else null end),
                 contentType: (if $ct == "" then null else $ct end),
-                csrf: $csrf, origin: (if $origin == "none" then null else $origin end)}}' >>"$STEPS"
+                csrf: $csrf, origin: (if $origin == "none" then null else $origin end),
+                ifNoneMatch: (if $inm == "" then null else $inm end)}}' >>"$STEPS"
 
   # A client reads the token from any state answer and uses it for the next write.
   local fresh
@@ -269,6 +278,34 @@ step session_signInForUsers session POST /api/v1/session --csrf --ct application
 step users_admin session GET /api/v1/users
 step roles_admin session GET /api/v1/roles
 step security_admin session GET /api/v1/security
+
+# --- L. the settings read (S2.1e): the whole answer and every section --------------------------
+# `sha256` over PHP's own `json_encode` is the section's ETag, so these eleven bodies pin the JSON
+# shape — key order, `(object)` casts, unicode and slashes — as much as the values.
+step settings_index session GET /api/v1/settings
+for SECTION in general appearance locale list items limits labels uploads autofill data; do
+  step "settings_$SECTION" session GET "/api/v1/settings/$SECTION"
+done
+
+# One 304: the ETag of an answer just captured, sent back. Read from the header file, never typed.
+SETTINGS_ETAG=$(tr -d '\r' <"$CAP/settings_general.headers" | sed -n 's/^[Ee][Tt][Aa][Gg]: //p')
+if [ -z "$SETTINGS_ETAG" ]; then
+  echo "settings_general carried no ETag header: a 304 cannot be captured" >&2
+  exit 1
+fi
+step settings_notModified session GET /api/v1/settings/general --inm "$SETTINGS_ETAG"
+
+# A section outside the ten is the API's own 404, not a bare one.
+step settings_unknown session GET /api/v1/settings/security
+
+# autofill's `token_set`, from both sides. The row is written the way `SettingsService::store()`
+# writes it (a JSON scalar as text), then stored empty again — v3's `clearAutofillToken()` — so the
+# capture leaves the database exactly as it found it. A seeded install already holds the row as `""`.
+state token "$AUTOFILL_TOKEN" >/dev/null
+step settings_autofillToken session GET /api/v1/settings/autofill
+state token --clear >/dev/null
+step settings_autofillCleared session GET /api/v1/settings/autofill
+
 step session_signInViewerForUsers session POST /api/v1/session --csrf --ct application/json \
   --body '{"username":"viewer","password":"'"$PASSWORD"'"}'
 step users_viewer session GET /api/v1/users

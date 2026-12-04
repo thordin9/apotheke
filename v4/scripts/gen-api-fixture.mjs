@@ -35,9 +35,12 @@ import { join } from "node:path";
 const [, , mode, ...args] = process.argv;
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-/** The headers the fixture pins: the API's own security set, and the two conditional ones. */
+/** The headers the fixture pins: the API's own security set, the two conditional ones, and `etag`. */
 const PINNED = [
 	"content-type",
+	// S2.1e: a section's ETag is a sha256 over PHP's own encoding of the answer, so the header is the
+	// one value that says the bytes were shaped the way v3 shapes them.
+	"etag",
 	"cache-control",
 	"retry-after",
 	"content-security-policy",
@@ -49,6 +52,11 @@ const PINNED = [
 ];
 
 const CSRF = /([0-9a-f]{64})/;
+/**
+ * A section's ETag is itself 64 hex characters inside a JSON string, so the leftover-CSRF test has
+ * to know one when it sees one: `"etag":"\"<64 hex>\""` is the shape S2.1e's answers carry.
+ */
+const ETAG_VALUE = /"etag":"\\"[0-9a-f]{64}\\""/g;
 const SESSION_VALUE = /((?:__Host-)?apothekesid)=[^;]+/;
 const EXPIRES = /expires=[^;]+/i;
 
@@ -92,11 +100,14 @@ const write = ([dir, out, root, php, settingsJson, pacingJson, password, ...sour
 		.filter((line) => line.trim() !== "")
 		.map((line) => {
 			const step = JSON.parse(line);
-			const body = readFileSync(join(dir, `${step.name}.body`), "utf8");
+			const bodyPath = join(dir, `${step.name}.body`);
+			// A 304 carries no body, and `curl -o` writes no file for one — which is the emptiest
+			// possible evidence that v3 sent nothing.
+			const body = existsSync(bodyPath) ? readFileSync(bodyPath, "utf8") : "";
 			const normalised = normaliseBody(body);
 			// Every token in the answer is `<csrf>`; a leftover 64-hex value would make the fixture
 			// fail on the next run for a reason that is not a contract change.
-			if (CSRF.test(normalised.replace(/"csrf_token":"<csrf>"/, ""))) {
+			if (CSRF.test(normalised.replace(/"csrf_token":"<csrf>"/, "").replace(ETAG_VALUE, '"etag":"<etag>"'))) {
 				throw new Error(`${step.name}: a CSRF-shaped value survived normalisation`);
 			}
 			return {

@@ -1374,9 +1374,9 @@
    "path": "tests/Unit/Ci4ApiSettingsTest.php",
    "methods": 6,
    "dataProviders": 1,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "GET /api/v1/settings and its ten sections: SettingsController::index is in the route table but not in HANDLERS, so it answers 501 route.not_implemented until P2. The pinned per-section key lists (L-1240), the ETag/If-None-Match cases and the never-read-back token are P2's spec",
+   "state": "ported",
+   "target": "v4/test/http/settings-api.spec.ts",
+   "note": "S2.1e: the eleven rows answer through src/control-panel/settings-api.ts and the six methods are one case each in test/http/settings-api.spec.ts, against v3's own captured bodies and ETags",
    "kind": "retired"
   },
   {

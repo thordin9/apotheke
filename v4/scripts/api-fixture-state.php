@@ -9,6 +9,7 @@ declare(strict_types=1);
  *     php api-fixture-state.php settings                 # {name: value} for the rows the fixture pins
  *     php api-fixture-state.php set <name> <value>       # one settings row, as SettingsService stores it
  *     php api-fixture-state.php user <name> <role> <status>   # an account whose password is APP_PASSWORD
+ *     php api-fixture-state.php token <value>|--clear    # the autofill access token, as store() writes it
  *     php api-fixture-state.php pacing                   # SignInPace's constants and clamped deadlines
  *
  * Why this is a separate file rather than a page request: v3 changes these through forms on
@@ -120,6 +121,29 @@ switch ($verb) {
         echo 'id=', $db->lastInsertRowID(), "\n";
         break;
 
+    case 'token':
+        // The autofill access token, as `SettingsService::store()` writes it: a JSON scalar as text.
+        //   php api-fixture-state.php token <value>   # store it
+        //   php api-fixture-state.php token --clear   # store '' — v3's `clearAutofillToken()`
+        // A migrated and seeded install already carries the row holding `""` (the seed writes every
+        // schema key), so clearing stores the empty string rather than deleting: `token_set` in the
+        // settings read is only `rowNonEmpty('autofill_token')`, and both read the same. The value is
+        // never needed by an answer — and never printed. With no APP_KEY `seal()` keeps plaintext.
+        $db = $open();
+        $value = (string) ($argv[2] ?? '');
+        if ($value === '--clear') {
+            $value = '';
+        }
+        $statement = $db->prepare(
+            "INSERT INTO settings (name, value, updated_at) VALUES ('autofill_token', :value, :at)
+             ON CONFLICT(name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+        );
+        $statement->bindValue(':value', (string) json_encode($value, JSON_UNESCAPED_SLASHES));
+        $statement->bindValue(':at', gmdate('Y-m-d H:i:s'));
+        $statement->execute();
+        echo 'stored rows=', $db->changes(), "\n";
+        break;
+
     case 'pacing':
         $cases = [];
         foreach ([0, 1, 399, 400, 1000, 5000, 10_000, 10_001] as $configured) {
@@ -134,6 +158,6 @@ switch ($verb) {
         break;
 
     default:
-        fwrite(STDERR, "usage: api-fixture-state.php settings|set|user|job|pacing\n");
+        fwrite(STDERR, "usage: api-fixture-state.php settings|set|token|user|job|pacing\n");
         exit(2);
 }

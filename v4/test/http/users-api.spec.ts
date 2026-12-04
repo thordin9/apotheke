@@ -17,15 +17,12 @@
 //   :168 testExcludedKeysAreNeverInTheSecurityRead → "an excluded key is never in the read"
 //   :179 testNoHashTokenOrSessionValueEverAppears  → "no hash, token or session value ever appears"
 //
-// Two things v3 asserts that v4 cannot, said plainly rather than dropped:
+// One thing v3 asserts that v4 cannot, said plainly rather than dropped: the fixture's account rows
+// are written here, not by a Control Panel POST, for the same reason S1.3b writes them — this file
+// owns the read surface, not the write one.
 //
-//   * `sam` (a role with `settings` only) answers **200** on `/api/v1/settings` in v3 because that
-//     controller is ported there. v4's `/api/v1/settings` handler is P1's and is not ported, so the
-//     case asserts the *permission* half that v3 is really testing: sam gets 501 (the chain let the
-//     request through to the handler) while the three `users` reads refuse with 403. A 501 after the
-//     permission check is the same evidence the 200 carried.
-//   * the fixture's account rows are written here, not by a Control Panel POST, for the same reason
-//     S1.3b writes them: this file owns the read surface, not the write one.
+// `sam` (a role with `settings` only) answered **501** on `/api/v1/settings` here until S2.1e ported
+// that controller; it answers **200** now, which is v3's own evidence for this case.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -288,8 +285,8 @@ describe("GET /api/v1/users, /roles and /security", () => {
 
 	it("the users permission decides, not another one", async () => {
 		// v3 `:86`: a custom role holding `users` reads all three; a role holding only `settings` is
-		// refused by all three. v4's `/api/v1/settings` is not ported, so sam's "200 on settings" is the
-		// 501 that only a passed permission check can produce — the same evidence, one status later.
+		// refused by all three and reads `/api/v1/settings` — 200 since S2.1e ported that controller
+		// (`settings-api.spec.ts`), which is the status v3 answers.
 		const hana = await signedIn(sql, "hana");
 		for (const path of READS) {
 			const answer = await send(sql, path, { cookie: hana });
@@ -300,8 +297,8 @@ describe("GET /api/v1/users, /roles and /security", () => {
 
 		const sam = await signedIn(sql, "sam");
 		const samSettings = await send(sql, "/api/v1/settings", { cookie: sam });
-		expect(samSettings.status).toBe(501);
-		expect(JSON.parse(samSettings.body).code).toBe("route.not_implemented");
+		expect(samSettings.status).toBe(200);
+		expect(JSON.parse(samSettings.body).sections.length).toBeGreaterThan(0);
 		for (const path of READS) {
 			const answer = await send(sql, path, { cookie: sam });
 			expect([path, answer.status, answer.body]).toEqual([

@@ -43,6 +43,7 @@ import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
 import { controlPanelHome } from "../control-panel/home";
 import { HANDLED_SECTIONS, sectionReset, sectionSave, sectionShow } from "../control-panel/sections";
+import { API_SECTIONS, apiSettingsIndex, apiSettingsShow } from "../control-panel/settings-api";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
@@ -224,6 +225,15 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::create", apiImportCreate],
 	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::show/$1", apiImportShow],
 	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::preview/$1", apiImportPreview],
+	// S2.1e: the settings read — `GET /api/v1/settings` and the ten `GET /api/v1/settings/{section}`
+	// rows. The section is closed over, as the Control Panel's handlers are: the generated paths are
+	// literals (`settings/general`), so there is no `$1` to read. A section outside the ten has no
+	// route at all, and the generated table's `api` catch-all answers it with the API's own 404.
+	["\\Apotheke\\ControlPanel\\Controllers\\Api\\SettingsController::index", apiSettingsIndex],
+	...API_SECTIONS.map((section): readonly [string, Handler] => [
+		`\\Apotheke\\ControlPanel\\Controllers\\Api\\SettingsController::show/${section}`,
+		apiSettingsShow(section),
+	]),
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listUsers", apiUsers],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::listRoles", apiRoles],
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],

@@ -36,6 +36,8 @@
 		"modules/Core/Http/SameOrigin.php": "c78eb7ddc5c68d83246bfe3de03fb296bf7fc96992adc8848f50982c3ec94bc1",
 		"modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
 		"modules/Settings/SettingsService.php": "1f7c398352e0b42afc4a4883c1f31c56730f25955b7220796d9a927495ad7272",
+		"modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+		"modules/ControlPanel/Controllers/Api/SettingsController.php": "8bec1879fe425e755dc36839a02fe1ac850365f9799371d97e8adb807a775b87",
 		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801",
 		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec",
 		"docs/api/openapi.yaml": "74c9b7d53b61fd96813ea591fa00f39833c6d7be788233168983ce128a9645ea"
@@ -102,7 +104,7 @@
 		"stocktake_apply_moves": "true",
 		"theme_default": "\"auto\"",
 		"time_format": "\"H:i\"",
-		"timezone": "\"Europe/Athens\"",
+		"timezone": "\"UTC\"",
 		"trust_proxy": "false",
 		"undo_seconds": "30"
 	},
@@ -433,7 +435,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -459,7 +462,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -488,7 +492,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 401,
@@ -514,7 +519,8 @@
 				"body": "{\"username\":",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 400,
@@ -540,7 +546,8 @@
 				"body": "{}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 422,
@@ -566,7 +573,8 @@
 				"body": "{\"username\":5,\"password\":null}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 422,
@@ -592,7 +600,8 @@
 				"body": "{\"username\":\"admin\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 422,
@@ -618,7 +627,8 @@
 				"body": "",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 422,
@@ -644,7 +654,8 @@
 				"body": "{\"username\":\"admin\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 403,
@@ -670,7 +681,8 @@
 				"body": "{\"username\":\"admin\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "evil"
+				"origin": "evil",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 403,
@@ -696,7 +708,8 @@
 				"body": "x",
 				"contentType": "text/plain",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 415,
@@ -722,7 +735,8 @@
 				"body": "{\"username\":\"nobody\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 401,
@@ -748,7 +762,8 @@
 				"body": "{\"username\":\"admin\",\"password\":\"nope-nope\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 401,
@@ -781,7 +796,8 @@
 				"body": "{\"username\":\"waiting\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 403,
@@ -813,7 +829,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -839,7 +856,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 401,
@@ -877,7 +895,8 @@
 				"body": "{\"username\":\"viewer\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -906,7 +925,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -932,7 +952,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 204,
@@ -960,7 +981,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -989,7 +1011,8 @@
 				"body": "{\"username\":\"admin\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1018,7 +1041,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1050,7 +1074,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1087,7 +1112,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1113,7 +1139,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 403,
@@ -1139,7 +1166,8 @@
 				"body": "{\"username\":\"admin\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 409,
@@ -1171,7 +1199,8 @@
 				"body": "{\"username\":\"lockme\",\"password\":\"wrong-one\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 429,
@@ -1198,7 +1227,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 204,
@@ -1226,7 +1256,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1255,7 +1286,8 @@
 				"body": "{\"username\":\"admin\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1284,7 +1316,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1310,7 +1343,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1336,7 +1370,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1353,6 +1388,423 @@
 			}
 		},
 		{
+			"name": "settings_index",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"sections\":[{\"section\":\"general\",\"title\":\"General\",\"description\":\"Name, tagline and the address printed on QR labels\",\"values\":{\"app_name\":\"Apotheke\",\"app_tagline\":\"the storehouse for your stuff\",\"public_url\":\"\"},\"fields\":[{\"key\":\"app_name\",\"label\":\"App name\",\"type\":\"string\",\"default\":\"Apotheke\",\"help\":\"Shown in the header, the window title and on the home screen.\",\"rules\":{\"max\":40,\"required\":true}},{\"key\":\"app_tagline\",\"label\":\"Tagline\",\"type\":\"string\",\"default\":\"the storehouse for your stuff\",\"help\":\"Shown on the sign-in page and in the page description.\",\"rules\":{\"max\":80}},{\"key\":\"public_url\",\"label\":\"Public address\",\"type\":\"url\",\"default\":\"\",\"help\":\"Base URL printed in QR labels, e.g. http://192.168.1.10:9091. Empty = the address you are using right now.\",\"rules\":{}}],\"etag\":\"\\\"d9003e33626a50d035f20c2d7a10fabf548dad70d827ddfd785952cbb4336f64\\\"\"},{\"section\":\"appearance\",\"title\":\"Appearance\",\"description\":\"Accent colour, logo and the default theme\",\"values\":{\"accent\":\"#5b3b8e\",\"theme_default\":\"auto\",\"icon_background\":\"#FBF1E3\"},\"fields\":[{\"key\":\"accent\",\"label\":\"Accent colour\",\"type\":\"color\",\"default\":\"#5b3b8e\",\"help\":\"Buttons, links and highlights. Lighter/darker variants are derived so text stays readable (WCAG AA) in light and dark mode.\",\"rules\":{}},{\"key\":\"theme_default\",\"label\":\"Default theme\",\"type\":\"enum\",\"default\":\"auto\",\"help\":\"Used until someone picks Auto / Light / Dark in the menu on their device.\",\"rules\":{\"options\":{\"auto\":\"System (auto)\",\"light\":\"Light\",\"dark\":\"Dark\"}}},{\"key\":\"icon_background\",\"label\":\"Icon background\",\"type\":\"color\",\"default\":\"#FBF1E3\",\"help\":\"Behind an uploaded PNG/JPEG/WebP logo in the home-screen and maskable app icons.\",\"rules\":{}}],\"etag\":\"\\\"3f44a9864df2b0b73e87418f3b83a0e788a92054c3a0a069ce5dea678b7476e2\\\"\"},{\"section\":\"locale\",\"title\":\"Currency, dates & time\",\"description\":\"Currency, number and date formats, time zone\",\"values\":{\"currency\":\"EUR\",\"money_format\":\"en\",\"currency_position\":\"after\",\"date_format\":\"Y-m-d\",\"time_format\":\"H:i\",\"timezone\":\"UTC\"},\"fields\":[{\"key\":\"currency\",\"label\":\"Currency\",\"type\":\"string\",\"default\":\"EUR\",\"help\":\"ISO code or symbol shown with prices (EUR, USD, £, CHF …).\",\"rules\":{\"max\":8,\"required\":true}},{\"key\":\"money_format\",\"label\":\"Number format\",\"type\":\"enum\",\"default\":\"en\",\"help\":\"How prices are written.\",\"rules\":{\"options\":{\"en\":\"1,234.56\",\"de\":\"1.234,56\",\"fr\":\"1 234,56\",\"ch\":\"1’234.56\",\"plain\":\"1234.56\"}}},{\"key\":\"currency_position\",\"label\":\"Currency position\",\"type\":\"enum\",\"default\":\"after\",\"help\":\"\",\"rules\":{\"options\":{\"after\":\"After the amount (12.50 EUR)\",\"before\":\"Before the amount (EUR 12.50)\"}}},{\"key\":\"date_format\",\"label\":\"Date format\",\"type\":\"enum\",\"default\":\"Y-m-d\",\"help\":\"For purchase, expiry and lending dates.\",\"rules\":{\"options\":{\"Y-m-d\":\"2026-06-15\",\"d.m.Y\":\"15.06.2026\",\"d/m/Y\":\"15/06/2026\",\"m/d/Y\":\"06/15/2026\",\"j M Y\":\"15 Jun 2026\"}}},{\"key\":\"time_format\",\"label\":\"Time format\",\"type\":\"enum\",\"default\":\"H:i\",\"help\":\"For times in the history.\",\"rules\":{\"options\":{\"H:i\":\"14:30\",\"g:i A\":\"2:30 PM\"}}},{\"key\":\"timezone\",\"label\":\"Time zone\",\"type\":\"timezone\",\"default\":\"UTC\",\"help\":\"Decides what “today” is (overdue loans, expiry, statistics).\",\"rules\":{}}],\"etag\":\"\\\"a4121a4b426e2e0cb6e48c60c7c4824f8bc3fbad76ba38c04ba50002a006de9d\\\"\"},{\"section\":\"list\",\"title\":\"List\",\"description\":\"Items per page, default sort and view\",\"values\":{\"page_size\":60,\"default_sort\":\"recent\",\"list_view\":\"grid\",\"recent_limit\":8,\"recent_scope\":\"device\",\"search_typos\":true,\"overview_open\":true},\"fields\":[{\"key\":\"page_size\",\"label\":\"Items per page\",\"type\":\"int\",\"default\":60,\"help\":\"More items load with “Show more”.\",\"rules\":{\"min\":1,\"max\":500}},{\"key\":\"default_sort\",\"label\":\"Default sort\",\"type\":\"enum\",\"default\":\"recent\",\"help\":\"Order of the list when no sort is chosen.\",\"rules\":{\"options\":{\"recent\":\"Recently added\",\"name\":\"Name\",\"location\":\"Location\",\"category\":\"Category\",\"qty\":\"Quantity\",\"value\":\"Value (highest first)\"}}},{\"key\":\"list_view\",\"label\":\"View\",\"type\":\"enum\",\"default\":\"grid\",\"help\":\"Photo cards, or compact rows that fit more items on the screen.\",\"rules\":{\"options\":{\"grid\":\"Cards with photos\",\"compact\":\"Compact rows\"}}},{\"key\":\"recent_limit\",\"label\":\"Recently viewed\",\"type\":\"int\",\"default\":8,\"help\":\"How many recently opened items the list shows above the results. 0 = hide.\",\"rules\":{\"min\":0,\"max\":50}},{\"key\":\"recent_scope\",\"label\":\"Recently viewed is kept\",\"type\":\"enum\",\"default\":\"device\",\"help\":\"\",\"rules\":{\"options\":{\"device\":\"Per device (a cookie)\",\"install\":\"Shared by everyone\"}}},{\"key\":\"search_typos\",\"label\":\"Typo tolerance in search\",\"type\":\"bool\",\"default\":true,\"help\":\"A word that matches nothing is also looked up with one or two letters different (“screwdrivr” finds “Screwdriver set”).\",\"rules\":{}},{\"key\":\"overview_open\",\"label\":\"Show the overview open\",\"type\":\"bool\",\"default\":true,\"help\":\"Whether the statistics overview starts expanded (each device remembers its own choice afterwards).\",\"rules\":{}}],\"etag\":\"\\\"97fc827571c491bc88ecf42e9794026263dede62b4e3ba09f8a6e4bcec9f4308\\\"\"},{\"section\":\"items\",\"title\":\"New item defaults\",\"description\":\"Values pre-filled when you add an item\",\"values\":{\"default_quantity\":1,\"default_min_qty\":null,\"default_tags\":\"\",\"default_notes\":\"\",\"default_purchase_today\":false,\"default_expiry_months\":null},\"fields\":[{\"key\":\"default_quantity\",\"label\":\"Quantity\",\"type\":\"int\",\"default\":1,\"help\":\"\",\"rules\":{\"min\":0,\"max\":1000000}},{\"key\":\"default_min_qty\",\"label\":\"Running low at\",\"type\":\"int\",\"default\":null,\"help\":\"Empty = no low-stock warning for new items.\",\"rules\":{\"min\":0,\"max\":1000000,\"nullable\":true}},{\"key\":\"default_tags\",\"label\":\"Tags\",\"type\":\"tags\",\"default\":\"\",\"help\":\"Comma-separated, e.g. “home, new”.\",\"rules\":{\"max\":500}},{\"key\":\"default_notes\",\"label\":\"Notes\",\"type\":\"string\",\"default\":\"\",\"help\":\"Text pre-filled in the notes field.\",\"rules\":{\"max\":500}},{\"key\":\"default_purchase_today\",\"label\":\"Purchase date = today\",\"type\":\"bool\",\"default\":false,\"help\":\"Pre-fill the purchase date with today.\",\"rules\":{}},{\"key\":\"default_expiry_months\",\"label\":\"Expires after (months)\",\"type\":\"int\",\"default\":null,\"help\":\"Pre-fill the expiry/warranty date this many months from today. Empty = no date.\",\"rules\":{\"min\":1,\"max\":600,\"nullable\":true}}],\"etag\":\"\\\"725058ebf17ab6ab66f44ce6a4cade1f9a7dcff51192da52ddee739a56da0f4e\\\"\"},{\"section\":\"limits\",\"title\":\"Thresholds & limits\",\"description\":\"Expiry window, loan period, saved filters, undo, stocktake\",\"values\":{\"expiry_soon_days\":30,\"lend_due_days\":null,\"saved_filters_max\":50,\"undo_seconds\":30,\"stocktake_apply_moves\":true,\"max_photos\":12},\"fields\":[{\"key\":\"expiry_soon_days\",\"label\":\"“Expiring soon” window (days)\",\"type\":\"int\",\"default\":30,\"help\":\"An item is expiring soon when its date is within this many days.\",\"rules\":{\"min\":1,\"max\":3650}},{\"key\":\"lend_due_days\",\"label\":\"Default loan period (days)\",\"type\":\"int\",\"default\":null,\"help\":\"Pre-fill “due back” when lending an item. Empty = no due date.\",\"rules\":{\"min\":1,\"max\":3650,\"nullable\":true}},{\"key\":\"saved_filters_max\",\"label\":\"Saved filters limit\",\"type\":\"int\",\"default\":50,\"help\":\"Maximum number of saved filters.\",\"rules\":{\"min\":1,\"max\":500}},{\"key\":\"undo_seconds\",\"label\":\"Undo window (seconds)\",\"type\":\"int\",\"default\":30,\"help\":\"How long “Undo” is offered after editing, moving or deleting. Deleted photos and attachments stay on disk this long. 0 = no undo.\",\"rules\":{\"min\":0,\"max\":3600}},{\"key\":\"stocktake_apply_moves\",\"label\":\"Stocktake: move misplaced items\",\"type\":\"bool\",\"default\":true,\"help\":\"When finishing a stocktake, items found in the checked location but recorded elsewhere are moved there (you can untick it each time).\",\"rules\":{}},{\"key\":\"max_photos\",\"label\":\"Photos per item\",\"type\":\"int\",\"default\":12,\"help\":\"\",\"rules\":{\"min\":1,\"max\":50}}],\"etag\":\"\\\"1e92a84985dba956a345fe00150800c3db426c8512817ead82e573c630345ede\\\"\"},{\"section\":\"labels\",\"title\":\"QR labels\",\"description\":\"Label size, grid and what is printed\",\"values\":{\"label_width_mm\":60,\"label_height_mm\":70,\"label_columns\":3,\"label_gap_mm\":4,\"label_show_sub\":true,\"label_show_url\":true,\"label_border\":true},\"fields\":[{\"key\":\"label_width_mm\",\"label\":\"Label width (mm)\",\"type\":\"int\",\"default\":60,\"help\":\"Printed width of one label.\",\"rules\":{\"min\":15,\"max\":200}},{\"key\":\"label_height_mm\",\"label\":\"Label height (mm)\",\"type\":\"int\",\"default\":70,\"help\":\"Printed height of one label (the QR code shrinks to fit).\",\"rules\":{\"min\":15,\"max\":280}},{\"key\":\"label_columns\",\"label\":\"Labels per row\",\"type\":\"int\",\"default\":3,\"help\":\"Columns on a printed page (A4 fits 3 × 60 mm).\",\"rules\":{\"min\":1,\"max\":10}},{\"key\":\"label_gap_mm\",\"label\":\"Gap between labels (mm)\",\"type\":\"int\",\"default\":4,\"help\":\"0 for sticker sheets without a gap.\",\"rules\":{\"min\":0,\"max\":30}},{\"key\":\"label_show_sub\",\"label\":\"Print the location / item count\",\"type\":\"bool\",\"default\":true,\"help\":\"The second line under the name.\",\"rules\":{}},{\"key\":\"label_show_url\",\"label\":\"Print the link\",\"type\":\"bool\",\"default\":true,\"help\":\"The address the QR code points to, in small print.\",\"rules\":{}},{\"key\":\"label_border\",\"label\":\"Print cut lines\",\"type\":\"bool\",\"default\":true,\"help\":\"A dashed border around each label.\",\"rules\":{}}],\"etag\":\"\\\"2afa978a718619d891f653d1886ed4fc84383e9a1e350623652f03d878a2d998\\\"\"},{\"section\":\"uploads\",\"title\":\"Photos & uploads\",\"description\":\"Upload size, photo and thumbnail sizes, quality, attachments\",\"values\":{\"max_upload_mb\":20,\"image_full_max\":1600,\"image_thumb_max\":480,\"jpeg_quality\":82,\"attach_types\":\"pdf_images\",\"attach_max_mb\":10,\"attach_max_per_item\":10},\"fields\":[{\"key\":\"max_upload_mb\",\"label\":\"Maximum upload (MB)\",\"type\":\"int\",\"default\":20,\"help\":\"Per photo. PHP’s upload_max_filesize / post_max_size must be at least this large.\",\"rules\":{\"min\":1,\"max\":200}},{\"key\":\"image_full_max\",\"label\":\"Photo size (px)\",\"type\":\"int\",\"default\":1600,\"help\":\"Longest side of stored photos. Applies to new uploads.\",\"rules\":{\"min\":320,\"max\":8000}},{\"key\":\"image_thumb_max\",\"label\":\"Thumbnail size (px)\",\"type\":\"int\",\"default\":480,\"help\":\"Longest side of list thumbnails. Applies to new uploads.\",\"rules\":{\"min\":64,\"max\":2000}},{\"key\":\"jpeg_quality\",\"label\":\"JPEG quality\",\"type\":\"int\",\"default\":82,\"help\":\"40–95; thumbnails use 6 less.\",\"rules\":{\"min\":40,\"max\":95}},{\"key\":\"attach_types\",\"label\":\"Attachment types\",\"type\":\"enum\",\"default\":\"pdf_images\",\"help\":\"Receipts, manuals and warranty cards attached to an item. The real file type is checked, not the name.\",\"rules\":{\"options\":{\"pdf_images\":\"PDF and images\",\"pdf\":\"PDF only\",\"images\":\"Images only\"}}},{\"key\":\"attach_max_mb\",\"label\":\"Attachment size limit (MB)\",\"type\":\"int\",\"default\":10,\"help\":\"Per file. PHP’s upload_max_filesize / post_max_size must be at least this large.\",\"rules\":{\"min\":1,\"max\":200}},{\"key\":\"attach_max_per_item\",\"label\":\"Attachments per item\",\"type\":\"int\",\"default\":10,\"help\":\"\",\"rules\":{\"min\":1,\"max\":100}}],\"etag\":\"\\\"f154c68e1b30ee4c870c18f56bd4738ecf67117c2f249d53cdd5290389f074c3\\\"\"},{\"section\":\"autofill\",\"title\":\"AI autofill\",\"description\":\"Suggestions from a photo, by your own autofill service\",\"values\":{\"autofill_enabled\":false,\"autofill_auto\":false,\"autofill_url\":\"\",\"autofill_timeout\":50,\"autofill_model\":\"\",\"autofill_image_size\":0,\"autofill_max_image_bytes\":\"auto\"},\"fields\":[{\"key\":\"autofill_enabled\",\"label\":\"Suggest details from the photo\",\"type\":\"bool\",\"default\":false,\"help\":\"Off: Apotheke never contacts the service. On: each photo on the item form gets an Analyze button; tap it and a progress line shows while the service looks at the photo, then empty fields are pre-filled with suggestions you can keep or clear.\",\"rules\":{}},{\"key\":\"autofill_auto\",\"label\":\"Analyze photos automatically\",\"type\":\"bool\",\"default\":false,\"help\":\"Off (recommended): nothing is sent until someone taps Analyze on a photo. On: every photo picked on the item form is sent to the service right away, as in Apotheke 2.3.\",\"rules\":{}},{\"key\":\"autofill_url\",\"label\":\"Service address\",\"type\":\"url\",\"default\":\"\",\"help\":\"Where your autofill service runs, e.g. http://192.168.1.10:8080 (without /v1). The photo is sent there, resized to about 1024 px.\",\"rules\":{\"placeholder\":\"http://192.168.1.10:8080\"}},{\"key\":\"autofill_timeout\",\"label\":\"Timeout (seconds)\",\"type\":\"int\",\"default\":50,\"help\":\"How long to wait for suggestions. Saving an item never waits for them. Set it about 5 s above the service’s own timeout: 50 for the default Jetson setup (the service gives up after 45 s). When the service says its model is still loading, Apotheke waits as long as it asks (up to this timeout) and tries once more.\",\"rules\":{\"min\":3,\"max\":60}},{\"key\":\"autofill_model\",\"label\":\"Model\",\"type\":\"af_model\",\"default\":\"\",\"help\":\"Which of the service’s models looks at the photos. Switching models makes the next photo slower while the service loads it.\",\"rules\":{\"max\":120}},{\"key\":\"autofill_image_size\",\"label\":\"Image size\",\"type\":\"af_size\",\"default\":0,\"help\":\"Long edge of the photo sent to the service. Smaller is faster; larger can read small print. Photos are never enlarged.\",\"rules\":{\"min\":0,\"max\":4096}},{\"key\":\"autofill_max_image_bytes\",\"label\":\"Maximum image size (bytes)\",\"type\":\"af_bytes\",\"default\":\"auto\",\"help\":\"Largest JPEG sent to the service. auto uses the service’s limit, or 983040 when the service has not said. A number from 65536 to 10485760 is capped to the service’s enforced limit, otherwise to the limit it advertises, and used as entered only when the service has not said. The stored photo is not changed.\",\"rules\":{}}],\"token_set\":false,\"etag\":\"\\\"be586d9260c09299810d957b3eedeaf04bafcad26671e18da26b5a5fad96414d\\\"\"},{\"section\":\"data\",\"title\":\"Backup & data\",\"description\":\"Backup, restore, CSV and settings export\",\"values\":{\"import_create_missing\":true},\"fields\":[{\"key\":\"import_create_missing\",\"label\":\"CSV import creates missing entries\",\"type\":\"bool\",\"default\":true,\"help\":\"Pre-ticks “Create missing locations, categories and tags” on the import screen.\",\"rules\":{}}],\"etag\":\"\\\"ed132b20acc30672c42fa240daf8a59657c39e911b6f1184c1384d7cf9dceaa5\\\"\"}]}"
+			}
+		},
+		{
+			"name": "settings_general",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/general",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"d9003e33626a50d035f20c2d7a10fabf548dad70d827ddfd785952cbb4336f64\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"general\",\"title\":\"General\",\"description\":\"Name, tagline and the address printed on QR labels\",\"values\":{\"app_name\":\"Apotheke\",\"app_tagline\":\"the storehouse for your stuff\",\"public_url\":\"\"},\"fields\":[{\"key\":\"app_name\",\"label\":\"App name\",\"type\":\"string\",\"default\":\"Apotheke\",\"help\":\"Shown in the header, the window title and on the home screen.\",\"rules\":{\"max\":40,\"required\":true}},{\"key\":\"app_tagline\",\"label\":\"Tagline\",\"type\":\"string\",\"default\":\"the storehouse for your stuff\",\"help\":\"Shown on the sign-in page and in the page description.\",\"rules\":{\"max\":80}},{\"key\":\"public_url\",\"label\":\"Public address\",\"type\":\"url\",\"default\":\"\",\"help\":\"Base URL printed in QR labels, e.g. http://192.168.1.10:9091. Empty = the address you are using right now.\",\"rules\":{}}],\"etag\":\"\\\"d9003e33626a50d035f20c2d7a10fabf548dad70d827ddfd785952cbb4336f64\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_appearance",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/appearance",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"3f44a9864df2b0b73e87418f3b83a0e788a92054c3a0a069ce5dea678b7476e2\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"appearance\",\"title\":\"Appearance\",\"description\":\"Accent colour, logo and the default theme\",\"values\":{\"accent\":\"#5b3b8e\",\"theme_default\":\"auto\",\"icon_background\":\"#FBF1E3\"},\"fields\":[{\"key\":\"accent\",\"label\":\"Accent colour\",\"type\":\"color\",\"default\":\"#5b3b8e\",\"help\":\"Buttons, links and highlights. Lighter/darker variants are derived so text stays readable (WCAG AA) in light and dark mode.\",\"rules\":{}},{\"key\":\"theme_default\",\"label\":\"Default theme\",\"type\":\"enum\",\"default\":\"auto\",\"help\":\"Used until someone picks Auto / Light / Dark in the menu on their device.\",\"rules\":{\"options\":{\"auto\":\"System (auto)\",\"light\":\"Light\",\"dark\":\"Dark\"}}},{\"key\":\"icon_background\",\"label\":\"Icon background\",\"type\":\"color\",\"default\":\"#FBF1E3\",\"help\":\"Behind an uploaded PNG/JPEG/WebP logo in the home-screen and maskable app icons.\",\"rules\":{}}],\"etag\":\"\\\"3f44a9864df2b0b73e87418f3b83a0e788a92054c3a0a069ce5dea678b7476e2\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_locale",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/locale",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"a4121a4b426e2e0cb6e48c60c7c4824f8bc3fbad76ba38c04ba50002a006de9d\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"locale\",\"title\":\"Currency, dates & time\",\"description\":\"Currency, number and date formats, time zone\",\"values\":{\"currency\":\"EUR\",\"money_format\":\"en\",\"currency_position\":\"after\",\"date_format\":\"Y-m-d\",\"time_format\":\"H:i\",\"timezone\":\"UTC\"},\"fields\":[{\"key\":\"currency\",\"label\":\"Currency\",\"type\":\"string\",\"default\":\"EUR\",\"help\":\"ISO code or symbol shown with prices (EUR, USD, £, CHF …).\",\"rules\":{\"max\":8,\"required\":true}},{\"key\":\"money_format\",\"label\":\"Number format\",\"type\":\"enum\",\"default\":\"en\",\"help\":\"How prices are written.\",\"rules\":{\"options\":{\"en\":\"1,234.56\",\"de\":\"1.234,56\",\"fr\":\"1 234,56\",\"ch\":\"1’234.56\",\"plain\":\"1234.56\"}}},{\"key\":\"currency_position\",\"label\":\"Currency position\",\"type\":\"enum\",\"default\":\"after\",\"help\":\"\",\"rules\":{\"options\":{\"after\":\"After the amount (12.50 EUR)\",\"before\":\"Before the amount (EUR 12.50)\"}}},{\"key\":\"date_format\",\"label\":\"Date format\",\"type\":\"enum\",\"default\":\"Y-m-d\",\"help\":\"For purchase, expiry and lending dates.\",\"rules\":{\"options\":{\"Y-m-d\":\"2026-06-15\",\"d.m.Y\":\"15.06.2026\",\"d/m/Y\":\"15/06/2026\",\"m/d/Y\":\"06/15/2026\",\"j M Y\":\"15 Jun 2026\"}}},{\"key\":\"time_format\",\"label\":\"Time format\",\"type\":\"enum\",\"default\":\"H:i\",\"help\":\"For times in the history.\",\"rules\":{\"options\":{\"H:i\":\"14:30\",\"g:i A\":\"2:30 PM\"}}},{\"key\":\"timezone\",\"label\":\"Time zone\",\"type\":\"timezone\",\"default\":\"UTC\",\"help\":\"Decides what “today” is (overdue loans, expiry, statistics).\",\"rules\":{}}],\"etag\":\"\\\"a4121a4b426e2e0cb6e48c60c7c4824f8bc3fbad76ba38c04ba50002a006de9d\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_list",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/list",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"97fc827571c491bc88ecf42e9794026263dede62b4e3ba09f8a6e4bcec9f4308\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"list\",\"title\":\"List\",\"description\":\"Items per page, default sort and view\",\"values\":{\"page_size\":60,\"default_sort\":\"recent\",\"list_view\":\"grid\",\"recent_limit\":8,\"recent_scope\":\"device\",\"search_typos\":true,\"overview_open\":true},\"fields\":[{\"key\":\"page_size\",\"label\":\"Items per page\",\"type\":\"int\",\"default\":60,\"help\":\"More items load with “Show more”.\",\"rules\":{\"min\":1,\"max\":500}},{\"key\":\"default_sort\",\"label\":\"Default sort\",\"type\":\"enum\",\"default\":\"recent\",\"help\":\"Order of the list when no sort is chosen.\",\"rules\":{\"options\":{\"recent\":\"Recently added\",\"name\":\"Name\",\"location\":\"Location\",\"category\":\"Category\",\"qty\":\"Quantity\",\"value\":\"Value (highest first)\"}}},{\"key\":\"list_view\",\"label\":\"View\",\"type\":\"enum\",\"default\":\"grid\",\"help\":\"Photo cards, or compact rows that fit more items on the screen.\",\"rules\":{\"options\":{\"grid\":\"Cards with photos\",\"compact\":\"Compact rows\"}}},{\"key\":\"recent_limit\",\"label\":\"Recently viewed\",\"type\":\"int\",\"default\":8,\"help\":\"How many recently opened items the list shows above the results. 0 = hide.\",\"rules\":{\"min\":0,\"max\":50}},{\"key\":\"recent_scope\",\"label\":\"Recently viewed is kept\",\"type\":\"enum\",\"default\":\"device\",\"help\":\"\",\"rules\":{\"options\":{\"device\":\"Per device (a cookie)\",\"install\":\"Shared by everyone\"}}},{\"key\":\"search_typos\",\"label\":\"Typo tolerance in search\",\"type\":\"bool\",\"default\":true,\"help\":\"A word that matches nothing is also looked up with one or two letters different (“screwdrivr” finds “Screwdriver set”).\",\"rules\":{}},{\"key\":\"overview_open\",\"label\":\"Show the overview open\",\"type\":\"bool\",\"default\":true,\"help\":\"Whether the statistics overview starts expanded (each device remembers its own choice afterwards).\",\"rules\":{}}],\"etag\":\"\\\"97fc827571c491bc88ecf42e9794026263dede62b4e3ba09f8a6e4bcec9f4308\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_items",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/items",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"725058ebf17ab6ab66f44ce6a4cade1f9a7dcff51192da52ddee739a56da0f4e\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"items\",\"title\":\"New item defaults\",\"description\":\"Values pre-filled when you add an item\",\"values\":{\"default_quantity\":1,\"default_min_qty\":null,\"default_tags\":\"\",\"default_notes\":\"\",\"default_purchase_today\":false,\"default_expiry_months\":null},\"fields\":[{\"key\":\"default_quantity\",\"label\":\"Quantity\",\"type\":\"int\",\"default\":1,\"help\":\"\",\"rules\":{\"min\":0,\"max\":1000000}},{\"key\":\"default_min_qty\",\"label\":\"Running low at\",\"type\":\"int\",\"default\":null,\"help\":\"Empty = no low-stock warning for new items.\",\"rules\":{\"min\":0,\"max\":1000000,\"nullable\":true}},{\"key\":\"default_tags\",\"label\":\"Tags\",\"type\":\"tags\",\"default\":\"\",\"help\":\"Comma-separated, e.g. “home, new”.\",\"rules\":{\"max\":500}},{\"key\":\"default_notes\",\"label\":\"Notes\",\"type\":\"string\",\"default\":\"\",\"help\":\"Text pre-filled in the notes field.\",\"rules\":{\"max\":500}},{\"key\":\"default_purchase_today\",\"label\":\"Purchase date = today\",\"type\":\"bool\",\"default\":false,\"help\":\"Pre-fill the purchase date with today.\",\"rules\":{}},{\"key\":\"default_expiry_months\",\"label\":\"Expires after (months)\",\"type\":\"int\",\"default\":null,\"help\":\"Pre-fill the expiry/warranty date this many months from today. Empty = no date.\",\"rules\":{\"min\":1,\"max\":600,\"nullable\":true}}],\"etag\":\"\\\"725058ebf17ab6ab66f44ce6a4cade1f9a7dcff51192da52ddee739a56da0f4e\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_limits",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/limits",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"1e92a84985dba956a345fe00150800c3db426c8512817ead82e573c630345ede\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"limits\",\"title\":\"Thresholds & limits\",\"description\":\"Expiry window, loan period, saved filters, undo, stocktake\",\"values\":{\"expiry_soon_days\":30,\"lend_due_days\":null,\"saved_filters_max\":50,\"undo_seconds\":30,\"stocktake_apply_moves\":true,\"max_photos\":12},\"fields\":[{\"key\":\"expiry_soon_days\",\"label\":\"“Expiring soon” window (days)\",\"type\":\"int\",\"default\":30,\"help\":\"An item is expiring soon when its date is within this many days.\",\"rules\":{\"min\":1,\"max\":3650}},{\"key\":\"lend_due_days\",\"label\":\"Default loan period (days)\",\"type\":\"int\",\"default\":null,\"help\":\"Pre-fill “due back” when lending an item. Empty = no due date.\",\"rules\":{\"min\":1,\"max\":3650,\"nullable\":true}},{\"key\":\"saved_filters_max\",\"label\":\"Saved filters limit\",\"type\":\"int\",\"default\":50,\"help\":\"Maximum number of saved filters.\",\"rules\":{\"min\":1,\"max\":500}},{\"key\":\"undo_seconds\",\"label\":\"Undo window (seconds)\",\"type\":\"int\",\"default\":30,\"help\":\"How long “Undo” is offered after editing, moving or deleting. Deleted photos and attachments stay on disk this long. 0 = no undo.\",\"rules\":{\"min\":0,\"max\":3600}},{\"key\":\"stocktake_apply_moves\",\"label\":\"Stocktake: move misplaced items\",\"type\":\"bool\",\"default\":true,\"help\":\"When finishing a stocktake, items found in the checked location but recorded elsewhere are moved there (you can untick it each time).\",\"rules\":{}},{\"key\":\"max_photos\",\"label\":\"Photos per item\",\"type\":\"int\",\"default\":12,\"help\":\"\",\"rules\":{\"min\":1,\"max\":50}}],\"etag\":\"\\\"1e92a84985dba956a345fe00150800c3db426c8512817ead82e573c630345ede\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_labels",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/labels",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"2afa978a718619d891f653d1886ed4fc84383e9a1e350623652f03d878a2d998\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"labels\",\"title\":\"QR labels\",\"description\":\"Label size, grid and what is printed\",\"values\":{\"label_width_mm\":60,\"label_height_mm\":70,\"label_columns\":3,\"label_gap_mm\":4,\"label_show_sub\":true,\"label_show_url\":true,\"label_border\":true},\"fields\":[{\"key\":\"label_width_mm\",\"label\":\"Label width (mm)\",\"type\":\"int\",\"default\":60,\"help\":\"Printed width of one label.\",\"rules\":{\"min\":15,\"max\":200}},{\"key\":\"label_height_mm\",\"label\":\"Label height (mm)\",\"type\":\"int\",\"default\":70,\"help\":\"Printed height of one label (the QR code shrinks to fit).\",\"rules\":{\"min\":15,\"max\":280}},{\"key\":\"label_columns\",\"label\":\"Labels per row\",\"type\":\"int\",\"default\":3,\"help\":\"Columns on a printed page (A4 fits 3 × 60 mm).\",\"rules\":{\"min\":1,\"max\":10}},{\"key\":\"label_gap_mm\",\"label\":\"Gap between labels (mm)\",\"type\":\"int\",\"default\":4,\"help\":\"0 for sticker sheets without a gap.\",\"rules\":{\"min\":0,\"max\":30}},{\"key\":\"label_show_sub\",\"label\":\"Print the location / item count\",\"type\":\"bool\",\"default\":true,\"help\":\"The second line under the name.\",\"rules\":{}},{\"key\":\"label_show_url\",\"label\":\"Print the link\",\"type\":\"bool\",\"default\":true,\"help\":\"The address the QR code points to, in small print.\",\"rules\":{}},{\"key\":\"label_border\",\"label\":\"Print cut lines\",\"type\":\"bool\",\"default\":true,\"help\":\"A dashed border around each label.\",\"rules\":{}}],\"etag\":\"\\\"2afa978a718619d891f653d1886ed4fc84383e9a1e350623652f03d878a2d998\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_uploads",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/uploads",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"f154c68e1b30ee4c870c18f56bd4738ecf67117c2f249d53cdd5290389f074c3\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"uploads\",\"title\":\"Photos & uploads\",\"description\":\"Upload size, photo and thumbnail sizes, quality, attachments\",\"values\":{\"max_upload_mb\":20,\"image_full_max\":1600,\"image_thumb_max\":480,\"jpeg_quality\":82,\"attach_types\":\"pdf_images\",\"attach_max_mb\":10,\"attach_max_per_item\":10},\"fields\":[{\"key\":\"max_upload_mb\",\"label\":\"Maximum upload (MB)\",\"type\":\"int\",\"default\":20,\"help\":\"Per photo. PHP’s upload_max_filesize / post_max_size must be at least this large.\",\"rules\":{\"min\":1,\"max\":200}},{\"key\":\"image_full_max\",\"label\":\"Photo size (px)\",\"type\":\"int\",\"default\":1600,\"help\":\"Longest side of stored photos. Applies to new uploads.\",\"rules\":{\"min\":320,\"max\":8000}},{\"key\":\"image_thumb_max\",\"label\":\"Thumbnail size (px)\",\"type\":\"int\",\"default\":480,\"help\":\"Longest side of list thumbnails. Applies to new uploads.\",\"rules\":{\"min\":64,\"max\":2000}},{\"key\":\"jpeg_quality\",\"label\":\"JPEG quality\",\"type\":\"int\",\"default\":82,\"help\":\"40–95; thumbnails use 6 less.\",\"rules\":{\"min\":40,\"max\":95}},{\"key\":\"attach_types\",\"label\":\"Attachment types\",\"type\":\"enum\",\"default\":\"pdf_images\",\"help\":\"Receipts, manuals and warranty cards attached to an item. The real file type is checked, not the name.\",\"rules\":{\"options\":{\"pdf_images\":\"PDF and images\",\"pdf\":\"PDF only\",\"images\":\"Images only\"}}},{\"key\":\"attach_max_mb\",\"label\":\"Attachment size limit (MB)\",\"type\":\"int\",\"default\":10,\"help\":\"Per file. PHP’s upload_max_filesize / post_max_size must be at least this large.\",\"rules\":{\"min\":1,\"max\":200}},{\"key\":\"attach_max_per_item\",\"label\":\"Attachments per item\",\"type\":\"int\",\"default\":10,\"help\":\"\",\"rules\":{\"min\":1,\"max\":100}}],\"etag\":\"\\\"f154c68e1b30ee4c870c18f56bd4738ecf67117c2f249d53cdd5290389f074c3\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_autofill",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/autofill",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"be586d9260c09299810d957b3eedeaf04bafcad26671e18da26b5a5fad96414d\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"autofill\",\"title\":\"AI autofill\",\"description\":\"Suggestions from a photo, by your own autofill service\",\"values\":{\"autofill_enabled\":false,\"autofill_auto\":false,\"autofill_url\":\"\",\"autofill_timeout\":50,\"autofill_model\":\"\",\"autofill_image_size\":0,\"autofill_max_image_bytes\":\"auto\"},\"fields\":[{\"key\":\"autofill_enabled\",\"label\":\"Suggest details from the photo\",\"type\":\"bool\",\"default\":false,\"help\":\"Off: Apotheke never contacts the service. On: each photo on the item form gets an Analyze button; tap it and a progress line shows while the service looks at the photo, then empty fields are pre-filled with suggestions you can keep or clear.\",\"rules\":{}},{\"key\":\"autofill_auto\",\"label\":\"Analyze photos automatically\",\"type\":\"bool\",\"default\":false,\"help\":\"Off (recommended): nothing is sent until someone taps Analyze on a photo. On: every photo picked on the item form is sent to the service right away, as in Apotheke 2.3.\",\"rules\":{}},{\"key\":\"autofill_url\",\"label\":\"Service address\",\"type\":\"url\",\"default\":\"\",\"help\":\"Where your autofill service runs, e.g. http://192.168.1.10:8080 (without /v1). The photo is sent there, resized to about 1024 px.\",\"rules\":{\"placeholder\":\"http://192.168.1.10:8080\"}},{\"key\":\"autofill_timeout\",\"label\":\"Timeout (seconds)\",\"type\":\"int\",\"default\":50,\"help\":\"How long to wait for suggestions. Saving an item never waits for them. Set it about 5 s above the service’s own timeout: 50 for the default Jetson setup (the service gives up after 45 s). When the service says its model is still loading, Apotheke waits as long as it asks (up to this timeout) and tries once more.\",\"rules\":{\"min\":3,\"max\":60}},{\"key\":\"autofill_model\",\"label\":\"Model\",\"type\":\"af_model\",\"default\":\"\",\"help\":\"Which of the service’s models looks at the photos. Switching models makes the next photo slower while the service loads it.\",\"rules\":{\"max\":120}},{\"key\":\"autofill_image_size\",\"label\":\"Image size\",\"type\":\"af_size\",\"default\":0,\"help\":\"Long edge of the photo sent to the service. Smaller is faster; larger can read small print. Photos are never enlarged.\",\"rules\":{\"min\":0,\"max\":4096}},{\"key\":\"autofill_max_image_bytes\",\"label\":\"Maximum image size (bytes)\",\"type\":\"af_bytes\",\"default\":\"auto\",\"help\":\"Largest JPEG sent to the service. auto uses the service’s limit, or 983040 when the service has not said. A number from 65536 to 10485760 is capped to the service’s enforced limit, otherwise to the limit it advertises, and used as entered only when the service has not said. The stored photo is not changed.\",\"rules\":{}}],\"token_set\":false,\"etag\":\"\\\"be586d9260c09299810d957b3eedeaf04bafcad26671e18da26b5a5fad96414d\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_data",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/data",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"ed132b20acc30672c42fa240daf8a59657c39e911b6f1184c1384d7cf9dceaa5\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"data\",\"title\":\"Backup & data\",\"description\":\"Backup, restore, CSV and settings export\",\"values\":{\"import_create_missing\":true},\"fields\":[{\"key\":\"import_create_missing\",\"label\":\"CSV import creates missing entries\",\"type\":\"bool\",\"default\":true,\"help\":\"Pre-ticks “Create missing locations, categories and tags” on the import screen.\",\"rules\":{}}],\"etag\":\"\\\"ed132b20acc30672c42fa240daf8a59657c39e911b6f1184c1384d7cf9dceaa5\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_notModified",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/general",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": "\"d9003e33626a50d035f20c2d7a10fabf548dad70d827ddfd785952cbb4336f64\""
+			},
+			"response": {
+				"status": 304,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"d9003e33626a50d035f20c2d7a10fabf548dad70d827ddfd785952cbb4336f64\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": ""
+			}
+		},
+		{
+			"name": "settings_unknown",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/security",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/problem+json",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"No such API endpoint.\",\"code\":\"not_found\"}"
+			}
+		},
+		{
+			"name": "settings_autofillToken",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/autofill",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"e671a38799ea9a527120a314d59215a02fb4027ef1f89d77270cd65291ad300b\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"autofill\",\"title\":\"AI autofill\",\"description\":\"Suggestions from a photo, by your own autofill service\",\"values\":{\"autofill_enabled\":false,\"autofill_auto\":false,\"autofill_url\":\"\",\"autofill_timeout\":50,\"autofill_model\":\"\",\"autofill_image_size\":0,\"autofill_max_image_bytes\":\"auto\"},\"fields\":[{\"key\":\"autofill_enabled\",\"label\":\"Suggest details from the photo\",\"type\":\"bool\",\"default\":false,\"help\":\"Off: Apotheke never contacts the service. On: each photo on the item form gets an Analyze button; tap it and a progress line shows while the service looks at the photo, then empty fields are pre-filled with suggestions you can keep or clear.\",\"rules\":{}},{\"key\":\"autofill_auto\",\"label\":\"Analyze photos automatically\",\"type\":\"bool\",\"default\":false,\"help\":\"Off (recommended): nothing is sent until someone taps Analyze on a photo. On: every photo picked on the item form is sent to the service right away, as in Apotheke 2.3.\",\"rules\":{}},{\"key\":\"autofill_url\",\"label\":\"Service address\",\"type\":\"url\",\"default\":\"\",\"help\":\"Where your autofill service runs, e.g. http://192.168.1.10:8080 (without /v1). The photo is sent there, resized to about 1024 px.\",\"rules\":{\"placeholder\":\"http://192.168.1.10:8080\"}},{\"key\":\"autofill_timeout\",\"label\":\"Timeout (seconds)\",\"type\":\"int\",\"default\":50,\"help\":\"How long to wait for suggestions. Saving an item never waits for them. Set it about 5 s above the service’s own timeout: 50 for the default Jetson setup (the service gives up after 45 s). When the service says its model is still loading, Apotheke waits as long as it asks (up to this timeout) and tries once more.\",\"rules\":{\"min\":3,\"max\":60}},{\"key\":\"autofill_model\",\"label\":\"Model\",\"type\":\"af_model\",\"default\":\"\",\"help\":\"Which of the service’s models looks at the photos. Switching models makes the next photo slower while the service loads it.\",\"rules\":{\"max\":120}},{\"key\":\"autofill_image_size\",\"label\":\"Image size\",\"type\":\"af_size\",\"default\":0,\"help\":\"Long edge of the photo sent to the service. Smaller is faster; larger can read small print. Photos are never enlarged.\",\"rules\":{\"min\":0,\"max\":4096}},{\"key\":\"autofill_max_image_bytes\",\"label\":\"Maximum image size (bytes)\",\"type\":\"af_bytes\",\"default\":\"auto\",\"help\":\"Largest JPEG sent to the service. auto uses the service’s limit, or 983040 when the service has not said. A number from 65536 to 10485760 is capped to the service’s enforced limit, otherwise to the limit it advertises, and used as entered only when the service has not said. The stored photo is not changed.\",\"rules\":{}}],\"token_set\":true,\"etag\":\"\\\"e671a38799ea9a527120a314d59215a02fb4027ef1f89d77270cd65291ad300b\\\"\"}"
+			}
+		},
+		{
+			"name": "settings_autofillCleared",
+			"uses": "session",
+			"setup": [],
+			"request": {
+				"method": "GET",
+				"path": "/api/v1/settings/autofill",
+				"body": null,
+				"contentType": null,
+				"csrf": false,
+				"origin": "own",
+				"ifNoneMatch": null
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"cache-control": "no-store",
+					"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+					"content-type": "application/json; charset=utf-8",
+					"cross-origin-opener-policy": "same-origin",
+					"cross-origin-resource-policy": "same-site",
+					"etag": "\"be586d9260c09299810d957b3eedeaf04bafcad26671e18da26b5a5fad96414d\"",
+					"referrer-policy": "no-referrer",
+					"x-content-type-options": "nosniff"
+				},
+				"body": "{\"section\":\"autofill\",\"title\":\"AI autofill\",\"description\":\"Suggestions from a photo, by your own autofill service\",\"values\":{\"autofill_enabled\":false,\"autofill_auto\":false,\"autofill_url\":\"\",\"autofill_timeout\":50,\"autofill_model\":\"\",\"autofill_image_size\":0,\"autofill_max_image_bytes\":\"auto\"},\"fields\":[{\"key\":\"autofill_enabled\",\"label\":\"Suggest details from the photo\",\"type\":\"bool\",\"default\":false,\"help\":\"Off: Apotheke never contacts the service. On: each photo on the item form gets an Analyze button; tap it and a progress line shows while the service looks at the photo, then empty fields are pre-filled with suggestions you can keep or clear.\",\"rules\":{}},{\"key\":\"autofill_auto\",\"label\":\"Analyze photos automatically\",\"type\":\"bool\",\"default\":false,\"help\":\"Off (recommended): nothing is sent until someone taps Analyze on a photo. On: every photo picked on the item form is sent to the service right away, as in Apotheke 2.3.\",\"rules\":{}},{\"key\":\"autofill_url\",\"label\":\"Service address\",\"type\":\"url\",\"default\":\"\",\"help\":\"Where your autofill service runs, e.g. http://192.168.1.10:8080 (without /v1). The photo is sent there, resized to about 1024 px.\",\"rules\":{\"placeholder\":\"http://192.168.1.10:8080\"}},{\"key\":\"autofill_timeout\",\"label\":\"Timeout (seconds)\",\"type\":\"int\",\"default\":50,\"help\":\"How long to wait for suggestions. Saving an item never waits for them. Set it about 5 s above the service’s own timeout: 50 for the default Jetson setup (the service gives up after 45 s). When the service says its model is still loading, Apotheke waits as long as it asks (up to this timeout) and tries once more.\",\"rules\":{\"min\":3,\"max\":60}},{\"key\":\"autofill_model\",\"label\":\"Model\",\"type\":\"af_model\",\"default\":\"\",\"help\":\"Which of the service’s models looks at the photos. Switching models makes the next photo slower while the service loads it.\",\"rules\":{\"max\":120}},{\"key\":\"autofill_image_size\",\"label\":\"Image size\",\"type\":\"af_size\",\"default\":0,\"help\":\"Long edge of the photo sent to the service. Smaller is faster; larger can read small print. Photos are never enlarged.\",\"rules\":{\"min\":0,\"max\":4096}},{\"key\":\"autofill_max_image_bytes\",\"label\":\"Maximum image size (bytes)\",\"type\":\"af_bytes\",\"default\":\"auto\",\"help\":\"Largest JPEG sent to the service. auto uses the service’s limit, or 983040 when the service has not said. A number from 65536 to 10485760 is capped to the service’s enforced limit, otherwise to the limit it advertises, and used as entered only when the service has not said. The stored photo is not changed.\",\"rules\":{}}],\"token_set\":false,\"etag\":\"\\\"be586d9260c09299810d957b3eedeaf04bafcad26671e18da26b5a5fad96414d\\\"\"}"
+			}
+		},
+		{
 			"name": "session_signInViewerForUsers",
 			"uses": "session",
 			"setup": [],
@@ -1362,7 +1814,8 @@
 				"body": "{\"username\":\"viewer\",\"password\":\"fixture-password\"}",
 				"contentType": "application/json",
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 200,
@@ -1391,7 +1844,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": false,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 403,
@@ -1417,7 +1871,8 @@
 				"body": null,
 				"contentType": null,
 				"csrf": true,
-				"origin": "own"
+				"origin": "own",
+				"ifNoneMatch": null
 			},
 			"response": {
 				"status": 204,
