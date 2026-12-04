@@ -8,10 +8,12 @@
 // once), so this is the same eight names over the same object store, under `brand/`, and an existing
 // bucket needs no migration.
 //
-// Reads only. The writer is `LogoInstaller` (`modules/Settings/Branding/LogoInstaller.php`), which
+// One writer, and it removes rather than adds: `clear()`, which `resetSection('appearance')` calls
+// (`SettingsService.php:360-364`) and which is the whole of "Use the default Apotheke logo" on that
+// page. Uploads are still `LogoInstaller`'s (`modules/Settings/Branding/LogoInstaller.php`), which
 // generates the six PNGs from a raster logo with Imagick; v4 has no image decoder, so
 // `LocalBrandStoreTest` (3 methods) and `LogoInstallerTest` (4 + 1 provider) stay `scheduled` with that
-// written reason, and nothing here can write a byte.
+// written reason, and nothing here can write a brand file.
 //
 // `version()` is the one caller that needs a file's age: v3's cache buster is
 // `substr(md5(modifiedAt . size . icon_background), 0, 8)`, `'0'` when the file is missing. That is why
@@ -70,6 +72,18 @@ export class BrandStore {
 			return null;
 		}
 		return this.blobs.head(key(name));
+	}
+
+	/**
+	 * `BrandStore::clear()` / `LocalBrandStore::clear()`: remove every brand file, one name at a time
+	 * from `FILES` and never from a directory listing. Answers nothing, as v3's does: the caller (a
+	 * reset) has already decided that no logo is stored, and a file that fails to delete is the
+	 * storage's error, not a value this can report.
+	 */
+	async clear(): Promise<void> {
+		for (const name of Object.keys(BRAND_FILES)) {
+			await this.blobs.delete(key(name));
+		}
 	}
 
 	/**

@@ -322,11 +322,9 @@ describe("the eighteen rows this slice leaves on 501", () => {
 		admin = await sessionCookie(sql, "admin");
 	});
 
-	/** The four sections whose page needs a reader v4 does not have, and the logo pair. */
-	const UNPORTED_GET = ["/settings/appearance", "/settings/items", "/settings/system", "/settings/autofill"];
+	/** The three sections whose page needs a reader v4 does not have, and the logo pair. */
+	const UNPORTED_GET = ["/settings/items", "/settings/system", "/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/appearance",
-		"/settings/appearance/reset",
 		"/settings/items",
 		"/settings/items/reset",
 		"/settings/system",
@@ -337,8 +335,8 @@ describe("the eighteen rows this slice leaves on 501", () => {
 		"/settings/logo/reset",
 	];
 
-	it("counts them: four GET|HEAD pairs and ten POSTs — eighteen rows", async () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(18);
+	it("counts them: three GET|HEAD pairs and eight POSTs — fourteen rows", async () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(14);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

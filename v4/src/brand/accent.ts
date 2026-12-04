@@ -14,10 +14,10 @@
 // keeps the shade it shipped with. `INDIGO` + `INDIGO_DARK` are why this file names a colour it no
 // longer offers.
 //
-// Not ported, because nothing in v4 reads them yet: `warnings()` (the Control Panel's "this colour is
-// 3.21:1, so light mode uses #…" notices — P1's appearance form) and `PRESETS` (the picker's ten
-// swatches). Both live in the same PHP class; a reader looking for them should find this paragraph
-// rather than conclude they were dropped.
+// `warnings()` and `PRESETS` were the two members this file left out until S2.1d-e-b (D364), the slice
+// of the appearance form that reads both: the picker's ten swatches (`accentPreview()`, and `sw-<n>`
+// is the index into PRESETS, which is why the order is data), and the notices under it for a colour
+// that does not reach AA on its own (`ul#accent-warn`, empty and `hidden` when it does).
 
 /** `SettingsSchema::ACCENT_DEFAULT`: the accent that needs no generated stylesheet. */
 export const ACCENT_DEFAULT = "#5b3b8e";
@@ -30,6 +30,24 @@ export const INDIGO = "#4f46e5";
 
 /** `Accent::INDIGO_DARK`: that default's hand-picked dark variant. */
 export const INDIGO_DARK = "#8b93ff";
+
+/**
+ * `Accent::PRESETS`: the ten swatches, in v3's order, each `[hex, label]`. Ordered, not a map: the
+ * preview renders them as `sw-0`…`sw-9`, and `accentPreview()` compares the stored accent against each
+ * hex case-insensitively to mark the selected one (`strcasecmp`).
+ */
+export const PRESETS: readonly (readonly [string, string])[] = [
+	["#5b3b8e", "Plum (default)"],
+	["#4f46e5", "Indigo"],
+	["#C8502D", "Terracotta"],
+	["#6B3A1F", "Brown"],
+	["#0f766e", "Teal"],
+	["#15803d", "Green"],
+	["#2563eb", "Blue"],
+	["#be123c", "Rose"],
+	["#7c3aed", "Violet"],
+	["#475569", "Slate"],
+];
 
 /** The backgrounds the accent is checked against: page and card, in each mode. */
 export const BG_LIGHT: readonly string[] = ["#fdfcfa", "#f6f4f0"];
@@ -140,6 +158,26 @@ export const variants = (input: string): Variants => {
 		},
 		adjusted: { light: light !== hexColor, dark: picked === null && dark !== hexColor },
 	};
+};
+
+/**
+ * `Accent::warnings()`: one sentence per mode that had to be adjusted, for the Control Panel's
+ * `ul#accent-warn`. `%s is %.2f:1 on the %s background (WCAG AA needs 4.5:1) – %s mode uses %s
+ * instead.` — the accent as it was given (upper-cased), the raw ratio, the mode, and the shade that
+ * mode actually paints. Two decimals, as `sprintf` prints them.
+ */
+export const warnings = (input: string): string[] => {
+	const v = variants(input);
+	const out: string[] = [];
+	for (const mode of ["light", "dark"] as const) {
+		if (v.adjusted[mode]) {
+			const title = mode === "light" ? "Light" : "Dark";
+			out.push(
+				`${input.toUpperCase()} is ${v.raw[mode].toFixed(2)}:1 on the ${mode} background (WCAG AA needs 4.5:1) – ${title} mode uses ${v[mode].accent} instead.`,
+			);
+		}
+	}
+	return out;
 };
 
 /**

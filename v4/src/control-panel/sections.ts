@@ -39,7 +39,8 @@ import { env } from "cloudflare:workers";
 import { allows } from "../auth/permission";
 import { listed } from "../auth/roles";
 import { pageSettings, redirectTo } from "../auth/session-routes";
-import { publicBase } from "../branding";
+import { brandStore, logoUrlFor } from "../brand/web";
+import { publicBase, settingText } from "../branding";
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";
 import type { Ctx } from "../http/filters";
@@ -53,9 +54,10 @@ import { type SectionPageArgs, type SectionPageDeps, sectionPage } from "./pages
 import { TOASTS } from "./toasts";
 
 /**
- * The sections this slice answers: v3's eleven minus the four that need a reader v4 does not have
+ * The seven sections with no extra of their own: v3's eleven minus the four whose page prints one
  * (`appearance`, `items`, `system`, `autofill` — `ControlPanelPages.php:49-79`). `data` is here with
- * the rest: it had its page in S2.1d-b and gets its own save and reset here.
+ * the rest: it had its page in S2.1d-b and gets its own save and reset here. `appearance` is not,
+ * because it is not plain, but its handlers are the same three — see `HANDLED_SECTIONS`.
  */
 export const PLAIN_SECTIONS: readonly string[] = [
 	"general",
@@ -66,6 +68,14 @@ export const PLAIN_SECTIONS: readonly string[] = [
 	"uploads",
 	"data",
 ];
+
+/**
+ * The sections this file's three handlers answer: the seven above plus `appearance`, which joined
+ * them in S2.1d-e-b (D364). It is not in `PLAIN_SECTIONS` because it is not plain — its page prints a
+ * card before the form and a preview inside it — but its `save()` and `reset()` are the same three
+ * steps: every field as posted, the service's all-or-none write, then the redirect.
+ */
+export const HANDLED_SECTIONS: readonly string[] = [...PLAIN_SECTIONS, "appearance"];
 
 /**
  * `AuthPages::page()` `:88-103` copies the `Cache-Control` line PHP's session sent when `noStore` is
@@ -89,6 +99,8 @@ export const settingsFor = async (ctx: Ctx): Promise<Settings> => {
 		now: clock.stamp(),
 		secrets: Secrets.create(env.APP_KEY),
 		actor: ctx.actor,
+		// `resetSection('appearance')` is the one caller: it clears the stored logo (`:362`).
+		brand: brandStore(),
 	});
 };
 
@@ -120,6 +132,17 @@ export const renderSectionPage = async (
 	args: SectionPageArgs,
 ): Promise<string> => {
 	const values = await settings.values();
+	// `ControlPanelPages::sectionPage()` `:49-53`: `appearance` is the one section whose extra is the
+	// branding's, and it is resolved here because `Branding::logoUrl()` reads the brand store and this
+	// builder is not asynchronous. `logo` is the stored row (`''`, `svg` or `png`), which is what the
+	// card's sentence and its reset button branch on.
+	const extra =
+		section === "appearance"
+			? {
+					logo: settingText(new Map(Object.entries(values) as [string, SettingValue][]), "logo"),
+					logoUrl: await logoUrlFor(new Map(Object.entries(values) as [string, SettingValue][])),
+				}
+			: undefined;
 	const deps: SectionPageDeps = {
 		schema: settings.schema(),
 		values,
@@ -131,7 +154,7 @@ export const renderSectionPage = async (
 		// a `url` field, and its placeholder is this string — the capture is what pins it.
 		publicBase: publicBase(ctx, new Map(Object.entries(values) as [string, SettingValue][])),
 	};
-	return sectionPage(deps, section, args);
+	return sectionPage(deps, section, extra === undefined ? args : { ...args, extra });
 };
 
 /** `show()` `:36-42`: the section page, the `?done=` toast, no notes and no errors. */

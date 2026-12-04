@@ -12,17 +12,22 @@
 // a PHP line whose block prints nothing still lands in the output. The runs that look accidental below
 // are that artifact, computed the way PHP computes them — the capture is what says so.
 //
-// What is NOT ported, and cannot render a wrong page silently:
-//   * the section extras of `appearance` (`ConfigView`: the logo card), `items` (the default location
-//     and category card), `system` (the read-only table) and `autofill` (`AutofillView`'s choice
-//     fields and token card) — `sectionPage` refuses those sections by name until their own slices
-//     port the views;
-//   * `accentPreview()` `:155-174`, which only `appearance` prints.
+// What is NOT ported, and cannot render a wrong page silently: the section extras of `items` (the
+// default location and category card), `system` (the read-only table) and `autofill`
+// (`AutofillView`'s choice fields and token card) — `sectionPage` refuses those sections by name until
+// their own slices port the views, and `security` is `SecurityView`'s page rather than this one's.
+//
+// `appearance`'s two parts arrived in S2.1d-e-b (D364), and both are here: `appearanceExtra()`
+// `:177-190`, the logo card the section prints *before* its form (`:74`), and `accentPreview()`
+// `:155-174`, printed immediately after the accent field (`:84`) — the one field in v3 whose line
+// carries a second emission. Their bytes are pinned by `settingsAppearance` in `php-html.json`, the
+// sixteenth page the capture script took.
 //
 // The `field()` arms are all here because the page's form is one function in v3 and half a form is not
 // a page. The capture proves the `bool` arm (`import_create_missing` is the `data` section's only
 // key); the other six are transcription, named as unproven where they stand.
 
+import { PRESETS, variants, warnings } from "../brand/accent";
 import { SECTIONS } from "../settings/definitions";
 import { e } from "./escape";
 import { icon } from "./icons";
@@ -114,7 +119,89 @@ export interface SettingsSectionView {
 	readonly timezones: readonly string[];
 	/** `public_url('')`: the configured address, or the one the request came in on (`url`'s placeholder). */
 	readonly publicBase: string;
+	/**
+	 * The section's own parts, `ControlPanelView::section()`'s `$extra` (`:49-79` of
+	 * `ControlPanelPages.php` fills it). `appearance` is the one that prints a part this view has to
+	 * draw: `logo` (`SettingsService::get('logo')`) and `logoUrl` (`Branding::logoUrl()`), already
+	 * resolved by the caller because that derivation is the brand store's and it is asynchronous.
+	 */
+	readonly extra?: SectionExtra;
 }
+
+/** `$extra` as `appearance` fills it: the stored logo's kind (`''`, `svg`, `png`) and its URL. */
+export interface SectionExtra {
+	readonly logo?: string;
+	readonly logoUrl?: string;
+}
+
+/**
+ * `ControlPanelView::accentPreview()` `:155-174`: the ten preset swatches, the two contrast panes and
+ * the warning list, printed straight after the accent field (`:84`).
+ *
+ * `sw-<n>` is the preset's index, and the `.on` class is `strcasecmp($c, $hex) === 0` — case
+ * insensitive, because a stored `#FFE600` and a preset `#ffe600` are the same colour to a user and
+ * v3 treats them as the same swatch. The ratios are `number_format($v[$m]['contrast'], 2)`; both are
+ * already rounded to two decimals by `variants()`. The warning list is `hidden` when empty and
+ * carries no whitespace inside it when it prints nothing.
+ */
+const accentPreview = (hex: string): string => {
+	const v = variants(hex);
+	let presets = "";
+	for (const [i, [colour, name]] of PRESETS.entries()) {
+		const on = colour.toLowerCase() === hex.toLowerCase() ? " on" : "";
+		presets += `<button type="button" class="preset sw-${i}${on}" data-accent="${e(colour)}" aria-label="${e(name)}" title="${e(name)}"></button>`;
+	}
+	const pane = (mode: "light" | "dark", title: string): string =>
+		`<div class="pv pv-${mode}" id="pv-${mode}"><b class="pv-title">${title}</b>` +
+		'<span class="pv-btn">Save</span> <span class="pv-link">Link text</span> <span class="pv-chip">Chip</span>' +
+		`<span class="pv-ratio" data-mode="${mode}">${v[mode].contrast.toFixed(2)}:1 ${v[mode].contrast >= 4.5 ? "✓ AA" : "✗"}</span></div>`;
+	let warn = "";
+	for (const sentence of warnings(hex)) {
+		warn += `<li>${e(sentence)}</li>`;
+	}
+	return (
+		`<div class="presets" role="group" aria-label="Preset colours">${presets}</div>` +
+		`<div class="accent-preview" id="accent-preview" aria-live="polite">${pane("light", "Light")}${pane("dark", "Dark")}</div>` +
+		`<ul class="accent-warn" id="accent-warn"${warn === "" ? " hidden" : ""}>${warn}</ul>`
+	);
+};
+
+/**
+ * `ControlPanelView::appearanceExtra()` `:177-190`: the logo card — the current logo, the upload form
+ * and the sentence that says what happened to it, then the "Use the default Apotheke logo" form.
+ *
+ * That last form prints only when the setting names a logo (`$custom !== ''`), and it is keyed on the
+ * *setting*, not on the store: an install whose `logo` row says `png` but whose file is gone still
+ * offers the reset. No capture can reach that branch while `POST /settings/logo` answers 501, so the
+ * absence is what `settingsAppearance` pins and the branch is asserted below from this line rather
+ * than from a page the script cannot take.
+ */
+const appearanceExtra = (tok: string, custom: string, logoUrl: string): string => {
+	const described =
+		custom === ""
+			? "The default Apotheke logo."
+			: custom === "svg"
+				? "Your SVG logo (also used as the favicon)."
+				: "Your logo; favicon and app icons were generated from it.";
+	let out =
+		'<section class="set-card" id="logo-card"><h2 class="set-h">Logo</h2>' +
+		`<div class="logo-now"><img src="${e(logoUrl)}" width="64" height="64" alt="Current logo" id="logo-current"><span>${described}</span></div>` +
+		'<form method="post" action="/settings/logo" enctype="multipart/form-data" class="logo-form" id="logo-form">' +
+		`<input type="hidden" name="csrf" value="${tok}">` +
+		'<label class="field"><span>Upload a logo <em>SVG, PNG, JPEG or WebP · max 2 MB · square works best</em></span>' +
+		'<input type="file" name="logo" id="logo-file" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp" required></label>' +
+		`<button class="btn btn-primary btn-wide" id="logo-upload">${icon("image")} Upload logo</button></form>`;
+	if (custom !== "") {
+		out +=
+			'<form method="post" action="/settings/logo/reset" data-confirm="Go back to the default Apotheke logo?">' +
+			`<input type="hidden" name="csrf" value="${tok}">` +
+			`<button class="btn btn-wide" id="logo-reset">${icon("undo")} Use the default Apotheke logo</button></form>`;
+	}
+	return (
+		out +
+		'<p class="hint">SVG files are cleaned (scripts, links and external references are removed). For PNG, JPEG and WebP the favicon, the iPhone home-screen icon and the app icons are generated automatically; an SVG logo is used for the header and the favicon while the PNG app icons stay the default ones.</p></section>'
+	);
+};
 
 /**
  * `ControlPanelView::data()` `:216-228`: the two cards the `data` section prints above its form. The
@@ -203,13 +290,13 @@ export const field = (
 };
 
 /**
- * The sections this view cannot draw yet: `appearance` (the logo card), `items` (the default
- * location and category card), `system` (the read-only table) and `autofill` (`AutofillView`'s choice
- * fields and token card) add parts `sectionPage` does not build, and `security` is `SecurityView`'s
- * page in v3, not this one's. Refusing them is the difference between an unfinished port and a page
- * that silently differs from v3's.
+ * The sections this view cannot draw yet: `items` (the default location and category card), `system`
+ * (the read-only table) and `autofill` (`AutofillView`'s choice fields and token card) add parts
+ * `sectionPage` does not build, and `security` is `SecurityView`'s page in v3, not this one's.
+ * Refusing them is the difference between an unfinished port and a page that silently differs from
+ * v3's. `appearance` left this list in S2.1d-e-b, when its card and its preview were drawn here.
  */
-const UNPORTED_SECTIONS: readonly string[] = ["appearance", "items", "system", "autofill", "security"];
+const UNPORTED_SECTIONS: readonly string[] = ["items", "system", "autofill", "security"];
 
 /** `ControlPanelView::section()` `:61-104`: the whole document. */
 export const settingsSectionPage = (
@@ -244,7 +331,13 @@ export const settingsSectionPage = (
 	// `:73` is a blank line, and `:74-77` are four lines whose blocks print nothing for `data` bar one:
 	// the appearance, comment and data lines' two spaces each, then the system line's.
 	out += "\n";
-	out += "  ";
+	// `:74` is the appearance line: its own two spaces, then the card. `?>` eats the newline, so the
+	// next line's two spaces follow the card's last byte with nothing between them.
+	if (section === "appearance") {
+		out += `  ${appearanceExtra(tok, view.extra?.logo ?? "", view.extra?.logoUrl ?? "")}`;
+	} else {
+		out += "  ";
+	}
 	out += "  ";
 	out += "  ";
 	if (UNPORTED_SECTIONS.includes(section)) {
@@ -271,7 +364,11 @@ export const settingsSectionPage = (
 		for (const f of view.fields) {
 			out += "      ";
 			out += field(f, view.errors[f.key] ?? null, view.timezones, view.publicBase);
+			// `:84`: the one field whose line emits a second thing — the accent's preview, six spaces in.
 			out += "      ";
+			if (f.key === "accent") {
+				out += accentPreview(phpStr(f.value));
+			}
 			out += "    ";
 		}
 		// `:86`: the `items` line's four spaces when it prints nothing, then `:87`'s.

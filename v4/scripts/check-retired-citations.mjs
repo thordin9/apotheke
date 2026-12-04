@@ -28,6 +28,13 @@
 // the commit, which they do. A JSON file cannot carry a comment, so for a generated one the exclusion has
 // to be by path; a hand-written one is held to the same rule as a .ts file.
 //
+// A FLOOR, because a check that resolves nothing passes every range (D355). The first run of the range
+// half of this file saw six PHP files for the same reason (`ls-tree` without `--full-tree`) and could
+// not have failed; so the scan now also counts what it resolved and fails below `RESOLVED_FLOOR`, which
+// is 40 against the 64 this tree resolves. The number is a guard against the scan going blind, not a
+// target: adding citations raises it, and the only way to drop under it is for the resolution to stop
+// working.
+//
 //     node scripts/check-retired-citations.mjs              # the real tree
 //     node scripts/check-retired-citations.mjs --self-test  # only the cases
 //
@@ -45,6 +52,21 @@ const ROOT = path.resolve(HERE, "..");
 
 /** The commit that deleted the PHP app and its tests; a citation of a retired path names it. */
 export const RETIRE_COMMIT = "5d65939e";
+
+/**
+ * The fewest line ranges this tree may resolve (D355). 64 resolve at the commit this was written
+ * against; the floor is well under that, because it exists to catch a scan that stopped seeing files,
+ * not to pin a count that documentation changes would move.
+ */
+export const RESOLVED_FLOOR = 40;
+
+/** Why a run is red for resolving too little, or `null` when it resolved enough. */
+export function floorProblem(checked, floor = RESOLVED_FLOOR) {
+	if (checked >= floor) {
+		return null;
+	}
+	return `resolved only ${checked} line range(s), below the floor of ${floor}: the range check is not reading the tree, so a green run would mean nothing`;
+}
 
 /** Source extensions this reads. `.json` is here for the ledger, the one hand-written JSON in the tree. */
 const EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json"]);
@@ -132,6 +154,8 @@ export function rangeProblem(first, last, lines) {
  */
 export function rangeFindings(files, lineCount, names) {
 	const findings = [];
+	/** How many ranges this could check at all — the number `floorProblem()` holds to a floor. */
+	let checked = 0;
 	for (const { rel, text } of files) {
 		for (const cite of citationsOf(text)) {
 			let target = cite.path ?? null;
@@ -150,16 +174,19 @@ export function rangeFindings(files, lineCount, names) {
 			}
 			const lines = lineCount(target);
 			if (lines === null) {
+				// A resolvable name for a file that is not there: checked, and a finding.
+				checked += 1;
 				findings.push(`  ${rel}: ${label}:${cite.first}-${cite.last} names no file at the cited commit`);
 				continue;
 			}
+			checked += 1;
 			const problem = rangeProblem(cite.first, cite.last, lines);
 			if (problem !== null) {
 				findings.push(`  ${rel}: ${label}:${cite.first}-${cite.last} ${problem}`);
 			}
 		}
 	}
-	return findings;
+	return { findings, checked };
 }
 
 /** Files that cite a retired path, and the ones that cite one without naming the commit. */
@@ -236,6 +263,17 @@ function selfTest() {
 			citationsOf("`save()` `:44-82`")[0]?.name,
 			"save",
 		],
+		[
+			"a scan that resolved nothing is red, not green (D355)",
+			floorProblem(0) !== null,
+			true,
+		],
+		[
+			"the floor's own sentence names the count and the floor",
+			floorProblem(3, 40),
+			"resolved only 3 line range(s), below the floor of 40: the range check is not reading the tree, so a green run would mean nothing",
+		],
+		["enough ranges resolved is not a finding", floorProblem(40, 40), null],
 	];
 	let failed = 0;
 	for (const [what, got, want] of cases) {
@@ -304,7 +342,12 @@ function main(argv) {
 	const result = verdict(files);
 	console.log(report(result));
 	const { lineCount, names } = gitIndex();
-	const findings = rangeFindings(files, lineCount, names);
+	const { findings, checked } = rangeFindings(files, lineCount, names);
+	const tooFew = floorProblem(checked);
+	if (tooFew !== null) {
+		console.error(`citations:check: ${tooFew}`);
+		process.exit(1);
+	}
 	if (findings.length > 0) {
 		console.error(`citations:check: ${findings.length} citation(s) name a line range that cannot be true:`);
 		for (const line of findings) {
