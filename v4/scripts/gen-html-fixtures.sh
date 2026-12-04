@@ -46,6 +46,10 @@ SOURCES=(
   "modules/Core/Config/ApothekeConfig.php"
   "modules/ControlPanel/Controllers/ControlPanelPages.php"
   "modules/ControlPanel/Views/ControlPanelView.php"
+  "modules/ControlPanel/SystemInfo.php"
+  "modules/Core/Libraries/Version.php"
+  "modules/Search/SearchIndex.php"
+  "VERSION"
   "modules/Taxonomy/Kind.php"
   "modules/Taxonomy/LocationTree.php"
   "modules/Taxonomy/TaxonomyRepository.php"
@@ -179,6 +183,71 @@ capture_jar settingsAppearance /settings/appearance
 TOKEN=$(sed -n 's/.*<meta name="csrf" content="\([^"]*\)".*/\1/p' "$DATA/settingsData.html" | head -1)
 [ -n "$TOKEN" ] || { echo "no CSRF token on /settings/data" >&2; exit 1; }
 printf '%s' "$TOKEN" > "$DATA/csrf.txt"
+
+# Every header of a 3xx/2xx answer but three that cannot be compared on a regenerated run: `date`
+# moves, `set-cookie` carries a new session id, and `transfer-encoding` is the SAPI's. Defined here
+# because the system section's three answers are captured before the write family's.
+header_json() { # out status headers-file — the answer's status and every stable header
+  node -e '
+    const fs = require("fs");
+    const text = fs.readFileSync(process.argv[2], "utf8");
+    const out = { status: Number(process.argv[1]), headers: {} };
+    for (const line of text.split(/\r?\n/)) {
+      const at = line.indexOf(":");
+      if (at === -1) continue;
+      const name = line.slice(0, at).trim().toLowerCase();
+      if (name === "date" || name === "set-cookie" || name === "transfer-encoding") continue;
+      const value = line.slice(at + 1).trim();
+      out.headers[name] = out.headers[name] ? out.headers[name] + ", " + value : value;
+    }
+    fs.writeFileSync(process.argv[3], JSON.stringify(out, null, 1));
+  ' "$2" "$3" "$1"
+}
+
+# The system section (plan S2.1d-e-d, D387): `sectionKeys('system')` is empty, so v3 renders NO form
+# and NO reset form (`ControlPanelView.php:79-95`) while both POSTs exist — an empty save writes
+# nothing and answers `?done=saved`, reset answers `?done=reset`, and `:97` still prints the toast.
+# The two `?done=` pages are therefore evidence rather than decoration: they pin a form-less page that
+# is toasted. Captured before anything is written, so the shell is the seeded state the rest of the
+# fixture's `settings` block describes.
+capture_jar settingsSystem /settings/system
+
+post_system() { # name path — the page's (absent) form, as the browser posts it
+  curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$1.headers" -o "$DATA/$1.html" -w '%{http_code}' \
+    -H "Origin: $BASE" -H "Referer: $BASE/settings/system" \
+    --data-urlencode "csrf=$TOKEN" "$BASE$2"
+}
+
+SYSTEM_SAVE_STATUS=$(post_system systemSavePost /settings/system)
+[ "$SYSTEM_SAVE_STATUS" = "303" ] || { echo "the system save answered $SYSTEM_SAVE_STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/system?done=saved" "$DATA/systemSavePost.headers" ||
+  { echo "the system save did not redirect to ?done=saved: see $DATA/systemSavePost.headers" >&2; exit 1; }
+capture_jar settingsSystemSaved "/settings/system?done=saved"
+
+SYSTEM_RESET_STATUS=$(post_system systemResetPost /settings/system/reset)
+[ "$SYSTEM_RESET_STATUS" = "303" ] || { echo "the system reset answered $SYSTEM_RESET_STATUS, not 303" >&2; exit 1; }
+grep -qi "^location: /settings/system?done=reset" "$DATA/systemResetPost.headers" ||
+  { echo "the system reset did not redirect to ?done=reset: see $DATA/systemResetPost.headers" >&2; exit 1; }
+capture_jar settingsSystemReset "/settings/system?done=reset"
+
+header_json "$DATA/system-save-redirect.json" "$SYSTEM_SAVE_STATUS" "$DATA/systemSavePost.headers"
+header_json "$DATA/system-reset-redirect.json" "$SYSTEM_RESET_STATUS" "$DATA/systemResetPost.headers"
+
+# The other arm of the same `redirectTo()` (`AuthPages.php:70-81`): a form the menu's script posts
+# reads a 200 JSON answer, not the 303. Captured on the system save as well as on `general`'s, because
+# a page with no form still has routes and the script's own menu can reach them.
+SYSTEM_FETCH_STATUS=$(curl -sS -b "$JAR" -c "$JAR" -D "$DATA/systemFetch.headers" -o "$DATA/systemFetch.html" -w '%{http_code}' \
+  -H "Origin: $BASE" -H "Referer: $BASE/settings/system" -H "Accept: application/json" \
+  --data-urlencode "csrf=$TOKEN" "$BASE/settings/system")
+[ "$SYSTEM_FETCH_STATUS" = "200" ] || { echo "the system fetch save answered $SYSTEM_FETCH_STATUS, not 200" >&2; exit 1; }
+node -e '
+  const answer = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  if (answer.ok !== true || answer.redirect !== "/settings/system?done=saved") {
+    console.error("the system fetch save did not answer {ok:true, redirect:/settings/system?done=saved}: " + JSON.stringify(answer));
+    process.exit(1);
+  }
+' "$DATA/systemFetch.html"
+header_json "$DATA/system-fetch.json" "$SYSTEM_FETCH_STATUS" "$DATA/systemFetch.headers"
 
 # The import POST (plan S2.1d-c, D336): the same session's token, the upload in the `file` field,
 # exactly as the page's form sends it. Two payloads, named here because the fixture records them: one
@@ -367,23 +436,6 @@ capture_jar settingsAppearanceSaved "/settings/appearance?done=saved"
 # Every header is kept except three that cannot be compared on a regenerated run: `date` moves,
 # `set-cookie` carries a new session id, and `transfer-encoding` is the SAPI's. The only value
 # normalised anywhere in this fixture is the CSRF token (D326).
-header_json() { # out status headers-file — the answer's status and every stable header
-  node -e '
-    const fs = require("fs");
-    const text = fs.readFileSync(process.argv[2], "utf8");
-    const out = { status: Number(process.argv[1]), headers: {} };
-    for (const line of text.split(/\r?\n/)) {
-      const at = line.indexOf(":");
-      if (at === -1) continue;
-      const name = line.slice(0, at).trim().toLowerCase();
-      if (name === "date" || name === "set-cookie" || name === "transfer-encoding") continue;
-      const value = line.slice(at + 1).trim();
-      out.headers[name] = out.headers[name] ? out.headers[name] + ", " + value : value;
-    }
-    fs.writeFileSync(process.argv[3], JSON.stringify(out, null, 1));
-  ' "$2" "$3" "$1"
-}
-
 header_json "$DATA/save-redirect.json" "$SAVE_STATUS" "$DATA/savePost.headers"
 header_json "$DATA/reset-redirect.json" "$RESET_STATUS" "$DATA/resetPost.headers"
 header_json "$DATA/appearance-redirect.json" "$APPEARANCE_STATUS" "$DATA/appearancePost.headers"

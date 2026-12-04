@@ -11,11 +11,12 @@
 // field looks is the view's.
 //
 // What is not here, and is refused by name rather than stubbed (`settings-view.ts`'s
-// `UNPORTED_SECTIONS` throws): the extras `system` (`SystemInfo`) and `autofill` (`AutofillService` +
-// `AutofillView`) add. Each needs a reader this slice does not have, and a page rendered without its
-// card is a different page, not a smaller one. `appearance`'s two values (`logo` + `logoUrl`, `:49-53`,
-// S2.1d-e-b) and `items`' two default-entry lists (`:54-66`, S2.1d-e-c) do have one now, and arrive as
-// `SectionPageArgs.extra`.
+// `UNPORTED_SECTIONS` throws): the extra `autofill` (`AutofillService` + `AutofillView`) adds. It needs
+// a reader and an outbound call this tree does not have, and a page rendered without its card is a
+// different page, not a smaller one. `appearance`'s two values (`logo` + `logoUrl`, `:49-53`,
+// S2.1d-e-b), `items`' two default-entry lists (`:54-66`, S2.1d-e-c) and `system`'s facts (`:67-72`,
+// S2.1d-e-d) do have one, and arrive as `SectionPageArgs.extra` — the page's own bytes are still the
+// view's.
 
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";

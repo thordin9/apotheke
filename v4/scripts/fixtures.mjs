@@ -131,7 +131,7 @@ const write = ([dir, out, root, php, ...sources]) => {
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers; GET /settings/appearance at default and the page ?done=saved after a save of a non-default accent; GET /settings/items after one nested location was created through POST /locations, and the page ?done=saved after setting that location as the default and after clearing it. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
+		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers; GET /settings/appearance at default and the page ?done=saved after a save of a non-default accent; GET /settings/items after one nested location was created through POST /locations, and the page ?done=saved after setting that location as the default and after clearing it; GET /settings/system at default and the two pages its empty save and reset redirect to. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -212,6 +212,26 @@ const write = ([dir, out, root, php, ...sources]) => {
 					redirect: values("items-clear-redirect.json"),
 				},
 			},
+			// The system section's two POSTs (plan S2.1d-e-d, D387): the page has no form, so the
+			// field set is empty and the answer is the redirect either way — that is the fact worth
+			// recording. `fetch` is the second arm of the same `redirectTo()`, taken on this section
+			// because a form-less page still has routes.
+			system: {
+				save: {
+					path: "/settings/system",
+					values: {},
+					status: 303,
+					location: "/settings/system?done=saved",
+					redirect: values("system-save-redirect.json"),
+				},
+				reset: {
+					path: "/settings/system/reset",
+					status: 303,
+					location: "/settings/system?done=reset",
+					redirect: values("system-reset-redirect.json"),
+				},
+				fetch: { ...values("system-fetch.json"), body: payload("systemFetch.html") },
+			},
 			fetch: {
 				save: { ...values("save-fetch.json"), body: payload("saveFetch.html") },
 				login: { ...values("login-fetch.json"), body: payload("loginFetch.html") },
@@ -246,6 +266,11 @@ const write = ([dir, out, root, php, ...sources]) => {
 			settingsItemsSaved: page("settingsItemsSaved"),
 			settingsItemsCleared: page("settingsItemsCleared"),
 			settingsAppearanceSaved: page("settingsAppearanceSaved"),
+			// The system section (plan S2.1d-e-d, D387): at default, and the two `?done=` pages — a
+			// page with no form that still carries a toast.
+			settingsSystem: page("settingsSystem"),
+			settingsSystemSaved: page("settingsSystemSaved"),
+			settingsSystemReset: page("settingsSystemReset"),
 		},
 	};
 	writeFileSync(out, `${JSON.stringify(fixture, null, "\t")}\n`);

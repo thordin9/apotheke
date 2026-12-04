@@ -23,11 +23,11 @@
 //     `no-store` for a fetch (`WantsJson` `:10-14`);
 //   * save → GET and reset → GET round trips: the stored value, then the default again;
 //   * 419 before the token on all fourteen POSTs, and 403 for a role without `settings`;
-//   * the ten rows this slice leaves on 501 — the two sections whose page needs a reader v4 does not
-//     have yet (eight) and the logo pair (two) — and the write chain in front of the POSTs among
-//     them. (The home pair left this list in S2.1d-e-a (`settings-home.spec.ts`), `appearance` in
-//     S2.1d-e-b (`settings-appearance.spec.ts`) and `items` in S2.1d-e-c (`settings-items.spec.ts`);
-//     each of those files asserts its own rows at 200.)
+//   * the six rows the port leaves on 501 — `autofill`'s page and its two POSTs (four) and the logo
+//     pair (two) — and the write chain in front of the POSTs among them. (The home pair left this
+//     list in S2.1d-e-a (`settings-home.spec.ts`), `appearance` in S2.1d-e-b
+//     (`settings-appearance.spec.ts`), `items` in S2.1d-e-c (`settings-items.spec.ts`) and `system`
+//     in S2.1d-e-d (`settings-system.spec.ts`); each of those files asserts its own rows at 200.)
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -601,7 +601,7 @@ describe("the write chain in front of every row", () => {
 	});
 });
 
-describe("the ten rows S2.1d-d leaves on 501", () => {
+describe("the six rows the port leaves on 501", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -614,21 +614,20 @@ describe("the ten rows S2.1d-d leaves on 501", () => {
 	});
 
 	/**
-	 * The three sections whose page needs a reader v4 does not have, and the logo pair. `appearance`
-	 * left this list in S2.1d-e-b: it answers at 200 now, and `settings-appearance.spec.ts` asserts it.
+	 * What is left: `autofill`'s page and its two POSTs (a reader and an outbound call v4 does not
+	 * have) and the logo pair. `appearance` left this list in S2.1d-e-b, `items` in e-c and `system`
+	 * in e-d (D387) — each answers at 200 now, and its own spec asserts the page.
 	 */
-	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
+	const UNPORTED_GET = ["/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/system",
-		"/settings/system/reset",
 		"/settings/autofill",
 		"/settings/autofill/reset",
 		"/settings/logo",
 		"/settings/logo/reset",
 	];
 
-	it("counts them: two GET|HEAD pairs and six POSTs — ten rows, nothing else in the controller", async () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
+	it("counts them: one GET|HEAD pair and four POSTs — six rows, nothing else in the controller", async () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(6);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

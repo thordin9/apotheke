@@ -27,7 +27,7 @@
 //   * reset is the generic `resetSection('items')`, so it writes the six settings and leaves the
 //     default entry alone — v3 has no branch there, and that is a fact worth pinning;
 //   * the fetch arm (`{ok,redirect}` 200), 419 before the token on both POSTs, 403 without `settings`,
-//     and the ten rows this slice leaves on 501 by name.
+//     and the six rows the port leaves on 501 by name.
 //
 // One divergence is named rather than asserted away (D361): v3's session cache limiter sends
 // `Pragma: no-cache` and the 1981 `Expires` on these pages, and v4's `html()` emits neither anywhere.
@@ -557,7 +557,7 @@ describe("the items section", () => {
 	});
 });
 
-describe("the ten rows this slice leaves on 501", () => {
+describe("the six rows the port leaves on 501", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -571,18 +571,16 @@ describe("the ten rows this slice leaves on 501", () => {
 	});
 
 	/** The two sections whose page needs a reader v4 does not have, and the logo pair. */
-	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
+	const UNPORTED_GET = ["/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/system",
-		"/settings/system/reset",
 		"/settings/autofill",
 		"/settings/autofill/reset",
 		"/settings/logo",
 		"/settings/logo/reset",
 	];
 
-	it("counts them: two GET|HEAD pairs and six POSTs — ten rows, nothing else in the controller", () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
+	it("counts them: one GET|HEAD pair and four POSTs — six rows, nothing else in the controller", () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(6);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

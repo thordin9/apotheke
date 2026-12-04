@@ -9,10 +9,14 @@
 // Why one handler per verb and not seven: v3's `save()` has no per-section branch for these seven.
 // Its two branches are `items` `:63-76` (the taxonomy defaults) and `autofill` `:77-79`
 // (`primeInfo()`), and `sectionPage()` gives an extra only to `appearance` `:49-53`, `items` `:54-66`,
-// `system` `:67-72` and `autofill` `:73-79`. `appearance` joined in S2.1d-e-b and `items` in
-// S2.1d-e-c, each with the extra its own branch needs; `system` and `autofill` still need a reader v4
-// does not have and stay 501 (D343's `e`), and what is left is uniform: a page, one `save()`, one
-// `reset()`.
+// `system` `:67-72` and `autofill` `:73-79`. `appearance` joined in S2.1d-e-b, `items` in S2.1d-e-c and
+// `system` in S2.1d-e-d, each with the extra its own branch needs; `autofill` still needs a reader and
+// an outbound call v4 does not have and stays 501 (D343's `e`), and what is left is uniform: a page,
+// one `save()`, one `reset()`.
+//
+// `system` is the one section with no fields at all: `sectionKeys('system')` is empty in both trees
+// (D387), so `save()` here posts nothing, the service writes nothing and the answer is `?done=saved`;
+// the page has no form and still carries its toast.
 //
 // v3's `save()` `:44-82`, as this file answers it:
 //
@@ -45,7 +49,7 @@ import { brandStore, logoUrlFor } from "../brand/web";
 import { publicBase, settingText } from "../branding";
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";
-import type { ItemDefaultKind, SectionExtra } from "../html/settings-view";
+import type { ItemDefaultKind, SectionExtra, SystemInfo } from "../html/settings-view";
 import type { Ctx } from "../http/filters";
 import { html } from "../http/problem";
 import { clockFrom } from "../platform/clock";
@@ -62,6 +66,7 @@ import {
 	get as taxonomyGet,
 } from "../taxonomy/repo";
 import { type SectionPageArgs, type SectionPageDeps, sectionPage } from "./pages";
+import { systemInfo } from "./system";
 import { TOASTS } from "./toasts";
 
 /**
@@ -84,11 +89,12 @@ export const PLAIN_SECTIONS: readonly string[] = [
  * The sections this file's three handlers answer: the seven above plus `appearance` (S2.1d-e-b, D364)
  * and `items` (S2.1d-e-c, D374). Neither is in `PLAIN_SECTIONS`, because neither page is plain —
  * `appearance` prints a card before the form and a preview inside it, `items` prints its card inside
- * the form — but their `show()` is the same page, and their `save()` is the same three steps
- * (every field as posted, the service's all-or-none write, then the redirect) plus `items`' own
- * `:63-76` taxonomy branch, which `save()` runs after the settings write and before the redirect.
+ * the form, and `system` (S2.1d-e-d, D387) prints a read-only card and no form — but their `show()` is
+ * the same page, and their `save()` is the same three steps (every field as posted, the service's
+ * all-or-none write, then the redirect) plus `items`' own `:63-76` taxonomy branch, which `save()` runs
+ * after the settings write and before the redirect.
  */
-export const HANDLED_SECTIONS: readonly string[] = [...PLAIN_SECTIONS, "appearance", "items"];
+export const HANDLED_SECTIONS: readonly string[] = [...PLAIN_SECTIONS, "appearance", "items", "system"];
 
 /**
  * `AuthPages::page()` `:88-103` copies the `Cache-Control` line PHP's session sent when `noStore` is
@@ -159,6 +165,22 @@ const itemDefaults = async (ctx: Ctx): Promise<readonly ItemDefaultKind[]> => {
 	return kinds;
 };
 
+/**
+ * `ControlPanelPages.php:67-72`: `SystemInfo`'s rows, `Version::current()` and the applied migrations.
+ * `SystemInfo::migrations()` `:110-122` answers `[]` when the query fails (`:113-115`), so a page never
+ * 5xxes over a row it can print as absent; the last version and the count are the view's (`:250`).
+ */
+const systemExtra = async (ctx: Ctx): Promise<SystemInfo> => {
+	let applied: string[] = [];
+	try {
+		const rows = await ctx.session.sql.all({ sql: "SELECT version FROM schema_migrations ORDER BY version" });
+		applied = rows.map((row) => String(row.version));
+	} catch {
+		applied = [];
+	}
+	return systemInfo(env, applied);
+};
+
 /** `sectionPage($section, …)` as the controller calls it, with the request's own reads. */
 export const renderSectionPage = async (
 	ctx: Ctx,
@@ -177,6 +199,9 @@ export const renderSectionPage = async (
 			logo: settingText(new Map(Object.entries(values) as [string, SettingValue][]), "logo"),
 			logoUrl: await logoUrlFor(new Map(Object.entries(values) as [string, SettingValue][])),
 		};
+	} else if (section === "system") {
+		// `:67-72`: no fields (the schema has none for this section) and one read-only card.
+		extra = { system: await systemExtra(ctx) };
 	} else if (section === "items") {
 		// `ControlPanelPages::sectionPage()` `:54-66`: per kind, the default id and every entry, with the
 		// location's `path` and the category's `name` — the two labels differ, and the nested row the

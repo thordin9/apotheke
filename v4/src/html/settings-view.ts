@@ -12,10 +12,13 @@
 // a PHP line whose block prints nothing still lands in the output. The runs that look accidental below
 // are that artifact, computed the way PHP computes them — the capture is what says so.
 //
-// What is NOT ported, and cannot render a wrong page silently: the section extras of `items` (the
-// default location and category card), `system` (the read-only table) and `autofill`
-// (`AutofillView`'s choice fields and token card) — `sectionPage` refuses those sections by name until
-// their own slices port the views, and `security` is `SecurityView`'s page rather than this one's.
+// What is NOT ported, and cannot render a wrong page silently: `autofill`'s extra (`AutofillView`'s
+// choice fields and token card) — `sectionPage` refuses that section by name until its own slice ports
+// the view — and `security`, which is `SecurityView`'s page rather than this one's.
+//
+// `system`'s card arrived in S2.1d-e-d (D387) and is drawn by `systemCard()` below: v3's `set-card`
+// and `systable` with the rows that describe a Worker, `Search engine` absent, and a page that has no
+// form at all because `sectionKeys('system')` is empty.
 //
 // `appearance`'s two parts arrived in S2.1d-e-b (D364), and both are here: `appearanceExtra()`
 // `:177-190`, the logo card the section prints *before* its form (`:74`), and `accentPreview()`
@@ -139,11 +142,38 @@ export interface ItemDefaultKind {
 	readonly options: readonly (readonly [number, string])[];
 }
 
-/** `$extra` as the sections fill it: `appearance`'s logo, and `items`' two default-entry lists. */
+/**
+ * One row of the system card, as `SystemInfo::rows()` returns `[label, value, source]` — value and
+ * source are plain text, escaped when printed (`ControlPanelView::system()` `:241`).
+ */
+export interface SystemRow {
+	readonly label: string;
+	readonly value: string;
+	/** The `<small>` after the value: where the value comes from. */
+	readonly source: string;
+}
+
+/** `$extra`'s system keys (`ControlPanelPages.php:67-72`), with D387's row set. */
+export interface SystemInfo {
+	/** `$extra['version']`: `Version::current()`, baked (`platform/version.ts`). */
+	readonly version: string;
+	/** `$extra['system']`: the rows between `Version` and `Database schema`, in v3's order. */
+	readonly rows: readonly SystemRow[];
+	/** `$extra['schema']`: the last applied migration's version, or `''` when none is applied. */
+	readonly schema: string;
+	/** `$extra['migrations']`: how many rows `schema_migrations` holds. */
+	readonly migrations: number;
+}
+
+/**
+ * `$extra` as the sections fill it: `appearance`'s logo, `items`' two default-entry lists, and
+ * `system`'s facts (`ControlPanelPages.php:67-72`, D387).
+ */
 export interface SectionExtra {
 	readonly logo?: string;
 	readonly logoUrl?: string;
 	readonly items?: readonly ItemDefaultKind[];
+	readonly system?: SystemInfo;
 }
 
 /**
@@ -257,6 +287,38 @@ const itemDefaults = (kinds: readonly ItemDefaultKind[]): string => {
 };
 
 /**
+ * `ControlPanelView::system()` `:235-253`, redesigned per D387: the same card and the same table, with
+ * the rows that describe a runtime v4 does not have replaced or dropped, and `Search engine` absent
+ * rather than printed as "none".
+ *
+ * The rewritten paragraphs say what is true on Workers: there is no `config.php` to edit and no
+ * restart, so an operator sets vars and secrets and deploys again; and the other sections' values were
+ * copied out of them when the database was created or upgraded. v3's `docs/configuration.md` reference
+ * is dropped rather than repointed — the page that documents these vars for a Worker is P6's
+ * `docs/self-host-workerd.md`, and until it exists a link would be a promise the tree cannot keep.
+ *
+ * `Version` and `Database schema` are printed here and not in the row list because they are not
+ * `[label, value, source]` triples: the first carries a literal link in its `<small>`, the second a
+ * count. Both are v3's own shapes (`:248`, `:250`).
+ */
+const systemCard = (info: SystemInfo): string => {
+	let rows = "";
+	for (const row of info.rows) {
+		rows += `<tr><th scope="row">${e(row.label)}</th><td><code>${e(row.value)}</code><small>${e(row.source)}</small></td></tr>`;
+	}
+	return (
+		'<section class="set-card"><p class="hint">These values are needed before the database can be opened, so they cannot be stored in it. ' +
+		"Set them as the Worker's variables and secrets and deploy again.</p>" +
+		'<table class="systable" id="systable"><tbody>' +
+		`<tr><th scope="row">Version</th><td><code id="app-version">${e(info.version)}</code><small>VERSION · <a href="https://github.com/thordin9/apotheke/releases">release notes</a></small></td></tr>` +
+		rows +
+		`<tr><th scope="row">Database schema</th><td><code>${e(info.schema)}</code><small>${info.migrations} migrations applied</small></td></tr>` +
+		"</tbody></table>" +
+		'<p class="hint">All other options (everything in the other sections) were copied from them when this database was created or upgraded, and are edited here from then on.</p></section>'
+	);
+};
+
+/**
  * `ControlPanelView::field()` `:107-152`: one field of the section form.
  *
  * The `bool` arm is the one the `data` section renders and the one the capture pins. The other six are
@@ -327,13 +389,13 @@ export const field = (
 };
 
 /**
- * The sections this view cannot draw yet: `items` (the default location and category card), `system`
- * (the read-only table) and `autofill` (`AutofillView`'s choice fields and token card) add parts
- * `sectionPage` does not build, and `security` is `SecurityView`'s page in v3, not this one's.
- * Refusing them is the difference between an unfinished port and a page that silently differs from
- * v3's. `appearance` left this list in S2.1d-e-b, when its card and its preview were drawn here.
+ * The sections this view cannot draw yet: `autofill` (`AutofillView`'s choice fields and token card)
+ * adds a part `sectionPage` does not build, and `security` is `SecurityView`'s page in v3, not this
+ * one's. Refusing them is the difference between an unfinished port and a page that silently differs
+ * from v3's. `appearance` left this list in S2.1d-e-b, `items` in e-c and `system` in e-d, each when
+ * its card was drawn here.
  */
-const UNPORTED_SECTIONS: readonly string[] = ["system", "autofill", "security"];
+const UNPORTED_SECTIONS: readonly string[] = ["autofill", "security"];
 
 /** `ControlPanelView::section()` `:61-104`: the whole document. */
 export const settingsSectionPage = (
@@ -386,7 +448,13 @@ export const settingsSectionPage = (
 	if (section === "data") {
 		out += data(tok);
 	}
+	// `:77`: the line's own two spaces, then `SystemInfo`'s card. `system` has no fields
+	// (`sectionKeys('system')` is empty), so this is the whole page below its blurb — and the form
+	// block below prints nothing, which is what makes a page with a toast and no form (D387).
 	out += "  ";
+	if (section === "system") {
+		out += systemCard(view.extra?.system ?? { version: "", rows: [], schema: "", migrations: 0 });
+	}
 	out += "\n";
 
 	// `:79`: `  <?php if ($fields): ?>` — the line's own two spaces, then the form's.
@@ -423,6 +491,8 @@ export const settingsSectionPage = (
 			`    <input type="hidden" name="csrf" value="${tok}">\n` +
 			`    <button class="btn btn-wide" id="set-reset">${icon("undo")} Reset this section to defaults</button>\n` +
 			"  </form>\n" +
+			// `:95`'s own two spaces, INSIDE the `if` — so a section with no fields (`system`) skips
+			// them and its body ends with `:79`'s two spaces in front of `</main>`.
 			"  ";
 	}
 	out += "</main>\n";

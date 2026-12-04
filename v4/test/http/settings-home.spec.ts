@@ -322,19 +322,21 @@ describe("the eighteen rows this slice leaves on 501", () => {
 		admin = await sessionCookie(sql, "admin");
 	});
 
-	/** The three sections whose page needs a reader v4 does not have, and the logo pair. */
-	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
+	/**
+	 * What is left: `autofill`'s page and its two POSTs (a reader and an outbound call v4 does not
+	 * have) and the logo pair. `appearance` left this list in S2.1d-e-b, `items` in e-c and `system`
+	 * in e-d (D387) — each answers at 200 now, and its own spec asserts the page.
+	 */
+	const UNPORTED_GET = ["/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/system",
-		"/settings/system/reset",
 		"/settings/autofill",
 		"/settings/autofill/reset",
 		"/settings/logo",
 		"/settings/logo/reset",
 	];
 
-	it("counts them: two GET|HEAD pairs and six POSTs — ten rows", async () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
+	it("counts them: one GET|HEAD pair and four POSTs — six rows", async () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(6);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {

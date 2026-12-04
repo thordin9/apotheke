@@ -24,7 +24,7 @@
 //     their ratios, and the warning list that is `hidden` at default and printed for `#ffe600`;
 //   * the save, the fetch arm and the reset, including the reset's brand-store half: a blob installed
 //     directly is gone afterwards and `/brand/logo.svg` answers 404;
-//   * 419 before the token on both POSTs, 403 for a role without `settings`, and the ten rows this
+//   * 419 before the token on both POSTs, 403 for a role without `settings`, and the six rows this
 //     slice leaves on 501 by name (fourteen before `items` landed in S2.1d-e-c).
 //
 // One divergence is named rather than asserted away (D361): v3's session cache limiter sends
@@ -483,7 +483,7 @@ describe("the toast table this page reads", () => {
 	});
 });
 
-describe("the ten rows this slice leaves on 501", () => {
+describe("the six rows the port leaves on 501", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -495,19 +495,21 @@ describe("the ten rows this slice leaves on 501", () => {
 		admin = await sessionCookie(sql, "admin");
 	});
 
-	/** The three sections whose page needs a reader v4 does not have, and the logo pair. */
-	const UNPORTED_GET = ["/settings/system", "/settings/autofill"];
+	/**
+	 * What is left: `autofill`'s page and its two POSTs (a reader and an outbound call v4 does not
+	 * have) and the logo pair. `appearance` left this list in S2.1d-e-b, `items` in e-c and `system`
+	 * in e-d (D387) — each answers at 200 now, and its own spec asserts the page.
+	 */
+	const UNPORTED_GET = ["/settings/autofill"];
 	const UNPORTED_POST = [
-		"/settings/system",
-		"/settings/system/reset",
 		"/settings/autofill",
 		"/settings/autofill/reset",
 		"/settings/logo",
 		"/settings/logo/reset",
 	];
 
-	it("counts them: two GET|HEAD pairs and six POSTs — ten rows, nothing else in the controller", () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(10);
+	it("counts them: one GET|HEAD pair and four POSTs — six rows, nothing else in the controller", () => {
+		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(6);
 	});
 
 	it("answers 501 for every one of them, naming the handler", async () => {
