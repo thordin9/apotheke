@@ -16,8 +16,12 @@
 //     `--persist-to` directory nobody else built, which is what makes a per-worker catalog possible;
 //   * `/login` 200, HTML, a password field, and a `content-security-policy` header - the one page v4
 //     serves in full, and the page whose v3 baseline the visual suite compares;
-//   * `/` 501 with `application/problem+json` and code `route.not_implemented` - "501, never a
-//     pretend 200", asserted rather than promised. The pages in that state are printed by name;
+//   * `/filters` 501 with `application/problem+json` and code `route.not_implemented` - "501, never a
+//     pretend 200", asserted rather than promised. The page in that state is printed by name. It was
+//     `/` until S2.2b ported the list; the probe moved to the saved-filters page, which is still the
+//     honest 501;
+//   * `/` 200, HTML, and the list's own header - a page behind the sign-in chain that a slice has
+//     ported, so "the chain works" is asserted on a page rather than on the 501 fallback;
 //   * `/account` 303 to `/login` - a ported page behind the chain, so the redirect a baseline depends
 //     on is real;
 //   * after `stop()`, the port refuses connections - `wrangler dev` runs workerd as a child, and a
@@ -256,13 +260,22 @@ async function main(argv) {
 		const signedIn = jar([CONSENT, ...login.cookies, ...(post.headers.getSetCookie?.() ?? [])]);
 
 		// "501, never a pretend 200": a page no slice has ported, reached as a signed-in admin, and the
-		// answer names the controller that is missing.
+		// answer names the controller that is missing. `/filters` is the saved-filters page (a later
+		// slice of the catalog); `/` was this probe until S2.2b ported the list.
+		const unported = await get(server.base, "/filters", signedIn);
+		if (unported.status !== 501) errors.push(`/filters answered ${unported.status} as a signed-in admin, not the honest 501`);
+		if (!unported.type.startsWith("application/problem+json")) errors.push(`/filters is ${unported.type || "untyped"}, not problem+json`);
+		if (!unported.text.includes("route.not_implemented")) errors.push("/filters 501 does not carry the code route.not_implemented");
+		const missing = /Controllers\\\\([A-Za-z]+Controller)/.exec(unported.text)?.[1] ?? "";
+		if (missing === "") errors.push(`/filters 501 does not name the controller that is missing: ${unported.text.slice(0, 120)}`);
+
+		// A PORTED page behind the chain, rendered in full: the list (S2.2b). If this stops answering
+		// 200 with its own markup, the chain or the page broke, and the 501 above would still pass.
 		const home = await get(server.base, "/", signedIn);
-		if (home.status !== 501) errors.push(`/ answered ${home.status} as a signed-in admin, not the honest 501`);
-		if (!home.type.startsWith("application/problem+json")) errors.push(`/ is ${home.type || "untyped"}, not problem+json`);
-		if (!home.text.includes("route.not_implemented")) errors.push("/ 501 does not carry the code route.not_implemented");
-		const missing = /Controllers\\\\([A-Za-z]+Controller)/.exec(home.text)?.[1] ?? "";
-		if (missing === "") errors.push(`/ 501 does not name the controller that is missing: ${home.text.slice(0, 120)}`);
+		if (home.status !== 200) errors.push(`/ answered ${home.status} as a signed-in admin, not 200`);
+		if (!home.type.startsWith("text/html")) errors.push(`/ is ${home.type || "untyped"}, not HTML`);
+		if (!home.text.includes('<header class="top">')) errors.push("/ does not carry the list page's own header");
+		if (home.text.includes("route.not_implemented")) errors.push("/ still carries a 501 body");
 
 		// A ported page behind the chain: if this stops answering 200, the session or the chain broke.
 		const account = await get(server.base, "/account", signedIn);
@@ -279,9 +292,9 @@ async function main(argv) {
 			return;
 		}
 		console.log(
-			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver sqlite); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 501 route.not_implemented (${missing}); no php process started.`,
+			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver sqlite); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /filters 501 route.not_implemented (${missing}); no php process started.`,
 		);
-		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: / -> ${missing}`);
+		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /filters -> ${missing}`);
 	} finally {
 		server?.stop();
 		// A stop that leaves workerd on the port is the failure this waits for.
