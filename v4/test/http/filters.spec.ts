@@ -1,673 +1,364 @@
-// Citations (D168/D172): every `modules/` path below is read at `5d65939e^`, the last commit before
-// the PHP app was retired; the pages are v3's own bytes, captured at `785fc514`.
-//
-// Saved filters, end to end (plan §5 S2.2c, D416): v3's `FilterController` — `index()` `:15-23`,
-// `create()` `:25-43`, `act()` `:45-59`, `describe()` `:66-99` — over `SavedFilters` 133 and
-// `ListView::savedFiltersPage()` `:613`.
-//
-// The oracle is `php-filters.json`, produced by `v4/scripts/gen-filters-fixture.sh` from the running
-// app with `APOTHEKE_CLOCK=2026-06-15 09:00:00`, and every page is compared BYTE FOR BYTE. The only
-// normalisation is the session's CSRF token (`<csrf>`, and the VIEWER's token too — that page prints
-// its own session's) and the version the footer prints (`<version>`).
-//
-// This capture is a SEQUENCE, not a set: three creates, a rename and a delete change the database, so
-// each case here replays the recorded requests up to its own answer, in the fixture's order. The
-// record of what to send is the fixture's own `request` object (method, path, posted fields, whether
-// it asked for JSON, the session that sent it, whether it carried the token, and any setting stored
-// first) — nothing about a request is retyped here.
-//
-// What each case is for:
-//
-//   * the empty page and HEAD: v3's bytes, `no-store`, `text/html; charset=UTF-8`;
-//   * `create()`'s two-phase order: the name is checked before the query, and the query before the
-//     limit — `createNoName` says "Give the filter a name." while `createNoQuery` says "Choose a
-//     search…", and neither can be reached by swapping them;
-//   * the redirect carries the NORMALISED query, built from the POST (`savedQuery()` `:29`);
-//   * the fetch arm's `ok:true` body: the id and the chips re-rendered by `savedChips()`;
-//   * duplicate is `name_key` (fold), not the raw name — `garage THINGS` collides with `Garage things`;
-//   * `cleanLine(name, 60)`: seventy characters are stored as sixty;
-//   * the order is `sort_key, id` (natKey), which a rename moves;
-//   * `describe()`: the location PATH, the tag, the DEFS label and the sort, joined by ` · `;
-//   * a rename to its own name is allowed; to another's is a 409 that re-renders the PAGE;
-//   * a 404 from `act()` is the exception handler's page, not the filters page;
-//   * the limit names `saved_filters_max` (`Services.php:701`);
-//   * 419 without the token on both POSTs; 403 for a viewer's POST and 200 for its GET; signed out
-//     gets the permission filter's own answers (303 to `/login`, 403 for the POST).
-//
-// v3's pages also carry `Pragma: no-cache` and the 1981 `Expires` (PHP's session cache limiter). v4
-// has never emitted them on any page (D361), so they are recorded in the fixture and not asserted.
+// Each filter on its own (plan §5 S0.5, "each filter independently testable"), plus the registry
+// itself: every name the chain can run exists, and the deferred list is exactly the one written down.
 
-import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
-import { permsJson, ROLE_DEFAULTS } from "../../src/auth/permissions";
+import { describe, expect, it } from "vitest";
 import {
-	all as allSaved,
-	create as createSaved,
-	remove as removeSaved,
-} from "../../src/catalog/saved-filters";
-import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
-import { runMigrations } from "../../src/db/migration-runner";
-import { encodeSetting, type SettingValue } from "../../src/db/settings-schema";
-import type { Sql } from "../../src/db/sql";
-import { type RouterConfig, routeRequest } from "../../src/http/router";
-import { hashPassword } from "../../src/platform/passwords";
-import { APP_VERSION } from "../../src/platform/version";
-import { CONSENT_COOKIE } from "../../src/session/consent";
-import { sessionEpoch } from "../../src/session/epoch";
-import { openSession } from "../../src/session/request";
-import { writeSession } from "../../src/session/store";
-import fixture from "../fixtures/php-filters.json";
+	GLOBALS_AFTER,
+	GLOBALS_BEFORE,
+	PATH_FILTERS,
+	REQUIRED_AFTER,
+	REQUIRED_BEFORE,
+} from "../../src/http/chain";
+import { DEFERRED, FILTERS, HOST_REFUSAL, splitHost } from "../../src/http/filters";
+import { matchRoute } from "../../src/http/route-table";
+import { createContext, type RouterConfig } from "../../src/http/router";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
-
-const NOW = 1_764_000_000;
-const LIFETIME = 30 * 86_400;
-const IDLE = 168 * 3_600;
-const CONSENTED = `${CONSENT_COOKIE}=v1`;
-const PASSWORD = "long-enough";
-/** The admin session's token; the viewer's is a different session's and a different value. */
-const CSRF = "0123456789abcdef".repeat(4);
-const VIEWER_CSRF = "fedcba9876543210".repeat(4);
-
-interface CapturedAnswer {
-	readonly path: string;
-	readonly method: string;
-	readonly status: number;
-	readonly headers: Readonly<Record<string, string>>;
-	readonly contentType: string;
-	readonly cacheControl: string;
-	readonly pragma?: string;
-	readonly expires?: string;
-	readonly body: string;
-	readonly bodySha256: string;
-	readonly bodyLength: number;
-	readonly request: {
-		readonly method: string;
-		readonly path: string;
-		readonly form: ReadonlyArray<readonly [string, string]> | null;
-		readonly json: boolean;
-		readonly setup: string | null;
-		readonly who: "admin" | "viewer" | "anon";
-		readonly csrf: boolean;
-	};
-}
-
-const ANSWERS = fixture.answers as unknown as Readonly<Record<string, CapturedAnswer>>;
-/** The capture's own order: the sequence the POSTs make load-bearing. */
-const ORDER = Object.keys(ANSWERS);
-const SETTINGS = fixture.settings as unknown as Readonly<Record<string, SettingValue>>;
-const ENVIRONMENT = fixture.environment as unknown as { readonly publicBase: string; readonly clock: string };
-const DATASET = fixture.dataset as unknown as {
-	readonly locations: ReadonlyArray<Readonly<Record<string, unknown>>>;
-	readonly categories: ReadonlyArray<Readonly<Record<string, unknown>>>;
-	readonly items: ReadonlyArray<Readonly<Record<string, unknown>>>;
-	readonly tags: ReadonlyArray<Readonly<Record<string, unknown>>>;
-	readonly item_tags: ReadonlyArray<Readonly<Record<string, unknown>>>;
-};
-const STATE = fixture.state as unknown as {
-	readonly users: ReadonlyArray<{ readonly id: number; readonly username: string; readonly role: string }>;
-};
-
-const CLOCK = ENVIRONMENT.clock;
 
 const CONFIG: RouterConfig = {
 	publicUrl: "",
 	https: false,
 	hosted: false,
 	maxUploadMb: 20,
-	page: {
-		...TEST_PAGE,
-		appName: String(SETTINGS.app_name ?? ""),
-		tagline: String(SETTINGS.app_tagline ?? ""),
-		theme: String(SETTINGS.theme_default ?? "auto"),
-		accent: String(SETTINGS.accent ?? "#5b3b8e"),
-		csrf: "",
-		consent: true,
-	},
+	page: TEST_PAGE,
 	login: TEST_LOGIN,
 	signInEnabled: true,
-	appClock: CLOCK,
 };
+const HTTPS: RouterConfig = { ...CONFIG, publicUrl: "https://apotheke.example", https: true };
 
-/** Byte equality with the FIRST difference named, not a 12 KB dump. */
-const same = (rendered: string, want: string, label: string): void => {
-	const received = rendered.split(`>v${APP_VERSION}<`).join(">v<version><");
-	if (received === want) {
-		return;
-	}
-	let at = 0;
-	while (at < received.length && at < want.length && received[at] === want[at]) {
-		at += 1;
-	}
-	const from = Math.max(0, at - 120);
-	throw new Error(
-		`${label}: first difference at ${at} of ${want.length}\n` +
-			`  want: ${JSON.stringify(want.slice(from, at + 120))}\n` +
-			`  got:  ${JSON.stringify(received.slice(from, at + 120))}`,
-	);
-};
-
-let n = 0;
-const fresh = (): Sql => {
-	n += 1;
-	return durableObjectSql(
-		env.INSTALLATION.get(env.INSTALLATION.idFromName(`s2.2c-filters-${n}`)) as unknown as InstallationStub,
-	);
-};
-
-const seedSettings = async (sql: Sql): Promise<void> => {
-	const rows: Record<string, SettingValue> = {
-		...SETTINGS,
-		autofill_token: "",
-		password_hash: "hash-stored-fixture",
-		logo: "",
-	};
-	await sql.batch([{ sql: "DELETE FROM settings" }]);
-	await sql.batch(
-		Object.entries(rows).map(([name, value]) => ({
-			sql: "INSERT INTO settings (name, value, updated_at) VALUES (?,?, '2026-06-15 09:00:00')",
-			params: [name, encodeSetting(value)],
-		})),
-	);
-};
-
-/** Every row the capture's database held, with its own id and its stored keys. */
-const seedDataset = async (sql: Sql): Promise<void> => {
-	await sql.batch([
-		{ sql: "DELETE FROM item_tags" },
-		{ sql: "DELETE FROM tags" },
-		{ sql: "DELETE FROM items" },
-		{ sql: "DELETE FROM locations" },
-		{ sql: "DELETE FROM categories" },
-		{ sql: "DELETE FROM saved_filters" },
-	]);
-	for (const row of DATASET.locations) {
-		await sql.batch([
-			{
-				sql: "INSERT INTO locations (id, name, name_key, sort_key, is_default, created_at, parent_id) VALUES (?,?,?,?,?,?,?)",
-				params: [
-					row.id,
-					row.name,
-					row.name_key,
-					row.sort_key,
-					row.is_default,
-					"2026-06-15 09:00:00",
-					row.parent_id ?? null,
-				],
-			},
-		]);
-	}
-	for (const row of DATASET.categories) {
-		await sql.batch([
-			{
-				sql: "INSERT INTO categories (id, name, name_key, sort_key, is_default, created_at) VALUES (?,?,?,?,?,?)",
-				params: [row.id, row.name, row.name_key, row.sort_key, row.is_default, "2026-06-15 09:00:00"],
-			},
-		]);
-	}
-	for (const row of DATASET.items) {
-		await sql.batch([
-			{
-				sql: `INSERT INTO items (id, name, location_id, category_id, quantity, min_qty, expires_on, value_cents,
-					lent_to, lent_at, lent_due, favourite, notes, sort_key, search, created_at, updated_at)
-					VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-				params: [
-					row.id,
-					row.name,
-					row.location_id ?? null,
-					row.category_id ?? null,
-					row.quantity,
-					row.min_qty ?? null,
-					row.expires_on ?? null,
-					row.value_cents ?? null,
-					row.lent_to ?? null,
-					row.lent_at ?? null,
-					row.lent_due ?? null,
-					row.favourite,
-					row.notes,
-					row.sort_key,
-					row.search,
-					row.created_at,
-					row.updated_at,
-				],
-			},
-		]);
-	}
-	for (const row of DATASET.tags) {
-		await sql.batch([
-			{
-				sql: "INSERT INTO tags (id, name, name_key, sort_key, created_at) VALUES (?,?,?,?,?)",
-				params: [row.id, row.name, row.name_key, row.sort_key, row.created_at],
-			},
-		]);
-	}
-	for (const row of DATASET.item_tags) {
-		await sql.batch([
-			{ sql: "INSERT INTO item_tags (item_id, tag_id) VALUES (?,?)", params: [row.item_id, row.tag_id] },
-		]);
-	}
-};
-
-/** The built-in roles, the admin the capture signed in as, and the viewer it signed in as second. */
-const seedUsers = async (sql: Sql): Promise<void> => {
-	await sql.batch([
-		{ sql: "DELETE FROM users" },
-		{ sql: "DELETE FROM roles" },
-		{ sql: "DELETE FROM sessions" },
-	]);
-	await sql.batch(
-		ROLE_DEFAULTS.map(([key, name, perms]) => ({
-			sql: "INSERT INTO roles (role_key, name, perms, builtin, created_at) VALUES (?,?,?,0,'2026-06-15 00:00:00')",
-			params: [key, name, permsJson(perms)],
-		})),
-	);
-	for (const user of STATE.users) {
-		await sql.batch([
-			{
-				sql: `INSERT INTO users (id, username, username_key, password_hash, role, status, created_at, last_login_at, session_epoch)
-					VALUES (?,?,?,?,?,'active','2026-06-15 00:00:00',NULL,'')`,
-				params: [user.id, user.username, user.username, await hashPassword(PASSWORD), user.role],
-			},
-		]);
-	}
-};
-
-/** A session row and the cookie for `username`, with its own token. */
-const sessionCookie = async (sql: Sql, username: string, csrf: string): Promise<string> => {
-	const rows = await sql.all({
-		sql: "SELECT id, password_hash, session_epoch FROM users WHERE username_key = ?",
-		params: [username],
-	});
-	const row = rows[0];
-	if (row === undefined) {
-		throw new Error(`no ${username} account`);
-	}
-	const uid = Number(row.id);
-	const authEpoch = await sessionEpoch({
-		id: uid,
-		passwordHash: String(row.password_hash),
-		sessionEpoch: String(row.session_epoch),
-	});
-	const raw = crypto.getRandomValues(new Uint8Array(32));
-	const sid = btoa(String.fromCharCode(...raw))
-		.replace(/\+/g, "-")
-		.replace(/\//g, ",")
-		.replace(/=+$/, "");
-	await writeSession(sql, {
-		id: sid,
-		values: { uid, authEpoch, csrf, lastActivity: NOW, signedInAt: NOW },
-		now: NOW,
-		lifetimeSeconds: LIFETIME,
-	});
-	return `${CONSENTED}; apothekesid=${sid}`;
-};
-
-interface Routed {
-	readonly status: number;
-	readonly headers: Headers;
-	readonly text: string;
-}
-
-const send = async (
-	sql: Sql,
+/** Runs one filter on a request, the way the chain would: through a real context. */
+const run = (
+	name: string,
 	path: string,
-	init: {
-		readonly cookie?: string;
-		readonly method?: string;
-		readonly body?: string;
-		readonly accept?: string;
-	} = {},
-): Promise<Routed> => {
-	const headers = new Headers();
-	// The capture's signed-out requests still carried the consent cookie: without it v3's consent
-	// filter refuses a POST before the permission filter is reached, and the answer would be of a
-	// different filter than the one this case is about.
-	headers.set("cookie", init.cookie ?? CONSENTED);
-	if (init.method === "POST") {
-		headers.set("Content-Type", "application/x-www-form-urlencoded");
-		headers.set("Origin", ENVIRONMENT.publicBase);
-		headers.set("Referer", `${ENVIRONMENT.publicBase}${path}`);
+	init: RequestInit = {},
+	config: RouterConfig = CONFIG,
+): Response | null => {
+	const filter = FILTERS[name];
+	if (filter === undefined) {
+		throw new Error(`no filter ${name}`);
 	}
-	if (init.accept !== undefined) {
-		headers.set("Accept", init.accept);
-	}
-	const request = new Request(`${ENVIRONMENT.publicBase}${path}`, {
-		method: init.method ?? "GET",
-		headers,
-		...(init.body === undefined ? {} : { body: init.body }),
-	});
-	const session = await openSession({
-		sql,
-		request,
-		now: NOW,
-		secure: false,
-		limits: { lifetimeSeconds: LIFETIME, idleSeconds: IDLE },
-	});
-	const routed = await routeRequest(request, CONFIG, session);
-	return {
-		status: routed.response.status,
-		headers: routed.response.headers,
-		text: await routed.response.text(),
-	};
+	const ctx = createContext(new Request(`http://localhost${path}`, init), config);
+	const response = filter.before?.(ctx) ?? null;
+	return response;
 };
 
-interface Played {
-	readonly sql: Sql;
-	readonly cookie: string;
-	readonly viewerCookie: string;
-	readonly last: Routed;
-}
-
-/**
- * Replay the capture's requests up to and including `state`, from a fresh install, and answer that
- * answer's response. Every request is the fixture's own: the method, path, fields, JSON arm, session,
- * token and any setting stored first.
- */
-const replayThrough = async (state: string): Promise<Played> => {
-	const sql = fresh();
-	await runMigrations(sql);
-	await seedSettings(sql);
-	await seedDataset(sql);
-	await seedUsers(sql);
-	const cookie = await sessionCookie(sql, "admin", CSRF);
-	const viewerCookie = await sessionCookie(sql, "viewer", VIEWER_CSRF);
-	let last: Routed | null = null;
-	for (const name of ORDER) {
-		const answer = ANSWERS[name];
-		if (answer === undefined) {
-			throw new Error(`php-filters.json carries no ${name} answer`);
+describe("the registry", () => {
+	it("has a filter for every name the chain can run", () => {
+		const names = [REQUIRED_BEFORE, REQUIRED_AFTER, GLOBALS_AFTER].flat();
+		for (const global of GLOBALS_BEFORE) {
+			names.push(global.name);
 		}
-		const request = answer.request;
-		if (request.setup !== null) {
-			const [key, raw] = request.setup.replace(/^setting:/, "").split("=");
-			await sql.batch([
-				{
-					sql: "UPDATE settings SET value = ? WHERE name = ?",
-					params: [encodeSetting(Number(raw)), key],
-				},
-			]);
+		for (const path of PATH_FILTERS) {
+			names.push(path.name);
 		}
-		const who = request.who;
-		const actorCookie = who === "admin" ? cookie : who === "viewer" ? viewerCookie : undefined;
-		const actorToken = who === "viewer" ? VIEWER_CSRF : CSRF;
-		let body: string | undefined;
-		if (request.method === "POST") {
-			const form = new URLSearchParams();
-			for (const [key, value] of request.form ?? []) {
-				form.append(key, value);
-			}
-			if (request.csrf) {
-				form.append("csrf", actorToken);
-			}
-			body = form.toString();
-		}
-		last = await send(sql, request.path, {
-			...(actorCookie === undefined ? {} : { cookie: actorCookie }),
-			method: request.method,
-			...(body === undefined ? {} : { body }),
-			...(request.json ? { accept: "application/json" } : {}),
-		});
-		if (name === state) {
-			return { sql, cookie, viewerCookie, last };
-		}
-	}
-	throw new Error(`${state} is not in php-filters.json`);
-};
-
-/** The fixture stores both sessions' tokens as `<csrf>`; this replay prints the one that sent it. */
-const expected = (state: string): string => {
-	const answer = ANSWERS[state];
-	if (answer === undefined) {
-		throw new Error(`php-filters.json carries no ${state} answer`);
-	}
-	const token = answer.request.who === "viewer" ? VIEWER_CSRF : CSRF;
-	return answer.body.split("<csrf>").join(token);
-};
-
-/** The status, the content type, the cache control and the bytes of one captured answer. */
-const check = (state: string, routed: Routed): void => {
-	const answer = ANSWERS[state];
-	if (answer === undefined) {
-		throw new Error(`php-filters.json carries no ${state} answer`);
-	}
-	expect(routed.status, `${state} status`).toBe(answer.status);
-	expect(routed.headers.get("content-type"), `${state} content-type`).toBe(answer.contentType);
-	expect(routed.headers.get("cache-control"), `${state} cache-control`).toBe(answer.cacheControl);
-	same(routed.text, expected(state), state);
-};
-
-beforeEach(() => {
-	// Every case builds its own install; nothing is shared between them.
-});
-
-describe("the saved filters page", () => {
-	it("answers v3's bytes with no saved filters, and HEAD answers the same headers", async () => {
-		const page = await replayThrough("filtersEmpty");
-		check("filtersEmpty", page.last);
-		expect(page.last.text).toContain("No saved filters yet.");
-		expect(page.last.text).not.toContain("route.not_implemented");
-
-		const head = await replayThrough("filtersHead");
-		check("filtersHead", head.last);
-		expect(head.last.text).toBe("");
-		// Every header the GET sent, the HEAD sent too (the body is the only difference) — except
-		// `Pragma` and the 1981 `Expires`, which v4 has never emitted on any page (D361).
-		for (const [name, value] of Object.entries(ANSWERS.filtersEmpty?.headers ?? {})) {
-			if (name === "pragma" || name === "expires") {
-				continue;
-			}
-			expect(head.last.headers.get(name), `HEAD ${name}`).toBe(value);
+		for (const name of names) {
+			expect(FILTERS[name], name).toBeDefined();
 		}
 	});
 
-	it("checks the name before the query, and the query before the limit", async () => {
-		const noName = await replayThrough("createNoName");
-		check("createNoName", noName.last);
-		expect(noName.last.text).toContain("Give the filter a name.");
-
-		const json = await replayThrough("createNoNameJson");
-		check("createNoNameJson", json.last);
-		expect(JSON.parse(json.last.text)).toEqual({ ok: false, error: "Give the filter a name." });
-
-		const noQuery = await replayThrough("createNoQuery");
-		check("createNoQuery", noQuery.last);
-		expect(noQuery.last.text).toContain("Choose a search, filter or sort first – there is nothing to save.");
-	});
-
-	it("redirects with the normalised query and the new id", async () => {
-		const played = await replayThrough("createOk");
-		check("createOk", played.last);
-		expect(played.last.headers.get("location")).toBe("/?q=garage&sort=value&filter_saved=1");
-	});
-
-	it("answers the fetch arm with the id and the chips", async () => {
-		const played = await replayThrough("createOkJson");
-		check("createOkJson", played.last);
-		const body = JSON.parse(played.last.text) as { ok: boolean; id: number; html: string };
-		expect(body.ok).toBe(true);
-		expect(body.id).toBe(2);
-		expect(body.html).toContain("Winter shelf");
-		expect(body.html).toContain('class="achip sfchip is-on"');
-	});
-
-	it("refuses a duplicate by folded name, on the page and as JSON", async () => {
-		const page = await replayThrough("duplicatePage");
-		check("duplicatePage", page.last);
-		expect(page.last.text).toContain("A saved filter called “Garage things” already exists.");
-
-		const json = await replayThrough("duplicateJson");
-		check("duplicateJson", json.last);
-		expect(JSON.parse(json.last.text)).toEqual({
-			ok: false,
-			error: "A saved filter called “Garage things” already exists.",
-		});
-	});
-
-	it("trims the name to 60 characters", async () => {
-		const played = await replayThrough("createTrimmed");
-		check("createTrimmed", played.last);
-		expect(played.last.headers.get("location")).toBe("/?cat=2&filter_saved=3");
-		const rows = await allSaved(played.sql);
-		const third = rows.find((row) => row.id === 3);
-		expect(third?.name).toBe("x".repeat(60));
-	});
-
-	it("lists three in sort_key order, each with its description", async () => {
-		const played = await replayThrough("filtersThree");
-		check("filtersThree", played.last);
-		// The description `describe()` builds, read out of the page itself.
-		expect(played.last.text).toContain("“garage” · sorted by Value (highest first)");
-		expect(played.last.text).toContain("Garage" /* the location path */);
-		const order = [...played.last.text.matchAll(/<li class="loc" id="sf-(\d+)"/g)].map((m) => Number(m[1]));
-		expect(order).toEqual([1, 2, 3]);
-	});
-
-	it("lets a filter keep its own name and renames another to 303", async () => {
-		const self = await replayThrough("renameSelf");
-		check("renameSelf", self.last);
-		expect(self.last.headers.get("location")).toBe("/filters?done=renamed");
-
-		const renamed = await replayThrough("renameOk");
-		check("renameOk", renamed.last);
-		const rows = await allSaved(renamed.sql);
-		expect(rows.find((row) => row.id === 1)?.name).toBe("Garage gear");
-
-		const toast = await replayThrough("filtersRenamed");
-		check("filtersRenamed", toast.last);
-		expect(toast.last.text).toContain("Filter renamed");
-	});
-
-	it("answers a rename onto another's name with the PAGE at 409", async () => {
-		const played = await replayThrough("renameDuplicate");
-		check("renameDuplicate", played.last);
-		expect(played.last.text).toContain("A saved filter called “Garage gear” already exists.");
-		// The page's own markup, not the exception handler's: the error line sits in the filters page.
-		expect(played.last.text).toContain('id="sflist"');
-		expect(played.last.text).toContain('<div class="err" role="alert">');
-	});
-
-	it("deletes, toasts, and answers a missing filter with the exception handler's 404", async () => {
-		const deleted = await replayThrough("deleteOk");
-		check("deleteOk", deleted.last);
-		expect(deleted.last.headers.get("location")).toBe("/filters?done=deleted");
-		expect(await allSaved(deleted.sql)).toHaveLength(2);
-
-		const toast = await replayThrough("filtersDeleted");
-		check("filtersDeleted", toast.last);
-		expect(toast.last.text).toContain("Filter deleted");
-
-		const missing = await replayThrough("actNotFound");
-		check("actNotFound", missing.last);
-		expect(missing.last.text).toContain("Saved filter not found.");
-		expect(missing.last.text).not.toContain('id="sflist"');
-	});
-
-	it("names the limit it was given", async () => {
-		const played = await replayThrough("limitJson");
-		check("limitJson", played.last);
-		expect(JSON.parse(played.last.text)).toEqual({
-			ok: false,
-			error: "You can keep up to 2 saved filters. Delete one first.",
-		});
-	});
-
-	it("answers 419 before the token on both POSTs", async () => {
-		// The page, the sentence and the status are v3's. The `Cache-Control` is NOT compared here:
-		// v4's every refusal answers exactly `no-store` where v3 sent CI4's `no-store, max-age=0,
-		// no-cache`, which `test/http/refusal-cache.spec.ts` pins on purpose (D136). Named, not
-		// absorbed — the body and the type are still byte-equal.
-		for (const state of ["createNoCsrf", "renameNoCsrf"]) {
-			const answer = ANSWERS[state];
-			if (answer === undefined) {
-				throw new Error(`no ${state} answer`);
-			}
-			const routed = (await replayThrough(state)).last;
-			expect(routed.status, `${state} status`).toBe(answer.status);
-			expect(routed.headers.get("content-type"), `${state} content-type`).toBe(answer.contentType);
-			expect(routed.headers.get("cache-control")).toBe("no-store");
-			same(routed.text, expected(state), state);
-		}
-	});
-
-	it("lets a viewer read and refuses its POST at 403", async () => {
-		const read = await replayThrough("filtersViewer");
-		console.log(
-			"VIEWER META",
-			read.last.text.slice(
-				read.last.text.indexOf('<meta name="csrf"'),
-				read.last.text.indexOf('<meta name="csrf"') + 80,
-			),
-		);
-		console.log("VIEWER COOKIE", read.viewerCookie.slice(0, 40));
-		check("filtersViewer", read.last);
-		const refused = await replayThrough("createViewer");
-		check("createViewer", refused.last);
-		expect(refused.last.text).toContain("it needs the “Edit” permission");
-	});
-
-	it("sends a signed-out visitor to /login, on the page and on the POST alike", async () => {
-		// v3's `PermissionCheck::SIGN_IN` has one answer for both verbs — 303 to `/login`, no body —
-		// so the POST is not a 403 (that is the signed-in viewer's answer below). Both requests carry
-		// the consent cookie: without it v3's consent filter refuses the POST first, and the capture
-		// would be of a different filter.
-		for (const state of ["filtersSignedOut", "createSignedOut"]) {
-			const answer = ANSWERS[state];
-			if (answer === undefined) {
-				throw new Error(`no ${state} answer`);
-			}
-			expect(answer.status, `${state} is v3's answer`).toBe(303);
-			const routed = (await replayThrough(state)).last;
-			check(state, routed);
-			expect(routed.headers.get("location"), state).toBe("/login");
-			expect(routed.text).toBe("");
-		}
-	});
-});
-
-describe("the repository", () => {
-	let sql: Sql;
-	beforeEach(async () => {
-		sql = fresh();
-		await runMigrations(sql);
-		await sql.batch([{ sql: "DELETE FROM saved_filters" }]);
-	});
-
-	it("orders by sort_key, not by id", async () => {
-		await createSaved(sql, { name: "Box 10", query: "q=box", max: 50, now: "2026-06-15 09:00:00" });
-		await createSaved(sql, { name: "Box 2", query: "q=box", max: 50, now: "2026-06-15 09:00:00" });
-		const rows = await allSaved(sql);
-		expect(rows.map((row) => row.name)).toEqual(["Box 2", "Box 10"]);
-		// A rename moves the row: `natKey()` is recomputed, not kept from the insert.
-		await sql.batch([
-			{
-				sql: "UPDATE saved_filters SET name = 'Aaa', name_key = 'aaa', sort_key = 'aaa' WHERE id = ?",
-				params: [rows[1]?.id],
-			},
+	it("declares the deferred filters by name, and only the ones phase 0 cannot carry yet", () => {
+		expect(Object.keys(DEFERRED).sort()).toEqual([
+			"api",
+			"harness",
+			"opsaccounts",
+			"opsbackup",
+			"requestcleanup",
 		]);
-		expect((await allSaved(sql)).map((row) => row.name)).toEqual(["Aaa", "Box 2"]);
 	});
 
-	it("refuses a duplicate by fold and keeps the first one's spelling", async () => {
-		await createSaved(sql, { name: "Drill", query: "q=drill", max: 50, now: "2026-06-15 09:00:00" });
-		await expect(
-			createSaved(sql, { name: "drill", query: "q=drill", max: 50, now: "2026-06-15 09:00:00" }),
-		).rejects.toThrow("A saved filter called “Drill” already exists.");
+	it("fails closed in the filters it defers, or names what closes the gap", () => {
+		// Every deferred filter names why it cannot decide here. None of them is a write path that
+		// quietly passes: the refusals in front of them are the permission and CSRF filters.
+		for (const [name, reason] of Object.entries(DEFERRED)) {
+			expect(reason, name).not.toBe("");
+		}
 	});
 
-	it("writes nothing when the limit refuses, and answers the limit's sentence", async () => {
-		await createSaved(sql, { name: "One", query: "q=one", max: 1, now: "2026-06-15 09:00:00" });
-		await expect(
-			createSaved(sql, { name: "Two", query: "q=two", max: 1, now: "2026-06-15 09:00:00" }),
-		).rejects.toThrow("You can keep up to 1 saved filters. Delete one first.");
-		expect(await allSaved(sql)).toHaveLength(1);
+	it("answers /api's CSRF rule from the session and the Origin, and refuses without either", () => {
+		const token = "a".repeat(64);
+		const write = (init: RequestInit, csrf = true): Response | null => {
+			const ctx = createContext(
+				new Request("http://localhost/api/v1/session", {
+					method: "POST",
+					headers: { origin: "http://localhost", "content-type": "application/json" },
+					...init,
+				}),
+				CONFIG,
+			);
+			ctx.session.csrf = csrf ? token : "";
+			return FILTERS.apicsrf?.before?.(ctx) ?? null;
+		};
+		// With the session's token, same origin, JSON body: passes.
+		expect(
+			write({
+				headers: { origin: "http://localhost", "content-type": "application/json", "x-csrf-token": token },
+			}),
+		).toBeNull();
+		// Without the token: v3's 403 csrf.invalid.
+		const refused = write({ headers: { origin: "http://localhost", "content-type": "application/json" } });
+		expect(refused?.status).toBe(403);
+		// A foreign Origin is refused even with the token.
+		const foreign = write({
+			headers: { origin: "https://evil.example", "content-type": "application/json", "x-csrf-token": token },
+		});
+		expect(foreign?.status).toBe(403);
+		// A body that is not JSON is 415, not 403.
+		const typed = write({
+			headers: { origin: "http://localhost", "content-type": "text/plain", "x-csrf-token": token },
+			body: "x",
+		});
+		expect(typed?.status).toBe(415);
+	});
+});
+
+describe("hostcheck", () => {
+	it("accepts local names and IP literals", () => {
+		for (const host of ["localhost", "localhost:9091", "127.0.0.1:9091", "[::1]:9091", "app.localhost"]) {
+			expect(splitHost(host), host).not.toBeNull();
+		}
+		expect(run("hostcheck", "/any", { headers: { host: "localhost:9091" } })).toBeNull();
 	});
 
-	it("answers 404 for a rename or a delete of a row that is not there", async () => {
-		await expect(removeSaved(sql, 99)).rejects.toThrow("Saved filter not found.");
+	it("refuses an unknown name with 421 and legacy's text, which never repeats the name", () => {
+		const response = run("hostcheck", "/any", { headers: { host: "evil.example" } });
+		expect(response?.status).toBe(421);
+		expect(response?.headers.get("content-type")).toBe("text/plain; charset=UTF-8");
+		expect(response?.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+		return response?.text().then((body) => {
+			expect(body).toBe(HOST_REFUSAL);
+			expect(body).not.toContain("evil");
+		});
 	});
 
-	it("clears a whole row by id and leaves the rest", async () => {
-		const id = await createSaved(sql, { name: "Gone", query: "q=gone", max: 50, now: "2026-06-15 09:00:00" });
-		await removeSaved(sql, id);
-		expect(await allSaved(sql)).toEqual([]);
+	it("accepts PUBLIC_URL's host, and only that host", () => {
+		expect(run("hostcheck", "/any", { headers: { host: "apotheke.example" } }, HTTPS)).toBeNull();
+		expect(run("hostcheck", "/any", { headers: { host: "other.example" } }, HTTPS)?.status).toBe(421);
+	});
+});
+
+describe("originalsguard", () => {
+	it("answers 404 without security headers for any spelling of /originals/", () => {
+		for (const path of ["/originals/1.jpg", "/media/originals/1.jpg", "/ORIGINALS/x", "/a/originals"]) {
+			const response = run("originalsguard", path);
+			expect(response?.status, path).toBe(404);
+			expect(response?.headers.get("x-frame-options")).toBeNull();
+		}
+	});
+
+	it("passes a path that only looks like it", () => {
+		expect(run("originalsguard", "/originalsx/1.jpg")).toBeNull();
+	});
+});
+
+describe("headasget and publicbase", () => {
+	it("turns HEAD into GET and leaves everything else", () => {
+		const head = createContext(new Request("http://localhost/x", { method: "HEAD" }), CONFIG);
+		FILTERS.headasget?.before?.(head);
+		expect(head.method).toBe("GET");
+		const post = createContext(new Request("http://localhost/x", { method: "POST" }), CONFIG);
+		FILTERS.headasget?.before?.(post);
+		expect(post.method).toBe("POST");
+	});
+
+	it("derives the base URL from PUBLIC_URL, or from the request when it is not set", () => {
+		const local = createContext(new Request("http://localhost:9091/x"), CONFIG);
+		FILTERS.publicbase?.before?.(local);
+		expect(local.baseUrl).toBe("http://localhost:9091");
+		const configured = createContext(new Request("http://localhost/x"), HTTPS);
+		FILTERS.publicbase?.before?.(configured);
+		expect(configured.baseUrl).toBe("https://apotheke.example");
+	});
+});
+
+describe("posttoolarge", () => {
+	it("refuses a body past MAX_UPLOAD_MB with 413 and the PHP code", async () => {
+		const response = run("posttoolarge", "/api/v1/imports", {
+			method: "POST",
+			headers: { "content-length": String(21 * 1024 * 1024) },
+		});
+		expect(response?.status).toBe(413);
+		if (response === null) {
+			throw new Error("expected a refusal");
+		}
+		const body = (await response.json()) as { code: string; detail: string };
+		expect(body.code).toBe("upload.too_large");
+		expect(body.detail).toContain("20 MB");
+	});
+
+	it("passes a body within the limit, and a request with no body at all", () => {
+		expect(
+			run("posttoolarge", "/save", { method: "POST", headers: { "content-length": "1024" } }),
+		).toBeNull();
+		expect(run("posttoolarge", "/", { method: "GET" })).toBeNull();
+	});
+});
+
+describe("sameorigin", () => {
+	it("refuses a cross-site write with 403", () => {
+		expect(
+			run("sameorigin", "/theme", { method: "POST", headers: { "sec-fetch-site": "cross-site" } })?.status,
+		).toBe(403);
+	});
+
+	it("passes a same-origin write, a safe method, and a client that sends nothing", () => {
+		expect(
+			run("sameorigin", "/theme", { method: "POST", headers: { "sec-fetch-site": "same-origin" } }),
+		).toBeNull();
+		expect(run("sameorigin", "/theme", { method: "GET" })).toBeNull();
+		expect(run("sameorigin", "/theme", { method: "POST" })).toBeNull();
+	});
+
+	it("checks Origin when the browser sends no Sec-Fetch-Site", () => {
+		expect(
+			run("sameorigin", "/theme", { method: "POST", headers: { origin: "http://localhost" } }),
+		).toBeNull();
+		expect(
+			run("sameorigin", "/theme", { method: "POST", headers: { origin: "http://other.example" } })?.status,
+		).toBe(403);
+	});
+});
+
+describe("permission", () => {
+	it("passes a route that answers before the check: `none` and the API's `public`", () => {
+		expect(matchRoute("GET", "/login")?.permission).toBe("none");
+		expect(run("permission", "/login")).toBeNull();
+		expect(run("permission", "/api/v1/session")).toBeNull();
+	});
+
+	it("sends a page request that needs a session to /login", () => {
+		const response = run("permission", "/item/1");
+		expect(response?.status).toBe(303);
+		expect(response?.headers.get("location")).toBe("/login");
+	});
+
+	it("answers a fetch that needs a session with legacy's 401 JSON", async () => {
+		const request = new Request("http://localhost/item/1", { headers: { "x-requested-with": "fetch" } });
+		const response = FILTERS.permission?.before?.(createContext(request, CONFIG)) ?? null;
+		expect(response?.status).toBe(401);
+		if (response === null) {
+			throw new Error("expected a refusal");
+		}
+		expect(await response.json()).toEqual({ ok: false, error: "Not signed in", redirect: "/login" });
+	});
+
+	it("refuses a route with no permission recorded to everyone (fail closed)", async () => {
+		const ctx = createContext(new Request("http://localhost/item/1"), CONFIG);
+		const route = ctx.route;
+		if (route === null) {
+			throw new Error("expected a route");
+		}
+		const patched = { ...ctx, route: { ...route, permission: null } };
+		const response = FILTERS.permission?.before?.(patched) ?? null;
+		expect(response?.status).toBe(403);
+		if (response === null) {
+			throw new Error("expected a refusal");
+		}
+		const body = (await response.json()) as { code: string };
+		expect(body.code).toBe("permission.denied");
+	});
+});
+
+describe("the CSRF filters", () => {
+	it("answer v3's 419 for a form write without the session's token", () => {
+		expect(run("sessioncsrf", "/theme", { method: "POST" })?.status).toBe(419);
+		expect(run("apicsrf", "/api/v1/settings", { method: "POST" })?.status).toBe(403);
+	});
+
+	it("pass safe methods through", () => {
+		expect(run("sessioncsrf", "/theme")).toBeNull();
+		expect(run("apicsrf", "/api/v1/settings")).toBeNull();
+	});
+});
+
+describe("the after filters", () => {
+	const applyAfter = (name: string, path: string, response: Response, config = CONFIG): Response => {
+		const filter = FILTERS[name];
+		if (filter?.after === undefined) {
+			throw new Error(`no after filter ${name}`);
+		}
+		return filter.after(createContext(new Request(`http://localhost${path}`), config), response);
+	};
+
+	it("securityheaders adds the page's four headers", () => {
+		const out = applyAfter(
+			"securityheaders",
+			"/item/1",
+			new Response("<html>", { headers: { "content-type": "text/html" } }),
+		);
+		expect(out.headers.get("x-content-type-options")).toBe("nosniff");
+		expect(out.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+		expect(out.headers.get("referrer-policy")).toBe("same-origin");
+		expect(out.headers.get("content-security-policy")).toContain("default-src 'self'");
+	});
+
+	it("securityheaders leaves a problem+json answer alone, and keeps a stricter CSP", () => {
+		const problem = new Response("{}", {
+			status: 404,
+			headers: { "content-type": "application/problem+json" },
+		});
+		expect(applyAfter("securityheaders", "/x", problem).headers.get("x-frame-options")).toBeNull();
+		const own = new Response("css", {
+			headers: { "content-security-policy": "default-src 'none'", "content-type": "text/css" },
+		});
+		expect(applyAfter("securityheaders", "/theme.css", own).headers.get("content-security-policy")).toBe(
+			"default-src 'none'",
+		);
+	});
+
+	it("securityheaders drops the Content-Type of a bodyless answer", () => {
+		const out = applyAfter(
+			"securityheaders",
+			"/x",
+			new Response(null, { status: 204, headers: { "content-type": "text/html" } }),
+		);
+		expect(out.headers.get("content-type")).toBeNull();
+	});
+
+	it("api answers a preflight with 204 and gives /api answers the API header set", () => {
+		expect(run("api", "/api/v1/session", { method: "OPTIONS" })?.status).toBe(204);
+		expect(run("api", "/item/1", { method: "OPTIONS" })).toBeNull();
+		const out = applyAfter(
+			"api",
+			"/api/v1/session",
+			new Response("{}", { headers: { "content-type": "application/json" } }),
+			HTTPS,
+		);
+		expect(out.headers.get("referrer-policy")).toBe("no-referrer");
+		expect(out.headers.get("strict-transport-security")).toBe("max-age=31536000");
+		expect(out.headers.get("cross-origin-resource-policy")).toBe("same-site");
+		expect(out.headers.get("x-frame-options")).toBeNull();
+		const plain = applyAfter(
+			"api",
+			"/item/1",
+			new Response("{}", { headers: { "content-type": "application/json" } }),
+		);
+		expect(plain.headers.get("referrer-policy")).toBeNull();
+	});
+});
+
+describe("routemethod", () => {
+	it("passes a route that matches", () => {
+		expect(run("routemethod", "/item/1")).toBeNull();
+	});
+
+	it("answers 405 with Allow for a path that exists under another verb", () => {
+		const response = run("routemethod", "/item/1", { method: "GET" });
+		expect(response).toBeNull();
+		const wrong = createContext(new Request("http://localhost/item/1", { method: "POST" }), CONFIG);
+		const refusal = FILTERS.routemethod?.before?.(wrong) ?? null;
+		expect(refusal?.status).toBe(405);
+		expect(refusal?.headers.get("allow")).toBe("GET, HEAD");
+	});
+
+	it("answers 404 problem+json for a path no route serves, and for a doubled slash under /api", async () => {
+		const pages = createContext(new Request("http://localhost/nope"), CONFIG);
+		expect(FILTERS.routemethod?.before?.(pages)?.status).toBe(404);
+		const api = createContext(new Request("http://localhost/api//v1/x"), CONFIG);
+		const refusal = FILTERS.routemethod?.before?.(api) ?? null;
+		expect(refusal?.status).toBe(404);
+		if (refusal === null) {
+			throw new Error("expected a refusal");
+		}
+		const body = (await refusal.json()) as { code: string };
+		expect(body.code).toBe("not_found");
 	});
 });
