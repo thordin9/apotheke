@@ -47,7 +47,9 @@ import { API_SECTIONS, apiSettingsIndex, apiSettingsShow } from "../control-pane
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
+import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
+import type { Blobs } from "../platform/blobs";
 import { SessionRequest } from "../session/request";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
@@ -92,6 +94,13 @@ export interface RouterConfig {
 	readonly restoreChunkKb?: number;
 	readonly restoreMaxMb?: number;
 	readonly restoreMaxUploads?: number;
+	/**
+	 * The store `/media/{full|thumb}/{name}` reads (S2.2a). Production leaves it unset and the handler
+	 * uses the R2 binding; a spec passes `MemoryBlobs` so `head().uploadedAt` is the second the capture
+	 * pinned and the ETag is compared digit for digit instead of by shape — the same kind of seam as
+	 * `appClock`.
+	 */
+	readonly mediaBlobs?: Blobs | undefined;
 }
 
 /** A handler may be async: the ones that touch the database are (S1.2). */
@@ -199,6 +208,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// whole catalogue as a zip. The route rows are `routes.generated.ts:83` and `:159`; the page, its
 	// restore POSTs and `backup/restore/check` are S6b.3 and stay 501.
 	["\\Apotheke\\Backup\\Controllers\\BackupController::download", backupZip],
+	// P2 S2.2a, D402: `GET|HEAD media/(full|thumb)/([^/]+)` (`view`) — v3's `MediaController::serve`,
+	// the served copy or the thumbnail, never an original. The two route rows are
+	// `routes.generated.ts:33` and `:117`.
+	["\\Apotheke\\Media\\Controllers\\MediaController::serve/$1/$2", mediaServe],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],

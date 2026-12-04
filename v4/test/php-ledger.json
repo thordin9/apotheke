@@ -438,9 +438,9 @@
    "path": "tests/Modules/Core/CatalogStorageSelectionTest.php",
    "methods": 3,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "storage mode selection for the catalog",
+   "state": "dropped",
+   "target": "",
+   "note": "D401: no subject in v4. `:47` asserts local disk with `0640`/`0770` directory modes, `:67` that `StorageFactory` selects R2 for every catalog factory, and `:81` that an unusable R2 selection errors rather than falling back to disk. v4 has one `Blobs` binding (`v4/src/platform/blobs.ts`), no factory, no modes, no local disk and no fallback branch, so there is nothing to select and nothing to refuse. Not re-targeted (D182). Read at `785fc514`.",
    "kind": "retired"
   },
   {
@@ -1005,9 +1005,9 @@
    "path": "tests/Modules/Labels/QrJitTest.php",
    "methods": 1,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "label/QR rendering",
+   "state": "dropped",
+   "target": "",
+   "note": "D400: no subject in v4. The test's subject is the opcache JIT state, not the QR code: `:20-22` skips without `opcache_get_status`, and `:24-33` compares the md5 of `QrCode::svg()` across `opcache.jit` modes in subprocesses. workerd has neither opcache nor JIT, so the guard `QrJit::guard()` (`modules/Labels/QrJit.php:39-57`) is absent by construction and the assertion cannot exist. The encoder itself is portable (`QrCode::svg()` `modules/Labels/QrCode.php:94-107` is a double loop and a string concat), and its coverage comes from captured v3 SVG bytes in the labels slice, a stronger oracle than an md5 of the port's own output. Not re-targeted (D182): a v4 test asserting JIT is off would assert nothing. Read at `785fc514`.",
    "kind": "retired"
   },
   {

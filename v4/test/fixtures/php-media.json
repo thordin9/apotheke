@@ -1,0 +1,811 @@
+{
+	"generatedBy": "v4/scripts/gen-media-fixture.sh",
+	"php": "8.4.23",
+	"note": "Raw answers of v3's two media routes — `GET|HEAD /media/{full|thumb}/{32hex}.jpg` — captured over HTTP from a migrated, seeded and signed-in SQLite install, with every served file's mtime pinned to 1700000000 so the ETag `\"<name>-<seconds>\"` is reproducible digit for digit. Pinned per answer: the status, every response header the app sends (the client's and the SAPI's are dropped: date, connection, transfer-encoding, x-powered-by, host, set-cookie) and the body by length and SHA-256. The bytes are a deterministic pattern (`(i * 7) % 251`), not an image: serving reads bytes and needs no decoder. The signed-out case is the permission filter's 401 arm, not the controller.",
+	"sources": {
+		"modules/Media/Controllers/MediaController.php": "29bba65c6e85e087287317757eecd9630c6e75d6e0f72bdc72fa5d46c29dc278",
+		"modules/Media/ImageStore.php": "027dd354cba0ece2d3cf2e6bdaef8fb01b44f89cf840eb4f8b0bc8f784dd3b6a",
+		"modules/Media/Storage/ServedImageWriter.php": "2762d35564c43b2d78ad4cf7b737135d7b9b891b20b61bb653734d4399ae867d",
+		"modules/Auth/Filters/PermissionFilter.php": "a2fba8ef175a6ed484c89068d438a731ffc453ea70b4b2011937a8a93d3657de",
+		"modules/Core/Http/SecurityPolicy.php": "406a9cf49000d3b89db109ae3aed2555fc15fab3d54df2a83e7eebc7965747dd",
+		"modules/Core/Http/EmptyBody.php": "1c3243205bd07af45f7c543b6bc5872d617b9fa4cfeb61f4f28dd4e6301d3033",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec",
+		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801"
+	},
+	"files": {
+		"full": {
+			"dir": "images",
+			"name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+			"mtime": 1700000000,
+			"bytes": 5000,
+			"sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+			"pattern": "(i * 7) % 251"
+		},
+		"thumb": {
+			"dir": "thumbs",
+			"name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+			"mtime": 1700000000,
+			"bytes": 800,
+			"sha256": "66b1a9761f311a137955fed26ad262f9057ad7370a66f42c806d59bffc2bf9c6",
+			"pattern": "(i * 7) % 251"
+		},
+		"thumbOnly": {
+			"dir": "thumbs",
+			"name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg",
+			"mtime": 1700000000,
+			"bytes": 300,
+			"sha256": "6a4239d205133d8402a260719140095ed928157baf8617038b67217d5df2d788",
+			"pattern": "(i * 7) % 251"
+		},
+		"empty": {
+			"dir": "images",
+			"name": "cccccccccccccccccccccccccccccccc.jpg",
+			"mtime": 1700000000,
+			"bytes": 0,
+			"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"pattern": "(i * 7) % 251"
+		}
+	},
+	"answers": [
+		{
+			"state": "full200",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "thumb200",
+			"request": {
+				"method": "GET",
+				"path": "/media/thumb/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "800",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 800,
+				"bodySha256": "66b1a9761f311a137955fed26ad262f9057ad7370a66f42c806d59bffc2bf9c6"
+			}
+		},
+		{
+			"state": "headFull",
+			"request": {
+				"method": "HEAD",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "notModifiedExact",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-none-match": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\""
+				}
+			},
+			"response": {
+				"status": 304,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "notModifiedWeak",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-none-match": "W/\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\""
+				}
+			},
+			"response": {
+				"status": 304,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "notModifiedList",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-none-match": "\"x\", \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\""
+				}
+			},
+			"response": {
+				"status": 304,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "notModifiedStar",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-none-match": "*"
+				}
+			},
+			"response": {
+				"status": 304,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "staleTag",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-none-match": "\"stale\""
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "rangeFirstHundred",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=0-99"
+				}
+			},
+			"response": {
+				"status": 206,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "100",
+					"content-range": "bytes 0-99/5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 100,
+				"bodySha256": "e8fd2c4f3a453f80113979c7496e61e5be565fcfae4e4e79ac26e5c3f9b53d0c"
+			}
+		},
+		{
+			"state": "rangeOpenEnded",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=4000-"
+				}
+			},
+			"response": {
+				"status": 206,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "1000",
+					"content-range": "bytes 4000-4999/5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 1000,
+				"bodySha256": "e0a3b4be86f57e42d6531cb42de840609b0c520a83097e89ed51d6787d8f9bc0"
+			}
+		},
+		{
+			"state": "rangeSuffix",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=-50"
+				}
+			},
+			"response": {
+				"status": 206,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "50",
+					"content-range": "bytes 4950-4999/5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 50,
+				"bodySha256": "a59bee477dc9557ebf33a3530c1fc52654a41d62100dcd53876cf58c4ee4ff14"
+			}
+		},
+		{
+			"state": "rangePastEnd",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=0-999999"
+				}
+			},
+			"response": {
+				"status": 206,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-range": "bytes 0-4999/5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "rangeLastBeforeFirst",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=5-1"
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "rangeList",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=0-1,3-4"
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "rangeWrongUnit",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "units=0-1"
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "rangeEmpty",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes="
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "rangeUnsatisfiable",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=999999-"
+				}
+			},
+			"response": {
+				"status": 416,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-range": "bytes */5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "rangeSuffixZero",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"range": "bytes=-0"
+				}
+			},
+			"response": {
+				"status": 416,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-range": "bytes */5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "ifRangeCurrent",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-range": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"range": "bytes=0-99"
+				}
+			},
+			"response": {
+				"status": 206,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "100",
+					"content-range": "bytes 0-99/5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 100,
+				"bodySha256": "e8fd2c4f3a453f80113979c7496e61e5be565fcfae4e4e79ac26e5c3f9b53d0c"
+			}
+		},
+		{
+			"state": "ifRangeStale",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {
+					"if-range": "\"stale\"",
+					"range": "bytes=0-99"
+				}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "badName",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/notahash.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store, no-cache, must-revalidate",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "upperCaseName",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store, no-cache, must-revalidate",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "wrongExtension",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+				"sent": {}
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store, no-cache, must-revalidate",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "missingObject",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/dddddddddddddddddddddddddddddddd.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store, no-cache, must-revalidate",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "thumbOnlyAskedAsFull",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 404,
+				"headers": {
+					"cache-control": "no-store, no-cache, must-revalidate",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "emptyFile",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/cccccccccccccccccccccccccccccccc.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "0",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"cccccccccccccccccccccccccccccccc.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "emptyFileRange",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/cccccccccccccccccccccccccccccccc.jpg",
+				"sent": {
+					"range": "bytes=0-"
+				}
+			},
+			"response": {
+				"status": 416,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-range": "bytes */0",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"etag": "\"cccccccccccccccccccccccccccccccc.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		},
+		{
+			"state": "percentEncodedName",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/%61aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 200,
+				"headers": {
+					"accept-ranges": "bytes",
+					"cache-control": "private, max-age=31536000, immutable",
+					"content-length": "5000",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"content-type": "image/jpeg",
+					"etag": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg-1700000000\"",
+					"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+					"pragma": "no-cache",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 5000,
+				"bodySha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f"
+			}
+		},
+		{
+			"state": "signedOut",
+			"request": {
+				"method": "GET",
+				"path": "/media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+				"sent": {}
+			},
+			"response": {
+				"status": 401,
+				"headers": {
+					"cache-control": "no-store, max-age=0, no-cache",
+					"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+					"referrer-policy": "same-origin",
+					"x-content-type-options": "nosniff",
+					"x-frame-options": "SAMEORIGIN"
+				},
+				"bodyLength": 0,
+				"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+			}
+		}
+	]
+}

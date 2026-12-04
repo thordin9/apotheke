@@ -19,6 +19,15 @@ export class MemoryBlobs implements Blobs {
 	readonly objects = new Map<string, Uint8Array>();
 	readonly puts: PutRecord[] = [];
 	readonly deletes: string[] = [];
+	/** Every key `get` was asked for, so a case can assert a read never happened (S2.2a). */
+	readonly gets: string[] = [];
+	/** Every key `head` was asked for, in order. */
+	readonly heads: string[] = [];
+	/**
+	 * What `head()` reports as `uploadedAt` (Unix seconds). 0 by default; a media case sets the second
+	 * the capture pinned, so the ETag is compared digit for digit (S2.2a).
+	 */
+	uploadedAt = 0;
 	private writes = 0;
 	private readonly breakAfter: number | null;
 	/** Runs before the write; throwing is the injected failure. */
@@ -31,6 +40,7 @@ export class MemoryBlobs implements Blobs {
 	}
 
 	async get(key: string): Promise<ArrayBuffer | null> {
+		this.gets.push(key);
 		const bytes = this.objects.get(key);
 		if (bytes === undefined) {
 			return null;
@@ -64,8 +74,9 @@ export class MemoryBlobs implements Blobs {
 	}
 
 	async head(key: string): Promise<BlobHead | null> {
+		this.heads.push(key);
 		const bytes = this.objects.get(key);
-		return bytes === undefined ? null : { size: bytes.length, uploadedAt: 0, etag: `"${key}"` };
+		return bytes === undefined ? null : { size: bytes.length, uploadedAt: this.uploadedAt, etag: `"${key}"` };
 	}
 
 	/** The bytes a key holds, as text, for a case that compares a pointer. */

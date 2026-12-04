@@ -79,6 +79,8 @@ export interface Ctx {
 		readonly restoreMaxUploads?: number;
 		/** `APOTHEKE_CLOCK` (S5a): the seam that pins "today" for `export.csv`'s filename. */
 		readonly appClock?: string | undefined;
+		/** The store `/media/...` reads (S2.2a): unset in production, `MemoryBlobs` in a spec. */
+		readonly mediaBlobs?: import("../platform/blobs").Blobs | undefined;
 	};
 	/** Set by `publicbase`: the origin the app thinks it is served from. */
 	baseUrl: string;
@@ -536,8 +538,17 @@ const permissionRefused = (ctx: Ctx, verdict: string): Response => {
 			});
 		}
 		// v3's exception: media is fetched by the page, so it answers 401 with no body and no redirect.
+		// The cache header is CI4's own for a 401 and is in the capture
+		// (`test/fixtures/php-media.json`, the `signedOut` answer): v3 sends it, this arm did not.
 		if (ctx.path.startsWith("/media/")) {
-			return new Response(null, { status: 401, headers: { ...PAGE_HEADERS, "Content-Type": "" } });
+			return new Response(null, {
+				status: 401,
+				headers: {
+					...PAGE_HEADERS,
+					"Content-Type": "",
+					"Cache-Control": "no-store, max-age=0, no-cache",
+				},
+			});
 		}
 		// Since S1.1 there is a `/login` to send them to, so v3's answer is the real one again.
 		return new Response(null, {
