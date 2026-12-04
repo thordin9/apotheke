@@ -540,12 +540,15 @@ const permissionRefused = (ctx: Ctx, verdict: string): Response => {
 		// v3's exception: media is fetched by the page, so it answers 401 with no body and no redirect.
 		// The cache header is CI4's own for a 401 and is in the capture
 		// (`test/fixtures/php-media.json`, the `signedOut` answer): v3 sends it, this arm did not.
+		//
+		// No `Content-Type` at all, which is the same capture's other half: v3 drops it for this answer
+		// (`MediaController.php:30`), and a header sent with an empty value is still a header. The
+		// both-directions comparison in `test/http/media.spec.ts` names it (D406/D408).
 		if (ctx.path.startsWith("/media/")) {
 			return new Response(null, {
 				status: 401,
 				headers: {
 					...PAGE_HEADERS,
-					"Content-Type": "",
 					"Cache-Control": "no-store, max-age=0, no-cache",
 				},
 			});

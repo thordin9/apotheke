@@ -21,7 +21,24 @@
 //   * the decode: CI4 decodes a URI segment before routing, so `%61<31 hex>` is the same photo — the
 //     capture's `percentEncodedName` case records it;
 //   * the signed-out arm: the permission filter's bare 401 (`PermissionFilter.php:95-100`), which is
-//     `http/filters.ts`' own arm and not a second one.
+//     `http/filters.ts`' own arm and not a second one;
+//   * the header set in BOTH directions (D406/D408). The replay above asks, of each header the capture
+//     recorded, that v4 sends it equal — it cannot see a header v4 ADDS, and `Content-Type` or
+//     `Content-Length` on a 304, 416 or 404 is exactly where v3 removed one on purpose. So the second
+//     case compares the answer's own header names against the capture's: a name in one and not the
+//     other fails and is named. The allowlist below is for a deliberate v4-only header; it is empty
+//     because the answer's whole header set was measured equal, security headers included.
+//
+// That closure found one on its first run: the signed-out 401 carried `Content-Type: ""`, and v3 sends
+// no `Content-Type` there at all. It is removed (`http/filters.ts`, the `/media/` arm) — a header sent
+// with an empty value is still a header.
+//
+// One slot is blind and this file says so rather than implying coverage: a `Content-Type` that a
+// *handler* puts on a bodiless answer never reaches a client here, because the `securityheaders`
+// after-filter deletes it on every bodiless `>= 400` answer (`http/filters.ts:721-724`, CI4's own
+// `EmptyBody::untype()`). So the plant for that slot was substituted in the same element — an extra
+// header on the 404 — and the `Content-Type` half is enforced by the capture comparison only where a
+// before-filter answers (which is exactly the 401 above, where it fired).
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -200,6 +217,58 @@ const send = async (
 /** The captured header set of an answer, as a plain object. */
 const capturedHeaders = (answer: CapturedAnswer): Record<string, string> => ({ ...answer.response.headers });
 
+/**
+ * D406's allowlist: names v4 may send that v3 does not. Empty, and asserted empty below — a header that
+ * ever needs to go in here is a divergence to record by name in this file, not to slip in.
+ */
+const ALLOWED_EXTRA_HEADERS: readonly string[] = [];
+
+/** The answer's own header set, the way a client sees it (names lower-cased by `Headers`). */
+const ownHeaders = (headers: Headers): Record<string, string> => {
+	const out: Record<string, string> = {};
+	for (const [name, value] of headers) {
+		out[name] = value;
+	}
+	return out;
+};
+
+/**
+ * D406: the header set in BOTH directions. `extra` is a header v4 sent and the capture did not — the
+ * blind spot a replay built from the capture's own keys cannot see; `missing` is the other way round.
+ */
+const headerDelta = (got: Headers, answer: CapturedAnswer): { extra: string[]; missing: string[] } => {
+	const mine = ownHeaders(got);
+	const theirs = answer.response.headers;
+	return {
+		extra: Object.keys(mine)
+			.filter((name) => theirs[name] === undefined && !ALLOWED_EXTRA_HEADERS.includes(name))
+			.sort(),
+		missing: Object.keys(theirs)
+			.filter((name) => mine[name] === undefined)
+			.sort(),
+	};
+};
+
+/** The statuses whose body v3 answers empty, and where a `Content-Type` would be an addition. */
+const BODILESS = [304, 401, 404, 416];
+
+/** The states the capture records as bodiless, by name, so the loop below cannot shrink silently. */
+const BODILESS_STATES = [
+	"badName",
+	"emptyFileRange",
+	"missingObject",
+	"notModifiedExact",
+	"notModifiedList",
+	"notModifiedStar",
+	"notModifiedWeak",
+	"rangeSuffixZero",
+	"rangeUnsatisfiable",
+	"signedOut",
+	"thumbOnlyAskedAsFull",
+	"upperCaseName",
+	"wrongExtension",
+];
+
 describe("media serve, replayed against v3's own answers", () => {
 	let sql: Sql;
 	let admin: string;
@@ -240,6 +309,63 @@ describe("media serve, replayed against v3's own answers", () => {
 		expect(seen.length).toBe(ANSWERS.length);
 		expect(seen).toContain("full200 GET /media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg");
 		expect(seen).toContain("signedOut GET /media/full/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg");
+	});
+});
+
+describe("the header set in both directions (D406)", () => {
+	let sql: Sql;
+	let admin: string;
+	let blobs: MemoryBlobs;
+
+	beforeEach(async () => {
+		sql = fresh();
+		await runMigrations(sql);
+		await seedUsers(sql);
+		admin = await sessionCookie(sql);
+		blobs = stored();
+	});
+
+	/** One captured answer replayed exactly as the capture made it — the signed-out one without a session. */
+	const answerFor = async (answer: CapturedAnswer): Promise<Routed> =>
+		send(sql, blobs, answer.request.path, {
+			method: answer.request.method,
+			...(answer.state === "signedOut" ? { cookie: `${CONSENT_COOKIE}=v1` } : { cookie: admin }),
+			headers: answer.request.sent,
+		});
+
+	it("sends every header the capture recorded and no header it did not", async () => {
+		// A name added here without a recorded reason is how D406 would reopen.
+		expect(ALLOWED_EXTRA_HEADERS).toEqual([]);
+		const problems: string[] = [];
+		for (const answer of ANSWERS) {
+			const got = await answerFor(answer);
+			const delta = headerDelta(got.headers, answer);
+			const label = `${answer.state} ${answer.response.status}`;
+			for (const name of delta.extra) {
+				problems.push(`${label}: extra ${name}: ${got.headers.get(name) ?? ""}`);
+			}
+			for (const name of delta.missing) {
+				problems.push(`${label}: missing ${name}`);
+			}
+		}
+		expect(problems).toEqual([]);
+		// 29 answers read, so an empty comparison cannot pass by never running.
+		expect(ANSWERS.length).toBe(29);
+	});
+
+	it("a bodiless answer carries neither Content-Type nor Content-Length", async () => {
+		const bodiless = ANSWERS.filter((answer) => BODILESS.includes(answer.response.status));
+		// The expectation is the capture's, not v3's code: these are the answers where it sends neither.
+		expect(bodiless.map((answer) => answer.state).sort()).toEqual(BODILESS_STATES);
+		for (const answer of bodiless) {
+			expect(Object.keys(answer.response.headers), answer.state).not.toContain("content-type");
+			expect(Object.keys(answer.response.headers), answer.state).not.toContain("content-length");
+			const got = await answerFor(answer);
+			expect(got.status, answer.state).toBe(answer.response.status);
+			expect(got.headers.get("content-type"), answer.state).toBeNull();
+			expect(got.headers.get("content-length"), answer.state).toBeNull();
+			expect(got.body.length, answer.state).toBe(0);
+		}
 	});
 });
 
