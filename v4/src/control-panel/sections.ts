@@ -92,8 +92,12 @@ export const settingsFor = async (ctx: Ctx): Promise<Settings> => {
 	});
 };
 
-/** `Page::menu()`'s viewer for the request's actor; `null` only when there is no actor at all. */
-const viewerOf = (ctx: Ctx): MenuViewer | null => {
+/**
+ * `Page::menu()`'s viewer for the request's actor; `null` only when there is no actor at all.
+ * Exported because the settings index (S2.1d-e-a, `control-panel/home.ts`) renders the same shell and
+ * must print the same menu — one definition, not two.
+ */
+export const viewerOf = (ctx: Ctx): MenuViewer | null => {
 	const actor = ctx.actor;
 	if (actor === null) {
 		return null;

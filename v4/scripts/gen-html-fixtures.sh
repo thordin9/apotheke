@@ -146,6 +146,10 @@ capture_jar() { # name path — with the signed-in session
   curl -sS -b "$JAR" -c "$JAR" -D "$DATA/$1.headers" -o "$DATA/$1.html" "$BASE$2"
 }
 
+# The settings index (plan S2.1d-e-a, D358): `index()` `:31-34`, `home(null)` — the section list, no
+# toast, no extra. Captured before any write, so it is the seeded state, and first among the
+# `capture_jar` pages so `settingsData` below stays the one whose token the POSTs use.
+capture_jar settingsHome /settings
 capture_jar settingsData /settings/data
 # The values the page rendered with, recorded so the v4 render is driven by them and not by this box.
 capture_jar settingsExport /settings/export.json

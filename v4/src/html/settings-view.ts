@@ -23,6 +23,7 @@
 // a page. The capture proves the `bool` arm (`import_create_missing` is the `data` section's only
 // key); the other six are transcription, named as unproven where they stand.
 
+import { SECTIONS } from "../settings/definitions";
 import { e } from "./escape";
 import { icon } from "./icons";
 import { type MenuViewer, simpleHeader } from "./menu";
@@ -291,5 +292,43 @@ export const settingsSectionPage = (
 	if (view.toast !== null) {
 		out += `<div class="toast" role="status">${e(view.toast)}</div>`;
 	}
+	return out + pageEnd();
+};
+
+/**
+ * `ControlPanelView::home()` `:30-47`: the settings index, `index()` `:31-34` rendering `home(null)`.
+ *
+ * A port of the whole method, with the `?>`-eats-the-newline artifact computed the way PHP computes it
+ * (see the file header): the `?>` ending v3's `:34` swallows the newline after it, and the one closing
+ * `:39`'s `foreach` and the one closing `:41`'s `endforeach` each do the same, so the loop's four
+ * leading spaces and four trailing ones land in the output and every link after the first is indented
+ * by eight. The capture is what says so; this comment only says why the runs look accidental.
+ *
+ * `home(null)` is why there is no toast line here: `index()` `:31-34` passes `null`, so v3's
+ * `:44` `if ($toast !== null)` can never print on this page, and a `?done=` value cannot reach it.
+ * The page prints the session's token in its meta tag and in the menu's sign-out form, which is why
+ * the handler asks for one before rendering.
+ */
+export const settingsHomePage = (settings: PageSettings, viewer: MenuViewer | null): string => {
+	let out = pageStart(settings, "Settings", "page-settings");
+	out += simpleHeader(settings, "Settings", "/", viewer);
+	// `:35`: the `?>` on `:34` ate its newline, so the body starts with this line.
+	out += '<main class="wrap narrow">\n';
+	// `:36-37`: the hint keeps its own newline and the four-space indent of the second line.
+	out +=
+		'  <p class="hint">Everything here is stored in the database and applies right away. Database and storage paths come from\n' +
+		'    <code>config.php</code> or environment variables and are shown read-only under <a href="/settings/system">System</a>.</p>\n';
+	// `:38`.
+	out += '  <nav class="setlist" id="setlist" aria-label="Settings sections">\n';
+	// `:39-41`: `:39`'s own four spaces print once before the loop, the body is `:40` plus the four
+	// spaces before `endforeach`, and both `?>` eat their newline — so every link is indented eight,
+	// and the four spaces the last iteration leaves in front of `</nav>` make that line six.
+	out += "    ";
+	for (const [key, label, blurb, ic] of SECTIONS) {
+		out += `    <a class="setlink" href="/settings/${key}" id="sl-${key}">${icon(ic)}<span><b>${e(label)}</b><small>${e(blurb)}</small></span></a>\n    `;
+	}
+	// `:42-43`, with the last iteration's four spaces in front of `</nav>`.
+	out += "  </nav>\n";
+	out += "</main>\n";
 	return out + pageEnd();
 };

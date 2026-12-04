@@ -90,7 +90,7 @@ const write = ([dir, out, root, php, ...sources]) => {
 		// What the fixture is: the PHP app's own answers, captured with an empty data directory, no
 		// cookies, and every asset's mtime pinned to 0 (see the script for why that is what makes the
 		// `?v=` cache keys reproducible).
-		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
+		note: "Raw output of the v3 app as the signed-in admin with consent given: GET /login (200), GET /nope (404), POST /settings (405); GET /settings (200, the section list) and GET /settings/data and POST /settings/import (200, accepted; 422, refused); GET /settings/{general,locale,list,limits,labels,uploads} at default; and, for general, the page ?done=saved after a save, ?done=reset after a reset, and the 422 a refused save answers. The only normalisation is the session's CSRF token, stored as <csrf> (see the script); no timestamp renders on any of these pages. `writes` also carries the two answers the followed POSTs cannot show: the 303 that carries the `Location`, and the 200 JSON a fetch form reads, each with every header but `date`, `set-cookie` and `transfer-encoding`.",
 		// The environment the last page was rendered in, recorded because the shell composes its bytes
 		// from it (plan D326): `app_name` reaches the document title, the theme/accent the head, the
 		// viewer the menu. `settings` is v3's own GET /settings/export.json from the same server, taken
@@ -145,6 +145,8 @@ const write = ([dir, out, root, php, ...sources]) => {
 		sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 		pages: {
 			login: page("login"),
+			// The settings index (plan S2.1d-e-a, D358): `index()` `:31-34`, `home(null)`.
+			settingsHome: page("settingsHome"),
 			notFound: page("notFound"),
 			methodNotAllowed: page("methodNotAllowed"),
 			settingsData: page("settingsData"),

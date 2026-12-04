@@ -41,6 +41,7 @@ import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
+import { controlPanelHome } from "../control-panel/home";
 import { PLAIN_SECTIONS, sectionReset, sectionSave, sectionShow } from "../control-panel/sections";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
@@ -176,6 +177,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.1d-a, D310: `GET|HEAD settings/export.json` (`settings`) — v3's
 	// `ControlPanelController::export`, every readable setting as a download.
 	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::export", settingsExport],
+	// P2 S2.1d-e-a, D358: `GET|HEAD settings` `:54`/`:130` (`settings`) — v3's
+	// `ControlPanelController::index`, the section list with no toast and no extra.
+	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::index", controlPanelHome],
 	// P2 S2.1d-c, D336: `POST settings/import` `:190`. The `data` section's own page, save and reset
 	// are the seven plain sections' (S2.1d-d) and are registered below with them.
 	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::import", settingsImport],
