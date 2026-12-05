@@ -136,3 +136,17 @@ regexes = [
     '''^7876ed60ea917172758c6f7ae9893f81d7b2159acc590c200436e833d1397291$''',
     '''^7f43e1ed7b268d0ff7d88d1a47406e56d633c5ed1b6c03a2a0be00c3053dc11a$''',
 ]
+
+# ---- 2026-12-05: the save fixture's one provenance digest, the same class as the block above.
+# php-save.json's `sources` map records the SHA-256 of every v3 file the capture was derived from,
+# and exactly one of the keys carries "Token" in its name - `modules/Undo/UndoTokens.php` - so
+# generic-api-key reads `"…UndoTokens.php": "<64 hex>"` as a token. It is a file digest, not a
+# secret: the PHP app is frozen at 5d65939e and the value changes only if that file does. Found by
+# the builder with this file's pinned binary (gitleaks 8.30.1) on run 47519757269, job
+# 145673225336, before CI had a green v4 run at that commit; the commit stays in history.
+[[allowlists]]
+description = "v4 php-save.json: the sha256 of modules/Undo/UndoTokens.php, a provenance digest (D253's class)."
+condition = "AND"
+regexes = [
+    '''^4b5214c1ffb8380ecb05522ad6e353d054587406edf5a5d63fcc5bf951f184c1$''',
+]
