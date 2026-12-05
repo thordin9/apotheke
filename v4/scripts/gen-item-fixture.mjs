@@ -94,7 +94,7 @@ if (mode === "check") {
 	if (bad > 0) {
 		process.exit(1);
 	}
-	console.log(`php-item.json: ${sources.length} sources unchanged`);
+	console.log(`${out.split("/").pop()}: ${sources.length} sources unchanged`);
 	process.exit(0);
 }
 
@@ -109,8 +109,13 @@ if (out === undefined) {
 	process.exit(2);
 }
 
-const tokens = ["admin", "admin2", "viewer", "nobody"]
-	.map((who) => readFileSync(join(cap, `csrf-${who}.txt`), "utf8"))
+// The sessions whose CSRF token is normalised to `<csrf>`. The item page's generator writes four
+// (D442's report says which); a slice with a different set of sessions names its own through
+// `FIXTURE_SESSIONS`, and a token file that is not there is skipped rather than fatal.
+const tokens = (process.env.FIXTURE_SESSIONS ?? "admin,admin2,viewer,nobody").split(",")
+	.map((who) => join(cap, `csrf-${who}.txt`))
+	.filter((path) => existsSync(path))
+	.map((path) => readFileSync(path, "utf8"))
 	.filter((token) => token !== "");
 const normalise = (text) => {
 	let out = text;
@@ -120,12 +125,24 @@ const normalise = (text) => {
 	return out.split(`>v${version}<`).join(">v<version><");
 };
 
+// `state\tmethod\tpath\tjson\tsetup\tjar\twho\tcookie` — eight fields since S2.2e-2, whose forms
+// need a setting stored first. The item page's generator still writes seven (no `setup`), and this
+// reads both so neither script has to be rerun for the other: a seven-field line has no setup.
 const steps = readFileSync(join(cap, "steps.jsonl"), "utf8")
 	.split("\n")
 	.filter((line) => line.trim() !== "")
 	.map((line) => {
-		const [state, method, path, json, jar, who, cookie] = line.split("\t");
-		return { state, method, path, json: json === "1", jar, who, cookie };
+		const fields = line.split("\t");
+		const [state, method, path, json] =
+			fields.length >= 8
+				? [fields[0], fields[1], fields[2], fields[3]]
+				: [fields[0], fields[1], fields[2], fields[3]];
+		const setup = fields.length >= 8 ? fields[4] : "-";
+		const [, , , , , jar, who, cookie] =
+			fields.length >= 8
+				? fields
+				: [fields[0], fields[1], fields[2], fields[3], "-", fields[4], fields[5], fields[6]];
+		return { state, method, path, json: json === "1", setup, jar, who, cookie };
 	});
 
 const answers = {};
@@ -159,6 +176,9 @@ for (const step of steps) {
 			method: step.method,
 			path: step.path,
 			json: step.json,
+			// A step that stored a setting (or several, `;`-separated) before it was sent: the replay
+			// applies them in this order, exactly as the capture did.
+			...(step.setup === "-" ? {} : { setup: step.setup }),
 			who: step.who,
 			cookie: step.cookie,
 		},
@@ -167,7 +187,9 @@ for (const step of steps) {
 
 const exported = JSON.parse(readFileSync(join(cap, "export.json"), "utf8")).settings;
 /** The settings this page's bytes are a function of; every other key is some other page's. */
-const WANTED = [
+const WANTED = process.env.FIXTURE_SETTINGS
+	? process.env.FIXTURE_SETTINGS.split(",")
+	: [
 	"app_name",
 	"app_tagline",
 	"theme_default",
@@ -195,9 +217,10 @@ const settings = Object.fromEntries(WANTED.filter((key) => key in exported).map(
 const state = JSON.parse(readFileSync(join(cap, "state.json"), "utf8"));
 
 const fixture = {
-	generatedBy: "v4/scripts/gen-item-fixture.sh",
+	generatedBy: process.env.FIXTURE_GENERATOR ?? "v4/scripts/gen-item-fixture.sh",
 	php,
 	note:
+		process.env.FIXTURE_NOTE ??
 		"Raw answers of v3's item page — `GET|HEAD /item/{id}` — captured over HTTP from a migrated, " +
 		"seeded and signed-in SQLite install with `APOTHEKE_CLOCK=2026-06-15 09:00:00` and assets' " +
 		"mtimes pinned to 0. The catalog is `CatalogTest::seed()`'s six items plus one whose notes use " +
@@ -222,5 +245,7 @@ const fixture = {
 writeFileSync(out, `${JSON.stringify(fixture, null, "\t")}\n`);
 console.log(
 	`wrote ${out}: ${Object.keys(answers).length} answers, ${sources.length} sources, PHP ${php}, ` +
-		`${state.items.length} items, ${state.item_photos.length} photos, ${state.activity.length} activity rows`,
+		`${state.items.length} items` +
+		(state.item_photos === undefined ? "" : `, ${state.item_photos.length} photos`) +
+		(state.activity === undefined ? "" : `, ${state.activity.length} activity rows`),
 );

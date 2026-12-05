@@ -40,6 +40,7 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
+import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
@@ -257,9 +258,14 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::star/$1", favouriteStar],
 	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::clearRecent", favouriteClearRecent],
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
-	// `routes.generated.ts:50` and `:126`. The seven other item rows (the forms, save, delete, undo)
-	// stay 501, and so do the photo and attachment POSTs until the decoder (D436).
+	// `routes.generated.ts:50` and `:126`. After S2.2e-2 the rows still 501 on this surface are save
+	// (`:183`), delete (`:184`) and undo (`:185`), and every photo and attachment POST until the
+	// decoder (D436).
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
+	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
+	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
+	["\\Apotheke\\Catalog\\Controllers\\ItemController::create", itemCreate],
+	["\\Apotheke\\Catalog\\Controllers\\ItemController::edit/$1", itemEdit],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],

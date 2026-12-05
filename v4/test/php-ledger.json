@@ -2296,6 +2296,10 @@
   {
    "path": "v4/scripts/item-fixture-state.php",
    "reason": "Capture side, never in CI: writes the item fixture's photos, attachments and activity rows into v3's own database before gen-item-fixture.sh starts the server (S2.2e-1)."
+  },
+  {
+   "path": "v4/scripts/item-form-fixture-state.php",
+   "reason": "Capture side, never in CI: fills one item's every field and a second tag, and writes the `maker` role (`view` + `create`, no `edit`) whose account proves /new is `create` and the edit form is `edit`, before gen-item-form-fixture.sh starts the server (S2.2e-2)."
   }
  ]
 }

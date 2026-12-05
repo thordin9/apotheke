@@ -5,8 +5,9 @@
 // ports `item()` `:61-193` and the helpers it prints — `date()` `:420-428`, `lendDue()` `:431-436`,
 // `lowBadge()` `:438-441`, `chipLarge()` `:443-455`, `trail()` `:462-486`, `expiryBadge()` `:484-494`,
 // `attachmentsBox()` `:501-532`, `bytes()` `:534-544` and `lendSection()` `:546-575`. The form
-// (`form()` `:196-418`), the picker (`picker()` `:576-600`) and the autofill block (`analyze()` `:607`)
-// are S2.2e-2 and are not here.
+// (`form()` `:205-318`, the picker `picker()` `:576-600` and the autofill block `analyze()` `:607-621`)
+// landed at S2.2e-2; the rows are `routes.generated.ts:49`/`:51` and their HEADs, and
+// `test/http/item-form.spec.ts` compares every byte against `php-item-form.json`.
 //
 // The whitespace is the point (§4 rule 1), and the PHP template's `?>` artifacts are reproduced rather
 // than tidied: a closing tag swallows exactly one newline, so a `<?php … ?>` line that stands on its
@@ -25,8 +26,10 @@ import { icon } from "../html/icons";
 import { type PageSettings, pageEnd, pageStart } from "../html/page";
 import { render as renderMarkdown } from "../notes/markdown";
 import { kindConfig } from "../taxonomy/repo";
-import type { TreeRow } from "../taxonomy/tree";
+import type { TagCount } from "../taxonomy/tags";
+import { optionLabel, type TreeRow } from "../taxonomy/tree";
 import type { Calendar } from "./calendar";
+import { BARCODE_MAX } from "./item-input";
 import type { ItemAttachment, ItemFull, ItemPhoto } from "./item-repo";
 import type { ListView } from "./list-view";
 
@@ -51,6 +54,52 @@ export interface ItemSettings {
 	readonly attachMaxMb: number;
 	readonly lendDueDays: number | null;
 }
+
+/** `ItemController`'s `$vals` for the form: the add form's defaults or the item's own values. */
+export interface ItemFormVals {
+	name: string;
+	location_id: number | null;
+	new_location: string;
+	category_id: number | null;
+	new_category: string;
+	serial?: string;
+	barcode?: string;
+	quantity: number | string;
+	min_qty?: string | null;
+	tags?: string;
+	notes?: string;
+	value?: string;
+	purchase_date?: string;
+	expires_on?: string;
+	af_defaults?: readonly string[];
+}
+
+/** `FormAutofill::attrs()` `:20-23`: what the template needs to draw the autofill affordances. */
+export interface AutofillAttrs {
+	readonly timeout: number;
+	readonly side: number;
+	readonly auto: boolean;
+	readonly latency: number | null;
+	readonly photos: readonly ItemPhoto[];
+}
+
+/** `ImageStore::validName()` `:41-44`: a stored photo's file name and nothing else. */
+export const validName = (name: string | null): boolean => name !== null && /^[a-f0-9]{32}\.jpg$/.test(name);
+
+/** `:280`: the optional fields' `<details>` starts open when one of the five carries a value. */
+const moreOpen = (vals: ItemFormVals): boolean =>
+	(vals.value ?? "") !== "" ||
+	(vals.purchase_date ?? "") !== "" ||
+	(vals.expires_on ?? "") !== "" ||
+	(vals.serial ?? "") !== "" ||
+	(vals.barcode ?? "") !== "";
+
+/** `:246-248`: the progress block, printed only when autofill is on (`$afOn`). */
+const AF_FEEDBACK =
+	'<div class="af-feedback" id="af-feedback" hidden><p class="af-status" id="af-status" role="status" aria-live="polite"></p>' +
+	'<p class="af-warning" id="af-warning" role="status" aria-live="polite" hidden></p>' +
+	'<div class="af-progress" id="af-progress" role="progressbar" aria-label="Photo suggestions" aria-valuemin="0" aria-valuemax="100" hidden>' +
+	'<span class="af-track"><span class="af-bar" id="af-bar"></span></span><span class="af-pct" id="af-pct" aria-hidden="true"></span></div></div>';
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
@@ -472,5 +521,189 @@ export class ItemView {
 		);
 
 		return head + out.join("") + pageEnd();
+	}
+	/**
+	 * `form()` `:205-318`: the add form (`it === null`) or the edit form.
+	 *
+	 * The `autofill` argument is `FormAutofill::attrs()` `:22` — null when AI autofill is off or the
+	 * role may not create items, which is the normal case and the only one this Worker reaches today:
+	 * v4 has no Autofill module until Phase 4, so `formAutofill()` answers null and the two `data-af-*`
+	 * blocks below are unreachable from a request. They are ported because the template is one
+	 * function, and they are exercised by a view-level unit test rather than by the capture — the
+	 * capture is autofill-off, like the app's default. That is D442's class: a branch with no answer
+	 * to compare is named, not counted.
+	 */
+	form(
+		it: ItemFull | null,
+		vals: ItemFormVals,
+		locs: readonly TreeRow[],
+		cats: readonly TreeRow[],
+		tags: readonly TagCount[],
+		autofill: AutofillAttrs | null,
+		error: string | null,
+		toast: string | null = null,
+	): string {
+		const isNew = it === null;
+		const head = pageStart(this.shell, isNew ? "Add item" : `Edit ${it.name}`, "page-form");
+		const hasImg = it !== null && validName(it.image);
+		const afOn = autofill !== null;
+		const out: string[] = [];
+
+		const af =
+			autofill === null
+				? ""
+				: ` data-autofill="1" data-af-timeout="${autofill.timeout}" data-af-side="${autofill.side}"` +
+					(autofill.auto ? ' data-af-auto="1"' : "") +
+					(isNew && (vals.af_defaults ?? []).length > 0
+						? ` data-af-defaults="${e((vals.af_defaults ?? []).join(","))}"`
+						: "") +
+					(autofill.latency !== null ? ` data-af-latency="${autofill.latency}"` : "");
+
+		// `:213-233`: every line here is one PHP source line, and the `?>` artifacts are kept — a
+		// self-standing `<?php … ?>` line prints its indent and swallows its newline, so two of them in
+		// a row run together (`:219`, `:242-246`, `:307-310`).
+		out.push(
+			'<header class="top top-simple">\n  <div class="bar">\n' +
+				`    <a class="btn btn-ghost btn-round" href="${isNew ? "/" : `/item/${it.id}`}" data-back aria-label="Cancel">${icon("x")}</a>\n` +
+				`    <h1 class="title-sm">${isNew ? "New item" : "Edit item"}</h1>\n` +
+				'    <span class="spacer"></span>\n  </div>\n</header>\n<main class="wrap narrow">\n' +
+				`  <form method="post" action="/save" enctype="multipart/form-data" id="itemform" class="itemform" novalidate${af}>\n` +
+				`    <input type="hidden" name="csrf" value="${e(this.shell.csrf)}">\n` +
+				`    ${isNew ? "" : `<input type="hidden" name="id" value="${it.id}">`}` +
+				`    <input type="hidden" name="MAX_FILE_SIZE" value="${this.settings.maxUpload}">\n` +
+				"\n" +
+				`    <div class="err" id="err" role="alert"${error === null ? " hidden" : ""}>${e(error)}</div>\n` +
+				"\n" +
+				`    <div class="photo${hasImg ? " has-img" : ""}" id="photo">\n` +
+				`      <img id="preview" alt=""${hasImg && it !== null ? ` src="/media/thumb/${e(it.image ?? "")}"` : " hidden"}>\n` +
+				'      <label class="photo-take">\n        <input type="file" name="photo" accept="image/*" capture="environment" class="file">\n' +
+				`        ${icon("camera")}<span>${hasImg ? "Retake photo" : "Take photo"}</span>\n` +
+				'      </label>\n      <label class="photo-lib">\n        <input type="file" name="photo2" accept="image/*" class="file">\n' +
+				`        ${icon("image")}<span>Library</span>\n` +
+				'      </label>\n      <span class="photo-status" id="pstatus" hidden></span>\n    </div>\n' +
+				`    ${autofill === null ? "" : ItemView.analyze(autofill.photos)}` +
+				`    ${afOn ? AF_FEEDBACK : ""}` +
+				// `:244-248`: the `endif` line's own indent is inside the skipped block, so it prints only
+				// when the branch was taken — measured against the capture, not guessed (a `if:`/`endif`
+				// pair drops the closing line's indent along with the body).
+				`    ${hasImg ? `    <label class="check"><input type="checkbox" name="remove_image" value="1" id="rmimg"> ${icon("trash")} Remove photo</label>\n    ` : ""}` +
+				"\n" +
+				'    <label class="field">\n      <span>Name</span>\n' +
+				`      <input type="text" name="name" id="name" value="${e(vals.name)}" required maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="e.g. Cordless drill">\n` +
+				"    </label>\n" +
+				`    ${this.picker("location", locs, vals.location_id, String(vals.new_location))}` +
+				`    ${this.picker("category", cats, vals.category_id, String(vals.new_category))}` +
+				'    <div class="field half">\n      <span>Quantity</span>\n      <div class="stepper">\n' +
+				`        <button type="button" class="qbtn" data-step="-1" aria-label="Decrease">${icon("minus")}</button>\n` +
+				`        <input type="number" name="quantity" value="${Math.trunc(Number(vals.quantity))}" min="0" max="1000000" step="1" inputmode="numeric" pattern="[0-9]*" aria-label="Quantity">\n` +
+				`        <button type="button" class="qbtn" data-step="1" aria-label="Increase">${icon("plus")}</button>\n` +
+				"      </div>\n    </div>\n" +
+				'    <label class="field half">\n      <span>Running low at <em>optional – alert when the quantity is this or less</em></span>\n' +
+				`      <input type="number" name="min_qty" id="min_qty" value="${e(vals.min_qty ?? "")}" min="0" max="1000000" step="1" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 2">\n` +
+				"    </label>\n" +
+				'    <label class="field">\n      <span>Notes <em>optional</em></span>\n' +
+				`      <textarea name="notes" rows="4" maxlength="5000" placeholder="Model, where you bought it…" aria-describedby="notes-help">${e(vals.notes)}</textarea>\n` +
+				'      <small class="field-help" id="notes-help">Markdown: **bold**, *italic*, - lists, 1. steps, `code`, [link](https://…)</small>\n' +
+				"    </label>\n" +
+				'    <label class="field">\n      <span>Tags <em>optional, comma-separated</em></span>\n' +
+				`      <input type="text" name="tags" id="tags" value="${e(vals.tags ?? "")}" maxlength="2000" autocomplete="off" autocapitalize="none" list="tag-list" placeholder="e.g. garage, warranty">\n` +
+				"    </label>\n" +
+				`    <datalist id="tag-list">${tags.map((tag) => `<option value="${e(tag.name)}"></option>`).join("")}</datalist>\n` +
+				`    <details class="more-fields"${moreOpen(vals) ? " open" : ""}>\n` +
+				'      <summary>Price, dates, serial &amp; barcode</summary>\n      <div class="more-grid">\n' +
+				'        <label class="field">\n' +
+				`          <span>Purchase price <em>${e(this.settings.currency)}</em></span>\n` +
+				`          <input type="text" name="value" id="value" value="${e(vals.value ?? "")}" inputmode="decimal" maxlength="32" autocomplete="off" placeholder="0.00">\n` +
+				"        </label>\n" +
+				'        <label class="field">\n          <span>Purchase date</span>\n' +
+				`          <input type="date" name="purchase_date" id="purchase_date" value="${e(vals.purchase_date ?? "")}" max="${this.calendar.today()}">\n` +
+				"        </label>\n" +
+				'        <label class="field">\n          <span>Expires / warranty until</span>\n' +
+				`          <input type="date" name="expires_on" id="expires_on" value="${e(vals.expires_on ?? "")}" min="1900-01-01" max="2999-12-31">\n` +
+				"        </label>\n" +
+				'        <label class="field">\n          <span>Serial number</span>\n' +
+				`          <input type="text" name="serial" id="serial" value="${e(vals.serial ?? "")}" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false">\n` +
+				"        </label>\n" +
+				'        <div class="field">\n          <label class="field-l" for="barcode">Barcode</label>\n          <div class="scanrow">\n' +
+				`            <input type="text" name="barcode" id="barcode" value="${e(vals.barcode ?? "")}" maxlength="${BARCODE_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">\n` +
+				`            <button type="button" class="btn" data-scan="#barcode" hidden>${icon("qr")} Scan</button>\n` +
+				"          </div>\n        </div>\n      </div>\n    </details>\n" +
+				"\n" +
+				'    <div class="actionbar actionbar-form">\n' +
+				`      <div class="actionbar-in${isNew ? "" : " one"}">\n` +
+				`      ${isNew ? `      <button class="btn" name="after" value="another" id="save-another">Save &amp; new</button>\n      ` : ""}` +
+				'      <button class="btn btn-primary" name="after" value="view" id="save">Save</button>\n' +
+				"      </div>\n    </div>\n" +
+				"  </form>\n</main>\n" +
+				(toast === null ? "" : `<div class="toast" role="status">${e(toast)}</div>`),
+		);
+
+		return head + out.join("") + ItemView.scanDialog() + pageEnd();
+	}
+
+	/**
+	 * `picker()` `:576-600`: the dropdown and the inline "＋ New …" for a kind. The `<select>`'s name
+	 * is the column the form posts, `data-endpoint` is the Manage page, and an option's label is
+	 * `LocationTree::optionLabel()` — three no-break spaces per level and an arrow for a sub-entry.
+	 */
+	picker(
+		kind: "location" | "category",
+		list: readonly TreeRow[],
+		selected: number | null,
+		newVal: string,
+	): string {
+		const config = kindConfig(kind);
+		const p = config.param;
+		const sel = selected === null ? null : Math.trunc(selected);
+		let o =
+			`<div class="field picker half" data-kind="${kind}" data-prefix="${p}" data-endpoint="${config.path}">` +
+			`<span class="field-head"><label for="${p}sel">${e(config.One)}</label><a href="${config.path}" class="field-link">Manage</a></span>` +
+			`<div class="locrow"><select name="${config.col}" id="${p}sel" class="locsel">` +
+			`<option value="">— ${e(config.none)} —</option>`;
+		for (const row of list) {
+			o += `<option value="${row.id}"${row.id === sel ? " selected" : ""}>${e(optionLabel(row))}${row.is_default !== 0 ? " ★" : ""}</option>`;
+		}
+		o +=
+			`<option value="__new"${newVal !== "" ? " selected" : ""}>＋ New ${e(config.one)}…</option></select>` +
+			`<button type="button" class="btn btn-square" id="${p}add" aria-label="New ${e(config.one)}" title="New ${e(config.one)}">${icon("plus")}</button></div>` +
+			`<div class="newloc" id="new${p}"${newVal === "" ? " hidden" : ""}>` +
+			`<input type="text" name="new_${kind}" id="new${p}name" value="${e(newVal)}" maxlength="120" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="New ${e(config.one)}, e.g. ${e(config.example)}" aria-label="New ${e(config.one)} name">` +
+			`<button type="button" class="btn btn-primary" id="new${p}ok">Add</button></div>` +
+			`<noscript><input type="text" name="new_${kind}_ns" maxlength="120" placeholder="…or type a new ${e(config.one)}" class="ns-newloc"></noscript>` +
+			(list.some((row) => row.is_default !== 0)
+				? `<small class="field-help star-help" id="${p}star">★ marks the default ${e(config.one)}, preselected for new items.</small>`
+				: "") +
+			"</div>";
+
+		return o;
+	}
+
+	/** `autofill_analyze_html()` `:607-621`: Analyze for the picked photo and one per stored photo. */
+	static analyze(photos: readonly ItemPhoto[]): string {
+		let o =
+			'<div class="af-actions" id="af-actions" hidden>' +
+			`<button type="button" class="btn btn-sm af-analyze" id="af-analyze" data-af-src="picked" hidden>${icon("sparkle")} <span>Analyze photo</span></button>`;
+		if (photos.length > 0) {
+			o +=
+				'<div class="af-photos" id="af-photos"><p class="af-photos-h">Suggest details from a photo of this item</p><ul>';
+			photos.forEach((photo, i) => {
+				o +=
+					`<li class="af-photo"><img src="/media/thumb/${e(photo.file)}" alt="" width="44" height="44" loading="lazy">` +
+					`<button type="button" class="btn btn-sm af-analyze" id="af-analyze-${photo.id}" data-af-photo="${photo.id}" aria-label="Analyze photo ${i + 1}">` +
+					`${icon("sparkle")} <span>Analyze</span></button></li>`;
+			});
+			o += "</ul></div>";
+		}
+		return `${o}</div>`;
+	}
+
+	/** `scan_dialog_html()` `:320-327`: the camera dialog of the Scan buttons. */
+	static scanDialog(): string {
+		return (
+			'<dialog class="scan" id="scan-dialog" aria-label="Scan a barcode">' +
+			'<video id="scan-video" playsinline muted></video>' +
+			'<p class="scan-msg" id="scan-msg">Point the camera at a barcode</p>' +
+			'<button type="button" class="btn btn-wide" id="scan-cancel">Cancel – type it instead</button></dialog>'
+		);
 	}
 }

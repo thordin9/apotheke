@@ -23,7 +23,7 @@
 //   - dropped carries a reason.
 //   - retired rows reconcile against `git show --name-status 5d65939e` in both directions when
 //     history is present; a surviving row's file must exist and must not be in that commit.
-//   - the 22 `v4/**.php` exceptions exist and each says why it is allowed to be PHP (S5a added the
+//   - the 23 `v4/**.php` exceptions exist and each says why it is allowed to be PHP (S5a added the
 //     export fixture's state writer, S5b the imports fixture's, S6b.1 the backup-download one, S2.2f
 //     the favourites one that writes the `nobody` role).
 //   - every .php the branch commits under tests/ or v4/ is accounted for: under tests/ it needs a
@@ -48,7 +48,7 @@ const SURVIVING = 14;
 const ROWS = RETIRED + SURVIVING;
 const METHODS = 1435;
 const DATA_PROVIDERS = 388;
-const EXCEPTIONS = 22;
+const EXCEPTIONS = 23;
 const DELETING_COMMIT = "5d65939e";
 
 /** The slice and gate ids the plan itself defines, read from the plan rather than typed here. */

@@ -57,13 +57,13 @@ import { openSettings } from "../settings/service";
 import { locationsById } from "../taxonomy/repo";
 
 /** `str()` `:29-32`: a repeated parameter reads as PHP's array cast, `"Array"`. */
-const str = (params: URLSearchParams, name: string): string => {
+export const str = (params: URLSearchParams, name: string): string => {
 	const all = params.getAll(name);
 	return all.length > 1 ? "Array" : (all[0] ?? "");
 };
 
 /** `int()` `:35-38`: the same, as a number — an array is 1, a missing value 0. */
-const int = (params: URLSearchParams, name: string): number => {
+export const int = (params: URLSearchParams, name: string): number => {
 	const all = params.getAll(name);
 	if (all.length > 1) {
 		return 1;
@@ -78,9 +78,9 @@ const wantsJson = (ctx: Ctx): boolean =>
 	(ctx.request.headers.get("Accept") ?? "").includes("application/json");
 
 /** The shell this request renders with: the session's values, plus the role's body classes (D441). */
-const shellFor = (ctx: Ctx) => ({ ...pageSettings(ctx), bodyClasses: bodyClasses(viewerOf(ctx)) });
+export const shellFor = (ctx: Ctx) => ({ ...pageSettings(ctx), bodyClasses: bodyClasses(viewerOf(ctx)) });
 
-const settingsFor = async (ctx: Ctx) => {
+export const settingsFor = async (ctx: Ctx) => {
 	const sql = ctx.session.sql;
 	return openSettings({
 		sql,
@@ -93,9 +93,45 @@ const settingsFor = async (ctx: Ctx) => {
 	});
 };
 
-const text = (values: Readonly<Record<string, SettingValue>>, key: string): string => {
+export const text = (values: Readonly<Record<string, SettingValue>>, key: string): string => {
 	const value = values[key];
 	return value === null || value === undefined ? "" : String(value);
+};
+
+/**
+ * The view `item()` and the forms both render through: one `ItemView` over this request's shell,
+ * list, calendar, activity view and the ten settings it prints from (`Services.php:826-829`).
+ */
+export const itemViewFor = (
+	ctx: Ctx,
+	values: Readonly<Record<string, SettingValue>>,
+	calendar: Calendar,
+): ItemView => {
+	const shell = shellFor(ctx);
+	return new ItemView(
+		shell,
+		new ListView(listSettings(values), shell, viewerOf(ctx), calendar, APP_VERSION),
+		calendar,
+		new ActivityView(
+			text(values, "currency"),
+			text(values, "time_format"),
+			String(values["timezone"] ?? "UTC"),
+		),
+		{
+			currency: text(values, "currency"),
+			dateFormat: text(values, "date_format"),
+			maxPhotos: Number(values["max_photos"] ?? 12),
+			maxUpload: Number(values["max_upload_mb"] ?? loadConfig(env).uploads.maxMb) * 1024 * 1024,
+			undoSeconds: Number(values["undo_seconds"] ?? 30),
+			attachMaxPerItem: Number(values["attach_max_per_item"] ?? 10),
+			attachTypes: text(values, "attach_types"),
+			attachMaxMb: Number(values["attach_max_mb"] ?? 10),
+			lendDueDays:
+				values["lend_due_days"] === null || values["lend_due_days"] === undefined
+					? null
+					: Number(values["lend_due_days"]),
+		},
+	);
 };
 
 /** `ItemController::show()` `:56-81`. */
@@ -150,26 +186,7 @@ export const itemShow = async (ctx: Ctx): Promise<Response> => {
 		toast = `Merged “${cleanLine(str(params, "merged"), 200)}” into this item`;
 	}
 
-	const view = new ItemView(
-		shellFor(ctx),
-		new ListView(listSettings(values), shellFor(ctx), viewerOf(ctx), calendar, APP_VERSION),
-		calendar,
-		new ActivityView(text(values, "currency"), text(values, "time_format"), timezone),
-		{
-			currency: text(values, "currency"),
-			dateFormat: text(values, "date_format"),
-			maxPhotos: Number(values["max_photos"] ?? 12),
-			maxUpload: Number(values["max_upload_mb"] ?? config.uploads.maxMb) * 1024 * 1024,
-			undoSeconds: Number(values["undo_seconds"] ?? 30),
-			attachMaxPerItem: Number(values["attach_max_per_item"] ?? 10),
-			attachTypes: text(values, "attach_types"),
-			attachMaxMb: Number(values["attach_max_mb"] ?? 10),
-			lendDueDays:
-				values["lend_due_days"] === null || values["lend_due_days"] === undefined
-					? null
-					: Number(values["lend_due_days"]),
-		},
-	);
+	const view = itemViewFor(ctx, values, calendar);
 
 	const body = view.item(
 		it,
@@ -194,7 +211,7 @@ export const itemShow = async (ctx: Ctx): Promise<Response> => {
 };
 
 /** `missing()` `:370-376`: the error page at 404, even for a fetch. */
-const missing = (ctx: Ctx): Response =>
+export const missing = (ctx: Ctx): Response =>
 	html(errorPage(shellFor(ctx), "Item not found."), 404, {
 		"Cache-Control": "no-store, max-age=0, no-cache",
 	});

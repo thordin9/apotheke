@@ -10,8 +10,9 @@
 // parent is missing (or is itself) becomes a root, and a row reachable only through a cycle is emitted
 // as a top-level entry after the walk, which is why the second loop exists.
 //
-// `optionLabel()` is deliberately NOT ported: it indents a label for the `<select>` on the
-// locations/categories pages, and no page v4 draws reads it (D374 says port what a reader reads).
+// `optionLabel()` is ported at S2.2e-2, and this line is the correction rather than the deletion of
+// the earlier one: until the item form's picker existed, no page v4 drew printed it (D374 said port
+// what a reader reads); `ItemView::picker()` `:591` reads it, so it is below.
 
 /** The path separator: `LocationTree::SEP`. */
 export const SEP = " › ";
@@ -94,4 +95,17 @@ export const orderTree = (rows: readonly TaxonomyRow[]): TreeRow[] => {
 	}
 
 	return out;
+};
+
+/**
+ * `LocationTree::optionLabel()` `:75-80`: a `<select>` option's label — three no-break spaces per
+ * level and an arrow for a sub-entry, then the name.
+ *
+ * Ported at S2.2e-2: until then nothing v4 drew printed it (the Manage pages print their own list),
+ * and the item form's picker is its first reader — `ItemView::picker()` `:591`. The comment above
+ * that said it was deliberately unported is now false, which is the reason this note exists.
+ */
+export const optionLabel = (row: { readonly depth?: number; readonly name: string }): string => {
+	const depth = row.depth ?? 0;
+	return (depth > 0 ? "\u00A0\u00A0\u00A0".repeat(depth) + "\u21B3 " : "") + row.name;
 };
