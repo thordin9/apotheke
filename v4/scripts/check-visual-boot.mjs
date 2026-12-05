@@ -290,6 +290,17 @@ async function main(argv) {
 		}
 		if (filtersPage.text.includes("route.not_implemented")) errors.push("/filters still carries a 501 body");
 
+		// The two Manage pages (S2.2d), one per kind: both are the same handler with the kind read from
+		// the route, so a break in either name shows up here.
+		const locationsPage = await get(server.base, "/locations", signedIn);
+		if (locationsPage.status !== 200) errors.push(`/locations answered ${locationsPage.status} as a signed-in admin, not 200`);
+		if (!locationsPage.type.startsWith("text/html")) errors.push(`/locations is ${locationsPage.type || "untyped"}, not HTML`);
+		if (!locationsPage.text.includes('class="addloc"')) errors.push("/locations does not carry the Manage page's own add form");
+		if (locationsPage.text.includes("route.not_implemented")) errors.push("/locations still carries a 501 body");
+		const categoriesPage = await get(server.base, "/categories", signedIn);
+		if (categoriesPage.status !== 200) errors.push(`/categories answered ${categoriesPage.status} as a signed-in admin, not 200`);
+		if (!categoriesPage.text.includes("categories")) errors.push("/categories does not carry its own page");
+
 		// A ported page behind the chain: if this stops answering 200, the session or the chain broke.
 		const account = await get(server.base, "/account", signedIn);
 		if (account.status !== 200) errors.push(`/account answered ${account.status} as a signed-in admin, not 200`);

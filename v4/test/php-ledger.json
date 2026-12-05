@@ -1167,18 +1167,18 @@
    "path": "tests/Modules/Taxonomy/TaxonomyTest.php",
    "methods": 6,
    "dataProviders": 4,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "taxonomy pages and API",
+   "state": "ported",
+   "target": "v4/test/http/taxonomy.spec.ts",
+   "note": "the whole class (S2.2d, D424): `testKinds` and `testNatkeyPadsNumbers` are pure and assert the same order; `testCreateFindRenameAndDefault`, `testTheTreeAndMoves`, `testDeleteMovesItemsAndSubLocationsAndLogsThem` and `testTags` drive the repository, the tag writer and the activity logger over a real install, and the pages themselves are compared byte for byte with v3 in the same file (php-taxonomy.json)",
    "kind": "retired"
   },
   {
    "path": "tests/Modules/Taxonomy/WriteFailureTest.php",
    "methods": 8,
    "dataProviders": 8,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "taxonomy write refusals ride the taxonomy slice",
+   "state": "ported",
+   "target": "v4/test/http/taxonomy.spec.ts",
+   "note": "all eight methods (S2.2d, D424): a SQLite trigger makes one statement fail and every write must throw and leave the six tables byte-identical — the two adds, the rename and both defaults, the move, the delete (four providers), the history insert, the four tag writes, an unchecked failure inside one batch, and a failed read. v4 has no `WriteFailed` wrapper: `Sql.batch()` is one transaction and a failed statement throws the driver's own error, which is the property the row exists to protect",
    "kind": "retired"
   },
   {
@@ -2284,6 +2284,10 @@
   {
    "path": "v4/scripts/list-fixture-state.php",
    "reason": "D36a capture side: writes the six-item dataset the list fixture replays (CatalogTest::seed()'s shape) into v3's own database, run by hand from gen-list-fixture.sh, never in CI"
+  },
+  {
+   "path": "v4/scripts/taxonomy-fixture-state.php",
+   "reason": "D36a capture side: inserts the viewer account the taxonomy fixture's 403 needs and dumps the roles and users it replays, run by hand from gen-taxonomy-fixture.sh, never in CI"
   }
  ]
 }

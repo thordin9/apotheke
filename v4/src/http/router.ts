@@ -53,6 +53,13 @@ import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
 import type { Blobs } from "../platform/blobs";
 import { SessionRequest } from "../session/request";
+import {
+	manageAct,
+	manageConfirmDelete,
+	manageCreate,
+	manageIndex,
+	manageNotFound,
+} from "../taxonomy/manage-page";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
 import { emptyFormPost, formBody } from "./form";
@@ -146,6 +153,21 @@ const SETTINGS_SECTION_HANDLERS: readonly (readonly [string, Handler])[] = HANDL
 /** `Permissions::NONE` and the API's `public`: a route that answers before a permission check. */
 const NO_PERMISSION_NEEDS: readonly string[] = ["none", "public"];
 
+/**
+ * P2 S2.2d, D424: the Manage pages — 14 route rows, both kinds, five handlers. The kind is the route's
+ * own first segment (`Kind::fromSegment()`), so v3 names one handler per (method, kind) and this
+ * registers exactly those strings: `index/locations`, `confirmDelete/categories`, …
+ */
+const TAXONOMY_HANDLERS: readonly (readonly [string, Handler])[] = ["locations", "categories"].flatMap(
+	(segment): (readonly [string, Handler])[] => [
+		[`\\Apotheke\\Taxonomy\\Controllers\\ManageController::index/${segment}`, manageIndex],
+		[`\\Apotheke\\Taxonomy\\Controllers\\ManageController::create/${segment}`, manageCreate],
+		[`\\Apotheke\\Taxonomy\\Controllers\\ManageController::confirmDelete/${segment}/$1`, manageConfirmDelete],
+		[`\\Apotheke\\Taxonomy\\Controllers\\ManageController::act/${segment}/$1/$2`, manageAct],
+		[`\\Apotheke\\Taxonomy\\Controllers\\ManageController::notFound/${segment}/$1`, manageNotFound],
+	],
+);
+
 const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Core\\Controllers\\ApiController::notFound", apiNotFound],
 	// P2, D206: `/api/v1/openapi.json` (`public`, no session, no query) — the document itself, served
@@ -224,6 +246,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Catalog\\Controllers\\FilterController::index", filtersIndex],
 	["\\Apotheke\\Catalog\\Controllers\\FilterController::create", filtersCreate],
 	["\\Apotheke\\Catalog\\Controllers\\FilterController::act/$1/$2", filtersAct],
+	// P2 S2.2d, D424: `locations` and `categories` (`view` for the pages, `edit` for the two POSTs) —
+	// v3's `ManageController`, `routes.generated.ts:34-41` and `:167-172`.
+	...TAXONOMY_HANDLERS,
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],
