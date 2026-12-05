@@ -58,6 +58,12 @@ a 5 s default is not the class, and a 60 s deadline there would be slack; the de
 the next commit. They were slow here (3.2 s, 1.6 s, 1.2 s), which is why the rule is the runner's
 number and not this box's.
 
+S5c-1's two files joined the class on the same measurement, because each boots an installation and the
+replay carries the import's whole sequence: `test/http/import-web.spec.ts` (five cases, 3.5 s, 2.7 s,
+2.2 s, 2.9 s and 3.1 s here) and `test/import-export/import-engine.spec.ts` (eight cases, 2.4 s for the
+sweep and under a second for the rest). These are this box's numbers, not the runner's — the runner's is
+the one that counts, and the slice's first CI run is what confirms the classification.
+
 ## Where the eleven oracles come from (D36)
 
 The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Eleven generators make them:

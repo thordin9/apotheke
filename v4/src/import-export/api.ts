@@ -151,7 +151,7 @@ const importSettings = async (sql: Sql): Promise<{ createMissing: boolean; zone:
 };
 
 /** `Services::imports()`'s three closures, from this request's actor. */
-const importsFor = async (ctx: Ctx): Promise<Imports> => {
+export const importsFor = async (ctx: Ctx): Promise<Imports> => {
 	const { createMissing, zone } = await importSettings(ctx.session.sql);
 	const actor = ctx.actor;
 	return new Imports({
@@ -235,6 +235,19 @@ const SAMPLE_ROWS = 5;
 /** `ImportsController::PER_PAGE` / `PER_PAGE_MAX`. */
 const PER_PAGE = 50;
 const PER_PAGE_MAX = 200;
+
+/**
+ * The page's multipart field (`ImportController::index()`'s `getFile('csv')`), from the body the
+ * router already parsed: `ctx.files` is where an upload lands, so the page does not read the body a
+ * second time (`http/filters.ts`'s `Ctx.files`).
+ */
+export const uploadedFileFrom = async (ctx: Ctx, field: string): Promise<UploadFile | null> => {
+	const file = ctx.files.get(field);
+	if (file === undefined) {
+		return null;
+	}
+	return { error: 0, size: file.size, name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
+};
 
 /** The multipart `file` field, or null when there is none — v3's `getFile('file')`. */
 const uploadedFile = async (request: Request): Promise<UploadFile | null> => {
