@@ -348,9 +348,9 @@
    "path": "tests/Modules/Catalog/CatalogTest.php",
    "methods": 9,
    "dataProviders": 7,
-   "state": "scheduled",
-   "target": "P2",
-   "note": "six of nine methods have a subject after S2.2b (search + index rebuild, ranking, the LIKE engine, filters/sorts/paging, Calendar, Stats); three write — testSavedFilters :196, testTheStarAndRecentlyViewed :217, testAFailedWriteThrowsAndChangesNothing :254 — so the row flips at the ITEM WRITE (D416), after saved filters, favourites/recent and item detail",
+   "state": "ported",
+   "target": "v4/test/http/favourites.spec.ts",
+   "note": "all nine methods now have a subject (D437): search + rebuild, ranking, the LIKE engine, filters/sorts/paging, Calendar and Stats in list.spec.ts; testSavedFilters :196 in saved-filters.spec.ts; testTheStarAndRecentlyViewed :217 and all six providers of testAFailedWriteThrowsAndChangesNothing :254 in favourites.spec.ts. D434 corrected D416/D432: nothing here calls ItemRepository — the star is Favourites::set() :59, an items UPDATE",
    "kind": "retired"
   },
   {
@@ -2288,6 +2288,10 @@
   {
    "path": "v4/scripts/taxonomy-fixture-state.php",
    "reason": "D36a capture side: inserts the viewer account the taxonomy fixture's 403 needs and dumps the roles and users it replays, run by hand from gen-taxonomy-fixture.sh, never in CI"
+  },
+  {
+   "path": "v4/scripts/favourites-fixture-state.php",
+   "reason": "D36a capture side: writes the `nobody` role and its account (no built-in role lacks `view`, so recent/clear's 403 is unreachable otherwise) and dumps the recent_views rows v3's item pages recorded, run by hand from gen-favourites-fixture.sh, never in CI"
   }
  ]
 }

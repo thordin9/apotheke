@@ -14,10 +14,10 @@
 // `:29-37`). The values are the same; `Sql` has no batch read (§10.1) and this is the named
 // divergence that follows from it.
 //
-// `recent` is the one argument the page takes that this slice cannot fill: v3 asks the Favourites
-// module (`RecentItems::items()`), which v4 does not have yet, and the strip renders nothing for an
-// empty list. The capture's session has no recent items either (it never opened an item), so the
-// bytes are the same — but the reason is named here rather than implied.
+// `recent` is `Favourites::items()` (S2.2f): the strip is the same scope rule the star's class uses
+// — `recent_scope` `install` for the whole install, else this device's `apo_dev` cookie — and a
+// request that carries no (or a malformed) cookie gets an empty strip, never a new cookie: reading
+// never sets one, only `record()` does (`Favourites.php:68-76`).
 
 import { env } from "cloudflare:workers";
 import { listed } from "../auth/roles";
@@ -26,6 +26,8 @@ import { brandStore } from "../brand/web";
 import { viewerOf } from "../control-panel/sections";
 import type { SettingValue } from "../db/settings-schema";
 import { statement } from "../db/sql";
+import { COOKIE, Favourites } from "../favourites/favourites";
+import { bodyClasses } from "../html/menu";
 import type { Ctx } from "../http/filters";
 import { html, json } from "../http/problem";
 import { clockFrom } from "../platform/clock";
@@ -165,7 +167,16 @@ export const listIndex = async (ctx: Ctx): Promise<Response> => {
 	const items = new ItemList(ctx.session.sql, search, calendar, pageSize);
 	const res = await items.search(q, f, sort, defaultSort, page, pageSize);
 	const stats = new Stats(ctx.session.sql, calendar, locs);
-	const view = new ListView(listSettings(values), pageSettings(ctx), viewerOf(ctx), calendar, APP_VERSION);
+	// The shell is the REQUEST's: a viewer's page carries its role's deny classes, as v3's does
+	// (`listNoRecent`: `page-list role-viewer no-create …`). The admin's is bare because it denies
+	// nothing — not because the classes are missing.
+	const view = new ListView(
+		listSettings(values),
+		{ ...pageSettings(ctx), bodyClasses: bodyClasses(viewerOf(ctx)) },
+		viewerOf(ctx),
+		calendar,
+		APP_VERSION,
+	);
 	const select = str(params, "select") === "1";
 
 	if (wantsJson(ctx)) {
@@ -185,7 +196,15 @@ export const listIndex = async (ctx: Ctx): Promise<Response> => {
 	const brief = await items.stats();
 	const nFav = await items.favouriteCount();
 	const saved = await savedFilters(ctx);
-	const recent: RecentItem[] = [];
+	// `ListController.php:70`: the strip's rows, from the request's own device (or the install's list).
+	const favourites = new Favourites(
+		ctx.session.sql,
+		items,
+		String(values["recent_scope"] ?? "device"),
+		Number(values["recent_limit"] ?? 8),
+		cookie(ctx, COOKIE),
+	);
+	const recent: RecentItem[] = await favourites.itemsList();
 	let toast: string | null = null;
 	if (params.has("saved")) {
 		const found = await items.find(int(params, "saved"));

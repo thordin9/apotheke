@@ -46,6 +46,7 @@ import { settingsExport } from "../control-panel/export";
 import { controlPanelHome } from "../control-panel/home";
 import { HANDLED_SECTIONS, sectionReset, sectionSave, sectionShow } from "../control-panel/sections";
 import { API_SECTIONS, apiSettingsIndex, apiSettingsShow } from "../control-panel/settings-api";
+import { favouriteClearRecent, favouriteStar } from "../favourites/controller";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
@@ -249,6 +250,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2d, D424: `locations` and `categories` (`view` for the pages, `edit` for the two POSTs) —
 	// v3's `ManageController`, `routes.generated.ts:34-41` and `:167-172`.
 	...TAXONOMY_HANDLERS,
+	// P2 S2.2f, D437: the star and "Clear recently viewed" — v3's `FavouriteController::star` and
+	// `::clearRecent`, `routes.generated.ts:181` (`edit`) and `:182` (`view`). The list page's
+	// "Recently viewed" strip is the same class's `items()` (`catalog/list-page.ts`).
+	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::star/$1", favouriteStar],
+	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::clearRecent", favouriteClearRecent],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],
