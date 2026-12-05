@@ -33,13 +33,20 @@ Specs that carry it today: `test/readiness.spec.ts` (double `prepareInstallation
 of a 25-request capture, and each replayed request may be a fresh installation — the heaviest case,
 five replays, timed out at 5093 ms on run 47451628288's unit job against the 5000 ms default) and
 `test/http/undo.spec.ts` (S2.2e-4: eleven cases, most of them replaying 30+ requests of a 35-answer
-capture, each against a fresh installation — the same class as the filters spec, and the same reason).
+capture, each against a fresh installation — the same class as the filters spec, and the same reason)
+and `test/schema-parity.spec.ts` (D494: one case runs two full PHP replays plus two dumps — the work
+`seed-parity.spec.ts` carries it for — and on run 47570162060's own bytes that case took 13,651 ms in
+attempt 1, where it timed out at the 5,000 ms default, and 4,089 ms in attempt 2; in the failing
+attempt the same file read 4,980 ms on sqlite and 5,697 ms on rqlite, within a second of the default
+on a healthy runner).
 Add yours here with the rest when you join the class.
 
 The line is a measurement, not a rule of thumb: the numbers above are from the runner itself, and the
 other specs that boot an installation were measured in the same run and stay on the default because they
-are nowhere near it — `test/seed.spec.ts` 1221 ms for its heaviest test, `test/schema-parity.spec.ts`
-2123 ms for six, `test/migrations.spec.ts` 940 ms. They are named so a later reader can see they were
+are nowhere near it — `test/seed.spec.ts` 1221 ms for its heaviest test, `test/migrations.spec.ts`
+940 ms. `test/schema-parity.spec.ts` was measured at 2,123 ms for six in that run and was named here
+as considered; it has since joined the class on a later measurement (D494), which is the reason this
+paragraph is a record of runs rather than a list of verdicts. They are named so a later reader can see they were
 considered rather than missed, and so the next one to creep past ~2.5 s on the runner is an obvious edit
 rather than a red run.
 

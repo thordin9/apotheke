@@ -19,6 +19,7 @@ import { durableObjectSql, type InstallationStub } from "../src/db/do-sql";
 import { runMigrations } from "../src/db/migration-runner";
 import { type Sql, statement } from "../src/db/sql";
 import fixture from "./fixtures/php-v4.0.0-schema.json";
+import { SLOW_TEST_MS } from "./helpers/deadline";
 import { compareSchema, dumpSchema, resetSchema, type SchemaObject } from "./helpers/schema";
 
 /**
@@ -85,21 +86,30 @@ describe("schema parity with the PHP runner (G0)", () => {
 		expect(compareSchema(phpSchema, await dumpSchema(sql), WRITE_LOG_ALLOWLIST)).toEqual([]);
 	});
 
-	it("runs on a v3.72 database by applying 0036 and nothing else, on both backends", async () => {
-		for (const [name, sql] of [
-			["D1", d1()],
-			["local DO SQLite", sqlite("v372")],
-		] as const) {
-			await resetSchema(sql);
-			await replayPhpDatabase(sql);
+	it(
+		"runs on a v3.72 database by applying 0036 and nothing else, on both backends",
+		async () => {
+			for (const [name, sql] of [
+				["D1", d1()],
+				["local DO SQLite", sqlite("v372")],
+			] as const) {
+				await resetSchema(sql);
+				await replayPhpDatabase(sql);
 
-			const run = await runMigrations(sql);
-			expect(run.applied, name).toEqual(["0036"]);
-			expect(run.fresh, name).toBe(false);
+				const run = await runMigrations(sql);
+				expect(run.applied, name).toEqual(["0036"]);
+				expect(run.fresh, name).toBe(false);
 
-			expect(compareSchema(phpSchema, await dumpSchema(sql), WRITE_LOG_ALLOWLIST), name).toEqual([]);
-		}
-	});
+				expect(compareSchema(phpSchema, await dumpSchema(sql), WRITE_LOG_ALLOWLIST), name).toEqual([]);
+			}
+		},
+		// Two full PHP replays plus two dumps in one case, on the emulated binding and the DO: the same
+		// work `test/seed-parity.spec.ts` carries SLOW_TEST_MS for. Measured on run 47570162060's own
+		// bytes — 13,651 ms in attempt 1, where this case timed out at the 5,000 ms default, and 4,089 ms
+		// in attempt 2; in the failing attempt the same file read 4,980 ms on sqlite and 5,697 ms on
+		// rqlite, i.e. within a second of the default on a healthy runner (D494).
+		SLOW_TEST_MS,
+	);
 
 	it("refuses a database newer than the code instead of downgrading it", async () => {
 		const sql = sqlite("newer");
