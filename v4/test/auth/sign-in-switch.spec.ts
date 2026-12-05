@@ -23,7 +23,14 @@ const ADMIN: Ctx["actor"] = {
 	roleName: "Admin",
 	perms: ["users"],
 };
-const VIEWER: Ctx["actor"] = { ...ADMIN, id: 2, role: "viewer", username: "viewer", roleName: "Viewer", perms: [] };
+const VIEWER: Ctx["actor"] = {
+	...ADMIN,
+	id: 2,
+	role: "viewer",
+	username: "viewer",
+	roleName: "Viewer",
+	perms: [],
+};
 const GUEST: Ctx["actor"] = {
 	id: null,
 	role: "guest",
