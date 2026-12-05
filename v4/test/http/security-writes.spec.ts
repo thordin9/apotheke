@@ -120,6 +120,13 @@ const same = (rendered: string, want: string, label: string): void => {
 	);
 };
 
+/** A clock that advances by a second per request, so `keepSignIn` is observable at all. */
+let tick = 0;
+const nextNow = (): number => {
+	tick += 1;
+	return NOW + tick;
+};
+
 let n = 0;
 const fresh = (): Sql => {
 	n += 1;
@@ -280,10 +287,11 @@ const send = async (
 		headers,
 		...(init.body === undefined ? {} : { body: init.body }),
 	});
+	const now = nextNow();
 	const session = await openSession({
 		sql,
 		request,
-		now: NOW,
+		now,
 		secure: false,
 		limits: { lifetimeSeconds: LIFETIME, idleSeconds: IDLE },
 	});
@@ -305,11 +313,24 @@ const tokenOf = async (sql: Sql, cookie: string): Promise<string> => {
 	const session = await openSession({
 		sql,
 		request,
-		now: NOW,
+		now: nextNow(),
 		secure: false,
 		limits: { lifetimeSeconds: LIFETIME, idleSeconds: IDLE },
 	});
 	return session.csrf;
+};
+
+/** The session's `signed_in_at`, which `keepSignIn` is the difference between keeping and moving. */
+const signedInAtOf = async (sql: Sql, cookie: string): Promise<number> => {
+	const request = new Request(`${ENVIRONMENT.publicBase}/`, { headers: { cookie } });
+	const session = await openSession({
+		sql,
+		request,
+		now: nextNow(),
+		secure: false,
+		limits: { lifetimeSeconds: LIFETIME, idleSeconds: IDLE },
+	});
+	return session.values.signedInAt;
 };
 
 /** The `apothekesid` a response set, or null when it set none. */
@@ -327,6 +348,7 @@ const rotated = (headers: Headers): string | null => {
 
 interface Played {
 	readonly sql: Sql;
+	readonly cookies: Readonly<Record<string, string>>;
 	readonly last: Routed;
 	readonly tokens: Readonly<Record<string, string>>;
 }
@@ -342,11 +364,12 @@ const replayThrough = async (state: string): Promise<Played> => {
 	if (last === undefined) {
 		throw new Error(`${state} is not in php-security-writes.json`);
 	}
-	return { sql: played.sql, last, tokens: { admin: played.tokenAt[state] ?? "" } };
+	return { sql: played.sql, cookies: played.cookies, last, tokens: { admin: played.tokenAt[state] ?? "" } };
 };
 
 interface Pass {
 	readonly sql: Sql;
+	readonly cookies: Readonly<Record<string, string>>;
 	readonly seen: Readonly<Record<string, Routed>>;
 	/** The token the answer's OWN session held when it was sent: the admin's changes mid-sequence. */
 	readonly tokenAt: Readonly<Record<string, string>>;
@@ -414,10 +437,10 @@ const replay = async (stopAt?: string): Promise<Pass> => {
 			tokens[who] = await tokenOf(sql, cookies[who] as string);
 		}
 		if (name === stopAt) {
-			return { sql, seen, tokenAt };
+			return { sql, cookies, seen, tokenAt };
 		}
 	}
-	return { sql, seen, tokenAt };
+	return { sql, cookies, seen, tokenAt };
 };
 
 /** The fixture stores every session's token as `<csrf>`; this replay prints the one that sent it. */
@@ -435,7 +458,7 @@ const answerOf = (state: string, pass: Pass): Played => {
 	if (last === undefined) {
 		throw new Error(`${state}: no answer recorded`);
 	}
-	return { sql: pass.sql, last, tokens: { admin: pass.tokenAt[state] ?? "" } };
+	return { sql: pass.sql, cookies: pass.cookies, last, tokens: { admin: pass.tokenAt[state] ?? "" } };
 };
 
 /** The status, the headers that decide identity, and the bytes of one captured answer. */
@@ -520,6 +543,9 @@ describe("the security section's write side", () => {
 			const after = await replayThrough("secAfterPw");
 			check("secAfterPw", after);
 			expect(after.last.status).toBe(200);
+			// `keepSignIn: true`: the session that changed the password keeps its sign-in TIME, so
+			// `session_days` does not start again. Without it the stamp would be this request's clock.
+			expect(await signedInAtOf(after.sql, after.cookies.admin ?? "")).toBe(NOW);
 
 			// The same account's OTHER session: the epoch moved, so it is signed out.
 			const other = await replayThrough("secOldSession");
@@ -620,7 +646,7 @@ describe("the security section's write side", () => {
 					expect(last.text, `${state} body`).toBe(expected(state, tokens));
 					continue;
 				}
-				check(state, { sql: played.sql, last, tokens });
+				check(state, { sql: played.sql, cookies: played.cookies, last, tokens });
 			}
 			// The rows: the settings the sequence wrote and the accounts it kept.
 			const auth = await played.sql.all({ sql: "SELECT value FROM settings WHERE name = 'auth_enabled'" });
