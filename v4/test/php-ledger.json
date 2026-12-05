@@ -2226,6 +2226,10 @@
    "reason": "D36a capture side: captures the security pages, run by hand, never in CI"
   },
   {
+   "path": "v4/scripts/security-writes-fixture-state.php",
+   "reason": "S1.8 capture side: writes the viewer account the three routes' 403 needs (the `users` permission is the admin role's alone), run by hand, never in CI"
+  },
+  {
    "path": "v4/scripts/gen-session-fixture.php",
    "reason": "D36a capture side: captures the session/API answers, run by hand, never in CI"
   },

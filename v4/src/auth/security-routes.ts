@@ -20,6 +20,7 @@
 // The CSRF token is already checked by `sessioncsrf` before the handler runs — v3's order, the global
 // filter before the controller — so nothing here re-checks it.
 
+import { viewerOf } from "../control-panel/sections";
 import type { SettingValue } from "../db/settings-schema";
 import { decodeSetting, SECURITY_SECTION_FIELDS, SETTING_SPECS } from "../db/settings-schema";
 import {
@@ -84,7 +85,7 @@ const defaultOf = (key: string): SettingValue => {
  * `SecurityController::securityPage()`'s `$v`, from the tables the request can read: the settings
  * rows (decoded), the accounts, the roles, and the actor the permission check already resolved.
  */
-const securityState = async (ctx: Ctx): Promise<SecurityState> => {
+export const securityState = async (ctx: Ctx): Promise<SecurityState> => {
 	const rows = await ctx.session.sql.all({ sql: "SELECT name, value FROM settings" });
 	const values = new Map<string, SettingValue>();
 	for (const row of rows) {
@@ -140,7 +141,7 @@ export const securityPageHandler = async (ctx: Ctx): Promise<Response> => {
 	await ctx.session.ensureToken();
 	const done = ctx.url.searchParams.get("done") ?? "";
 	const state = await securityState(ctx);
-	return html(securityPage(pageSettings(ctx), state, {}, TOASTS[done] ?? null));
+	return html(securityPage(pageSettings(ctx), state, {}, TOASTS[done] ?? null, viewerOf(ctx)));
 };
 
 /** v3's `status(UserError)`: the code it carries, or 422 when it carries none. */
@@ -154,7 +155,7 @@ const refused = async (
 ): Promise<Response> => {
 	const state = await securityState(ctx);
 	const errors = section === "roles" ? { roles: error.message } : { users: error.message };
-	return html(securityPage(pageSettings(ctx), state, errors, null), statusOf(error));
+	return html(securityPage(pageSettings(ctx), state, errors, null, viewerOf(ctx)), statusOf(error));
 };
 
 /**

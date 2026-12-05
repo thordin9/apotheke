@@ -24,6 +24,7 @@ import { accountHandler, accountSignOutHandler } from "../auth/account-routes";
 import { apiMe, apiSessionCreate, apiSessionDelete, apiSessionShow } from "../auth/api-session";
 import { resolveActor } from "../auth/permission";
 import { roleHandler, securityPageHandler, userHandler } from "../auth/security-routes";
+import { passwordHandler, securityResetHandler, securitySaveHandler } from "../auth/security-writes";
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
 import { apiRoles, apiSecurity, apiUsers } from "../auth/users-api";
 import { apiBackup, apiBackups } from "../backup/api";
@@ -191,6 +192,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Auth\\Controllers\\SecurityController::role", roleHandler],
 	["\\Apotheke\\Auth\\Controllers\\SecurityController::role/$1", roleHandler],
 	["\\Apotheke\\Auth\\Controllers\\SecurityController::role/$1/delete", roleHandler],
+	// S1.8 (D474–D476): the section's settings form, its reset, and `/settings/password` — the three
+	// routes the ported page rendered forms for while they answered 501.
+	["\\Apotheke\\Auth\\Controllers\\SecurityController::save", securitySaveHandler],
+	["\\Apotheke\\Auth\\Controllers\\SecurityController::reset", securityResetHandler],
+	["\\Apotheke\\Auth\\Controllers\\SecurityController::password", passwordHandler],
 	// S1.4: `/api/v1/session` (public) and `/api/v1/me` (`self`). The write routes keep `public` too —
 	// the CSRF rule that guards them is `apicsrf`, not a permission.
 	["\\Apotheke\\Auth\\Controllers\\Api\\SessionController::show", apiSessionShow],

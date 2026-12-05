@@ -12,8 +12,9 @@
 //
 // Two things are deliberately not here, and both are named in the docs rather than hidden:
 //
-//   * the header (`Page::simpleHeader()`, and through it the menu). The menu is P2 in this port
-//     (`page.ts` says why), so the page renders the section and not the bar above it;
+//   * the header is `Page::simpleHeader()`, ported at S1.5 (`menu.ts`) and drawn here since S1.8 —
+//     the S1.3 fixture is a stub capture whose `simpleHeader()` returns `''`, so the bar above the
+//     section was invisible to it and this slice's HTTP capture is what named the difference;
 //   * the settings *save* and *reset* forms render, but their POST handlers are still 501 — the
 //     route table says so, and 2b is where the roles editor's POSTs land.
 //
@@ -22,6 +23,7 @@
 
 import { e } from "./escape";
 import { icon } from "./icons";
+import { type MenuViewer, simpleHeader } from "./menu";
 import { type PageSettings, pageEnd, pageStart } from "./page";
 
 /** `SecurityView::LABEL` / `DESCRIPTION`. */
@@ -236,11 +238,15 @@ const settingField = (field: SecurityField, roles: readonly SecurityRole[], erro
 	const cls = `field set-field${error !== null ? " has-err" : ""}`;
 	const str = (x: unknown): string =>
 		Array.isArray(x) ? "Array" : x === null || x === undefined ? "" : String(x);
+	// PHP's `(bool)`: `"0"` and `""` are false, which matters for the 422's echoed form, where the
+	// value is the POST's own string rather than a decoded setting (`setting_field_html()`).
+	const truthy = (x: unknown): boolean =>
+		!(x === false || x === null || x === undefined || x === "" || x === "0" || x === 0);
 	switch (type) {
 		case "bool":
 			return (
 				`<div class="${cls} set-bool"><label class="switch" for="${id}"><input type="hidden" name="${key}" value="0">` +
-				`<input type="checkbox" role="switch" name="${key}" id="${id}" value="1"${value ? " checked" : ""}${aria}>` +
+				`<input type="checkbox" role="switch" name="${key}" id="${id}" value="1"${truthy(value) ? " checked" : ""}${aria}>` +
 				`<span class="switch-ui" aria-hidden="true"></span><span class="switch-label">${e(label)}</span></label>${wrapD}${err}</div>`
 			);
 		case "role": {
@@ -438,8 +444,11 @@ export const securityPage = (
 	v: SecurityState,
 	errors: Readonly<Record<string, string>> = {},
 	toast: string | null = null,
+	viewer: MenuViewer | null = null,
 ): string => {
-	const head = pageStart(settings, `${LABEL} \u00b7 Settings`, "page-settings");
+	const head =
+		pageStart(settings, `${LABEL} \u00b7 Settings`, "page-settings") +
+		simpleHeader(settings, LABEL, "/settings", viewer);
 	const tok = e(settings.csrf);
 	const fields = v.fields;
 	const count = Object.keys(errors).length;
