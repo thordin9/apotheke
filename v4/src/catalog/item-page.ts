@@ -2,7 +2,7 @@
 // the PHP app was retired.
 //
 // The item page (plan §5 S2.2e-1, D443): `modules/Catalog/Controllers/ItemController.php` —
-// `show()` `:56-81` and `missing()` `:370-376` — over `catalog/item-repo.ts` (ItemRepository's reads),
+// `show()` `:56-80` and `missing()` `:329-335` — over `catalog/item-repo.ts` (ItemRepository's reads),
 // `activity/log.ts` and `activity/view.ts` (ActivityLog/ActivityView) and `catalog/item-view.ts`.
 //
 // The two rows are `routes.generated.ts:50` (GET `item/([0-9]+)`) and `:126` (HEAD), `permission:
@@ -12,7 +12,7 @@
 //
 // `show()`'s three decisions, in v3's order:
 //
-//   * a missing item is `missing()` `:370-376` — the ERROR PAGE with `Content-Type: text/html;
+//   * a missing item is `missing()` `:329-335` — the ERROR PAGE with `Content-Type: text/html;
 //     charset=UTF-8` and "Item not found.", even when the request asks for JSON. That is personal
 //     `ItemController` behaviour, not the exception handler's: `star()` throws a `UserError` and the
 //     handler chooses the shape, but `show()` RETURNS the page. DoD(6) expected both shapes; the
@@ -134,7 +134,7 @@ export const itemViewFor = (
 	);
 };
 
-/** `ItemController::show()` `:56-81`. */
+/** `ItemController::show()` `:56-80`. */
 export const itemShow = async (ctx: Ctx): Promise<Response> => {
 	const matched = /^\/item\/(\d+)$/.exec(ctx.path);
 	if (matched === null) {
@@ -210,7 +210,7 @@ export const itemShow = async (ctx: Ctx): Promise<Response> => {
 	return new Response(response.body, { status: response.status, headers });
 };
 
-/** `missing()` `:370-376`: the error page at 404, even for a fetch. */
+/** `missing()` `:329-335`: the error page at 404, even for a fetch. */
 export const missing = (ctx: Ctx): Response =>
 	html(errorPage(shellFor(ctx), "Item not found."), 404, {
 		"Cache-Control": "no-store, max-age=0, no-cache",

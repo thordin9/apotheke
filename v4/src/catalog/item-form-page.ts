@@ -2,8 +2,8 @@
 // the PHP app was retired.
 //
 // The add and edit forms (plan §5 S2.2e-2, D450): `modules/Catalog/Controllers/ItemController.php` —
-// `create()` `:34-53`, `edit()` `:83-95`, `form()` `:284-295`, `defaults()` `:298-313` — over
-// `catalog/item-view.ts`'s `form()` `:205-318`, `taxonomy/repo.ts` and `taxonomy/tags.ts`. The four
+// `create()` `:34-53`, `edit()` `:83-94`, `form()` `:284-295`, `defaults()` `:298-313` — over
+// `catalog/item-view.ts`'s `form()` `:205-317`, `taxonomy/repo.ts` and `taxonomy/tags.ts`. The four
 // rows are `routes.generated.ts:49` `new` and `:51` `item/([0-9]+)/edit` plus their HEADs `:125`/`:127`;
 // `new` is `create`, not `view` — a role that may only read gets a 403 there, and the capture holds it.
 //
@@ -136,7 +136,7 @@ export const itemCreate = async (ctx: Ctx): Promise<Response> => {
 	);
 };
 
-/** `ItemController::edit()` `:83-95`: the edit form for an item that exists, or the error page. */
+/** `ItemController::edit()` `:83-94`: the edit form for an item that exists, or the error page. */
 export const itemEdit = async (ctx: Ctx): Promise<Response> => {
 	const matched = /^\/item\/(\d+)\/edit$/.exec(ctx.path);
 	if (matched === null) {

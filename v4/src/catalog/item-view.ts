@@ -5,7 +5,7 @@
 // ports `item()` `:61-193` and the helpers it prints — `date()` `:420-428`, `lendDue()` `:431-436`,
 // `lowBadge()` `:438-441`, `chipLarge()` `:443-455`, `trail()` `:462-486`, `expiryBadge()` `:484-494`,
 // `attachmentsBox()` `:501-532`, `bytes()` `:534-544` and `lendSection()` `:546-575`. The form
-// (`form()` `:205-318`, the picker `picker()` `:576-600` and the autofill block `analyze()` `:607-621`)
+// (`form()` `:205-317`, the picker `picker()` `:576-600` and the autofill block `analyze()` `:607-622`)
 // landed at S2.2e-2; the rows are `routes.generated.ts:49`/`:51` and their HEADs, and
 // `test/http/item-form.spec.ts` compares every byte against `php-item-form.json`.
 //
@@ -523,7 +523,7 @@ export class ItemView {
 		return head + out.join("") + pageEnd();
 	}
 	/**
-	 * `form()` `:205-318`: the add form (`it === null`) or the edit form.
+	 * `form()` `:205-317`: the add form (`it === null`) or the edit form.
 	 *
 	 * The `autofill` argument is `FormAutofill::attrs()` `:22` — null when AI autofill is off or the
 	 * role may not create items, which is the normal case and the only one this Worker reaches today:
@@ -678,7 +678,7 @@ export class ItemView {
 		return o;
 	}
 
-	/** `autofill_analyze_html()` `:607-621`: Analyze for the picked photo and one per stored photo. */
+	/** `autofill_analyze_html()` `:607-622`: Analyze for the picked photo and one per stored photo. */
 	static analyze(photos: readonly ItemPhoto[]): string {
 		let o =
 			'<div class="af-actions" id="af-actions" hidden>' +
@@ -697,7 +697,7 @@ export class ItemView {
 		return `${o}</div>`;
 	}
 
-	/** `scan_dialog_html()` `:320-327`: the camera dialog of the Scan buttons. */
+	/** `scan_dialog_html()` `:320-326`: the camera dialog of the Scan buttons. */
 	static scanDialog(): string {
 		return (
 			'<dialog class="scan" id="scan-dialog" aria-label="Scan a barcode">' +

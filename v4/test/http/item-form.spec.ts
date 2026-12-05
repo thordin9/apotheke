@@ -2,8 +2,8 @@
 // the PHP app was retired; the answers are v3's own bytes, captured at `785fc514`.
 //
 // The add and edit forms, end to end (plan §5 S2.2e-2, D450): v3's `ItemController::create()` `:34-53`,
-// `edit()` `:83-95`, `form()` `:284-295` and `defaults()` `:298-313` over `ItemView::form()`
-// `:205-318`, `picker()` `:576-600` and `scanDialog()` `:320-327`.
+// `edit()` `:83-94`, `form()` `:284-295` and `defaults()` `:298-313` over `ItemView::form()`
+// `:205-317`, `picker()` `:578-600` and `scanDialog()` `:320-326`.
 //
 // The oracle is `php-item-form.json`, produced by `v4/scripts/gen-item-form-fixture.sh` from the
 // running app with `APOTHEKE_CLOCK=2026-06-15 09:00:00`. Every page is compared BYTE FOR BYTE; the

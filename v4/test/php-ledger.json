@@ -2300,6 +2300,10 @@
   {
    "path": "v4/scripts/item-form-fixture-state.php",
    "reason": "Capture side, never in CI: fills one item's every field and a second tag, and writes the `maker` role (`view` + `create`, no `edit`) whose account proves /new is `create` and the edit form is `edit`, before gen-item-form-fixture.sh starts the server (S2.2e-2)."
+  },
+  {
+   "path": "v4/scripts/save-fixture-state.php",
+   "reason": "Capture side, never in CI: fills item 1's every field and its three photos, and writes the `maker` (`view` + `create`) and `steward` (`view` + `create` + `edit`) roles, whose accounts prove that POST /save is `create` for a new item and `edit` for an existing one, and that a move needs `move`, before gen-save-fixture.sh starts the server (S2.2e-3)."
   }
  ]
 }

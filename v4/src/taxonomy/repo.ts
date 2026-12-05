@@ -49,6 +49,7 @@ import type { ActivityLogger, ActivityRow } from "../activity/logger";
 import { UserError } from "../auth/users";
 import { GuardFailed, guard, runUnit } from "../db/guard";
 import { fold, natKey } from "../db/natural-key";
+import { claimByKey, type Ref, requireRef } from "../db/ref";
 import { type Sql, type Statement, statement } from "../db/sql";
 import { cleanLine } from "../platform/text";
 import { orderTree, type TaxonomyRow, type TreeRow } from "./tree";
@@ -249,6 +250,33 @@ const insertName = async (sql: Sql, table: string, name: string, now: string): P
 		}
 		throw error;
 	}
+};
+
+/**
+ * `create()`'s steps for a caller that must put them in its OWN batch: the entry's INSERT, the ref
+ * claim, and the guard. The item save's inline new location/category is that caller — v3 runs
+ * `atomically(fn () => $tax->create(…); $repo->save(…))`, one transaction in which the item's column
+ * points at an entry whose id does not exist yet (`ItemController::save()` `:216-227`).
+ *
+ * The claim is BY KEY, not by `last_insert_rowid()`, and that is what makes this the same decision
+ * `create()` takes: `ON CONFLICT (name_key) DO NOTHING` leaves either the new row or the one that
+ * already held the key, and the key answers both (`:131-133`).
+ *
+ * The name is checked HERE, before the caller's batch is sent, so an empty name is a 422 with nothing
+ * written — v3 throws inside the unit, and its rollback is the same end state.
+ */
+export const createSteps = (kind: Kind, rawName: string, now: string, ref: Ref): Statement[] => {
+	const name = checkedName(kind, rawName);
+	const { table } = kindConfig(kind);
+	const key = fold(name);
+	return [
+		statement(
+			`INSERT INTO ${table} (name, name_key, sort_key, created_at) VALUES (?,?,?,?) ON CONFLICT (name_key) DO NOTHING`,
+			[name, key, natKey(name), now],
+		),
+		claimByKey(ref, table, key),
+		requireRef(ref),
+	];
 };
 
 /** `createdRow()` `:229-234`: the stored row for a name, or a 500 — an add that was not refused and

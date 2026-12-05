@@ -47,7 +47,7 @@ for gen in gen-html-fixtures gen-session-fixture gen-claim-fixture gen-security-
            gen-restore-media-fixture gen-backup-page-fixture gen-settings-fixture \
            gen-settings-import-fixture gen-media-fixture gen-list-fixture gen-filters-fixture \
            gen-taxonomy-fixture gen-favourites-fixture gen-item-fixture \
-           gen-item-form-fixture; do
+           gen-item-form-fixture gen-save-fixture; do
   echo "== $gen"
   bash "v4/scripts/$gen.sh"
 done

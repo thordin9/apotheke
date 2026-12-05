@@ -1,0 +1,3418 @@
+{
+	"generatedBy": "v4/scripts/gen-save-fixture.sh",
+	"php": "8.4.4",
+	"note": "Raw answers of v3's `POST /save` and the rows the sequence leaves, captured over HTTP from a migrated, seeded and signed-in SQLite install with `APOTHEKE_CLOCK=2026-06-15 09:00:00` and assets' mtimes pinned to 0. The catalog is `CatalogTest::seed()`'s six items; item 1 carries every field the save reads and three photos. The sequence creates six items (one with a typed-in location, one with a posted photo, one with a comma decimal), edits item 1 five ways (a changed field, an unchanged one, a maker refused by the route's own edit rule, a move refused for a steward who may edit but not move, a remove_image), and answers every refusal. The end state — locations, categories, items, tags, item tags, photos, activity and undo tokens — is recorded so a divergence the HTTP answer cannot show stays visible. Normalised out of every body: a CSRF token (`<csrf>`, four sessions) and the version the footer prints (`<version>`); in the end state, the random token and the stored photo's file name.",
+	"environment": {
+		"publicBase": "http://127.0.0.1:8103",
+		"clock": "2026-06-15T09:00:00Z",
+		"timezone": "Europe/Athens"
+	},
+	"sources": {
+		"modules/Catalog/Controllers/ItemController.php": "5039b937be89f0ead5fde5d0e3816746d29d0edfeca2bcd895d15e8fbeeb8e62",
+		"modules/Catalog/Controllers/CatalogController.php": "8cedeee69c2946183d5baf2c9f76b37a4b88a0fa5fa44c689832da95042146b1",
+		"modules/Catalog/Items/ItemRepository.php": "e26cc611392ee1c4614a40d5cbe272bc5dbc8f69e1da1ebb7071de2325d5b3c9",
+		"modules/Catalog/Items/ItemInput.php": "fea6ac930660ecc6027c1935bd4ef0aaa49a018176473fdfd68ec56851c7665c",
+		"modules/Catalog/Items/PhotoRepository.php": "e78c3289bc1800532de5988f08bf2dc3d95ee83cbd9b42dc51f7b2c4bf6b1b04",
+		"modules/Catalog/Views/ItemView.php": "75c679c053ba329b45105151a1363e658deefa18309086e836d4829814d8299a",
+		"modules/Catalog/Views/ListView.php": "2e013288077326789e422151bbb2fcd2d139d5953af948a7fca88f091f54e80b",
+		"modules/Catalog/Calendar.php": "106ab760d5c1aef6aff9e015e2835e1aea5fca342e847ad67734f9ebe2a35b59",
+		"modules/Catalog/ItemList.php": "417b611955424d3d5b8b13da47ea19a5a5e1e7d6420ddfc6c44bb3103eac4196",
+		"modules/Core/Http/WantsJson.php": "18bee354cab008e0a2d4bd0e18d931994961c18e6906ee98dbfed99638764b7c",
+		"modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
+		"modules/Core/Libraries/ItemHistory.php": "5a0f4935493f1f590e8e619dd8d10f4bb086cb1c10e160b0260b05129206a3a0",
+		"modules/Core/Security/PermissionGate.php": "c52b06ccf85d777302c4ef57eea5be419e7410fe2d59a19cedbcd40863019edf",
+		"modules/Activity/ActivityLogger.php": "5814d1fd7c1f096907b07340f6eb76c09fdc532598d9f8d30dd3e87fbcc4be67",
+		"modules/Taxonomy/Kind.php": "f002fe9320a4e8880bf3293b576a605a3c73659816d5411e046921966215831c",
+		"modules/Taxonomy/LocationTree.php": "00c7bf6687fb436502a1d93e8847aaa3a8b690a2636a297fa969d4accc38c4ad",
+		"modules/Taxonomy/TagRepository.php": "ac1a5ac818f52848f70b4c20c2615e88309c548f8529a9e0cac096f440739b63",
+		"modules/Taxonomy/TaxonomyRepository.php": "31e73971b95dbb59435246f2b3ddd52c780de051e3ac53d8f86b89c6079244b5",
+		"modules/Undo/UndoTokens.php": "4b5214c1ffb8380ecb05522ad6e353d054587406edf5a5d63fcc5bf951f184c1",
+		"modules/Media/ImageStore.php": "027dd354cba0ece2d3cf2e6bdaef8fb01b44f89cf840eb4f8b0bc8f784dd3b6a",
+		"modules/Layout/Page.php": "ad021633eff78c66e0b86b1c7bfce7f8edd0ecd1e3e1fe40ddc37c0ef534a85f",
+		"modules/Layout/Icons.php": "cb5f2b9f7f91d122429e87e8941587160b98869f473caba9a2c7f5b098eb84dd",
+		"modules/Layout/Theme.php": "ce819657869edaede75d36b4bb23772f7586965ddcaafcc6d736a9f99c84e4fa",
+		"modules/Layout/Viewer.php": "d2425cb6c8c3b99fac8f3f8e6973b140684e1e2a60084ba81de02ea821d61efd",
+		"modules/Settings/SettingsService.php": "1f7c398352e0b42afc4a4883c1f31c56730f25955b7220796d9a927495ad7272",
+		"modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+		"modules/Core/Libraries/Version.php": "becb6811bc6e962559c0f190cba1240f55b8e651cdda2b7827400f63d6e00750",
+		"VERSION": "33f9d8bf8931fdf0c3119e10cd2ad936d8efa099e18c2b08e1d9416feee12357",
+		"public/assets/app.css": "a18ee11f8ff46ce7883bdfb31a568363772c7697ef179fe820dae84c7aa58d95",
+		"public/assets/app.js": "cb9a7956d0c4a1bd3a442992bdf50e9083b6fda005f4536974022e7d832df1b2",
+		"public/assets/theme.js": "86ee01f96055db8bad058a962469af0fc1e46288788232badd31b868e60cd002",
+		"public/assets/icon.svg": "3802f3c19ba91fe895ddd6c35b56d5c3198ef449e5936ccf5f83e117b32f75fa",
+		"public/assets/favicon.svg": "ab24a87f918328a8b68ebcdef89ff7d24ce046c9c061f5fda6ad56a3874490aa",
+		"public/assets/favicon.ico": "a56231e3a98edd92576cbe93ebb96dd0f5b50a25a6e7996acb06868649f6296b",
+		"public/assets/apple-touch-icon.png": "a4f78dc379a6f9250c6acc603512aac4f3900341d2d7e0812e432221084da62d",
+		"public/assets/icon-32.png": "4d6db28f8e5ebbffa62ac690ebecf1936fe854f1263ee2d71e77ac99145bbd6b"
+	},
+	"dataset": {
+		"locations": [
+			{
+				"id": 1,
+				"name": "Box 1",
+				"name_key": "box 1",
+				"sort_key": "box 000000000001",
+				"is_default": 1,
+				"parent_id": null
+			},
+			{
+				"id": 2,
+				"name": "Living room",
+				"name_key": "living room",
+				"sort_key": "living room",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 3,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 4,
+				"name": "Garage",
+				"name_key": "garage",
+				"sort_key": "garage",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 5,
+				"name": "Basement",
+				"name_key": "basement",
+				"sort_key": "basement",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 6,
+				"name": "Attic",
+				"name_key": "attic",
+				"sort_key": "attic",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 7,
+				"name": "Shelf 2",
+				"name_key": "shelf 2",
+				"sort_key": "shelf 000000000002",
+				"is_default": 0,
+				"parent_id": 4
+			},
+			{
+				"id": 8,
+				"name": "Box 10",
+				"name_key": "box 10",
+				"sort_key": "box 000000000010",
+				"is_default": 0,
+				"parent_id": 7
+			}
+		],
+		"categories": [
+			{
+				"id": 1,
+				"name": "General",
+				"name_key": "general",
+				"sort_key": "general",
+				"is_default": 1
+			},
+			{
+				"id": 2,
+				"name": "Tools",
+				"name_key": "tools",
+				"sort_key": "tools",
+				"is_default": 0
+			},
+			{
+				"id": 3,
+				"name": "Electronics",
+				"name_key": "electronics",
+				"sort_key": "electronics",
+				"is_default": 0
+			},
+			{
+				"id": 4,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0
+			},
+			{
+				"id": 5,
+				"name": "Documents",
+				"name_key": "documents",
+				"sort_key": "documents",
+				"is_default": 0
+			},
+			{
+				"id": 6,
+				"name": "Hobby",
+				"name_key": "hobby",
+				"sort_key": "hobby",
+				"is_default": 0
+			},
+			{
+				"id": 7,
+				"name": "Clothing",
+				"name_key": "clothing",
+				"sort_key": "clothing",
+				"is_default": 0
+			},
+			{
+				"id": 8,
+				"name": "Shoes",
+				"name_key": "shoes",
+				"sort_key": "shoes",
+				"is_default": 0
+			},
+			{
+				"id": 9,
+				"name": "Books",
+				"name_key": "books",
+				"sort_key": "books",
+				"is_default": 0
+			},
+			{
+				"id": 10,
+				"name": "Lighting",
+				"name_key": "lighting",
+				"sort_key": "lighting",
+				"is_default": 0
+			},
+			{
+				"id": 11,
+				"name": "Food",
+				"name_key": "food",
+				"sort_key": "food",
+				"is_default": 0
+			}
+		],
+		"items": [
+			{
+				"id": 1,
+				"name": "Hammer",
+				"location_id": 7,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1999,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 1,
+				"notes": "claw",
+				"sort_key": "hammer",
+				"search": "hammer claw",
+				"created_at": "2026-01-02 08:00:00",
+				"updated_at": "2026-01-02 08:00:00"
+			},
+			{
+				"id": 2,
+				"name": "Apple",
+				"location_id": null,
+				"category_id": 11,
+				"quantity": 3,
+				"min_qty": 5,
+				"expires_on": "2026-06-10",
+				"value_cents": null,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "apple",
+				"search": "apple ",
+				"created_at": "2026-02-01 23:30:00",
+				"updated_at": "2026-02-01 23:30:00"
+			},
+			{
+				"id": 3,
+				"name": "Saw",
+				"location_id": 4,
+				"category_id": 2,
+				"quantity": 2,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 4550,
+				"lent_to": "Bob",
+				"lent_at": "2026-05-01",
+				"lent_due": "2026-06-01",
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "saw",
+				"search": "saw ",
+				"created_at": "2026-03-01 12:00:00",
+				"updated_at": "2026-03-01 12:00:00"
+			},
+			{
+				"id": 4,
+				"name": "Screwdriver set",
+				"location_id": 8,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1250,
+				"lent_to": "Ann",
+				"lent_at": "2026-05-01",
+				"lent_due": "2026-07-01",
+				"favourite": 0,
+				"notes": "philips",
+				"sort_key": "screwdriver set",
+				"search": "screwdriver set philips",
+				"created_at": "2026-04-15 00:30:00",
+				"updated_at": "2026-04-15 00:30:00"
+			},
+			{
+				"id": 5,
+				"name": "Milk",
+				"location_id": 6,
+				"category_id": 11,
+				"quantity": 0,
+				"min_qty": 1,
+				"expires_on": "2026-06-18",
+				"value_cents": 129,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "milk",
+				"search": "milk ",
+				"created_at": "2026-05-20 10:00:00",
+				"updated_at": "2026-05-20 10:00:00"
+			},
+			{
+				"id": 6,
+				"name": "Notebook",
+				"location_id": null,
+				"category_id": null,
+				"quantity": 7,
+				"min_qty": null,
+				"expires_on": "2027-01-01",
+				"value_cents": null,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "A5 dotted",
+				"sort_key": "notebook",
+				"search": "notebook a5 dotted",
+				"created_at": "2026-06-15 08:00:00",
+				"updated_at": "2026-06-15 08:00:00"
+			}
+		],
+		"tags": [
+			{
+				"id": 1,
+				"name": "winter",
+				"name_key": "winter",
+				"sort_key": "winter",
+				"created_at": "2026-01-01"
+			}
+		],
+		"item_tags": [
+			{
+				"item_id": 1,
+				"tag_id": 1
+			}
+		]
+	},
+	"state": {
+		"locations": [
+			{
+				"id": 1,
+				"name": "Box 1",
+				"name_key": "box 1",
+				"sort_key": "box 000000000001",
+				"is_default": 1,
+				"parent_id": null
+			},
+			{
+				"id": 2,
+				"name": "Living room",
+				"name_key": "living room",
+				"sort_key": "living room",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 3,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 4,
+				"name": "Garage",
+				"name_key": "garage",
+				"sort_key": "garage",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 5,
+				"name": "Basement",
+				"name_key": "basement",
+				"sort_key": "basement",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 6,
+				"name": "Attic",
+				"name_key": "attic",
+				"sort_key": "attic",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 7,
+				"name": "Shelf 2",
+				"name_key": "shelf 2",
+				"sort_key": "shelf 000000000002",
+				"is_default": 0,
+				"parent_id": 4
+			},
+			{
+				"id": 8,
+				"name": "Box 10",
+				"name_key": "box 10",
+				"sort_key": "box 000000000010",
+				"is_default": 0,
+				"parent_id": 7
+			}
+		],
+		"categories": [
+			{
+				"id": 1,
+				"name": "General",
+				"name_key": "general",
+				"sort_key": "general",
+				"is_default": 1
+			},
+			{
+				"id": 2,
+				"name": "Tools",
+				"name_key": "tools",
+				"sort_key": "tools",
+				"is_default": 0
+			},
+			{
+				"id": 3,
+				"name": "Electronics",
+				"name_key": "electronics",
+				"sort_key": "electronics",
+				"is_default": 0
+			},
+			{
+				"id": 4,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0
+			},
+			{
+				"id": 5,
+				"name": "Documents",
+				"name_key": "documents",
+				"sort_key": "documents",
+				"is_default": 0
+			},
+			{
+				"id": 6,
+				"name": "Hobby",
+				"name_key": "hobby",
+				"sort_key": "hobby",
+				"is_default": 0
+			},
+			{
+				"id": 7,
+				"name": "Clothing",
+				"name_key": "clothing",
+				"sort_key": "clothing",
+				"is_default": 0
+			},
+			{
+				"id": 8,
+				"name": "Shoes",
+				"name_key": "shoes",
+				"sort_key": "shoes",
+				"is_default": 0
+			},
+			{
+				"id": 9,
+				"name": "Books",
+				"name_key": "books",
+				"sort_key": "books",
+				"is_default": 0
+			},
+			{
+				"id": 10,
+				"name": "Lighting",
+				"name_key": "lighting",
+				"sort_key": "lighting",
+				"is_default": 0
+			},
+			{
+				"id": 11,
+				"name": "Food",
+				"name_key": "food",
+				"sort_key": "food",
+				"is_default": 0
+			}
+		],
+		"items": [
+			{
+				"id": 1,
+				"name": "Hammer",
+				"location_id": 7,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": 2,
+				"expires_on": "2027-03-31",
+				"value_cents": 1999,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 1,
+				"notes": "Claw hammer, wooden handle.",
+				"sort_key": "hammer",
+				"search": "hammer claw",
+				"created_at": "2026-01-02 08:00:00",
+				"updated_at": "2026-01-02 08:00:00",
+				"image": "a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg",
+				"purchase_date": "2025-11-30",
+				"serial": "SN-0042",
+				"barcode": "4006381333931"
+			},
+			{
+				"id": 2,
+				"name": "Apple",
+				"location_id": null,
+				"category_id": 11,
+				"quantity": 3,
+				"min_qty": 5,
+				"expires_on": "2026-06-10",
+				"value_cents": null,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "apple",
+				"search": "apple ",
+				"created_at": "2026-02-01 23:30:00",
+				"updated_at": "2026-02-01 23:30:00",
+				"image": null,
+				"purchase_date": null,
+				"serial": "",
+				"barcode": null
+			},
+			{
+				"id": 3,
+				"name": "Saw",
+				"location_id": 4,
+				"category_id": 2,
+				"quantity": 2,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 4550,
+				"lent_to": "Bob",
+				"lent_at": "2026-05-01",
+				"lent_due": "2026-06-01",
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "saw",
+				"search": "saw ",
+				"created_at": "2026-03-01 12:00:00",
+				"updated_at": "2026-03-01 12:00:00",
+				"image": null,
+				"purchase_date": null,
+				"serial": "",
+				"barcode": null
+			},
+			{
+				"id": 4,
+				"name": "Screwdriver set",
+				"location_id": 8,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1250,
+				"lent_to": "Ann",
+				"lent_at": "2026-05-01",
+				"lent_due": "2026-07-01",
+				"favourite": 0,
+				"notes": "philips",
+				"sort_key": "screwdriver set",
+				"search": "screwdriver set philips",
+				"created_at": "2026-04-15 00:30:00",
+				"updated_at": "2026-04-15 00:30:00",
+				"image": null,
+				"purchase_date": null,
+				"serial": "",
+				"barcode": null
+			},
+			{
+				"id": 5,
+				"name": "Milk",
+				"location_id": 6,
+				"category_id": 11,
+				"quantity": 0,
+				"min_qty": 1,
+				"expires_on": "2026-06-18",
+				"value_cents": 129,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "",
+				"sort_key": "milk",
+				"search": "milk ",
+				"created_at": "2026-05-20 10:00:00",
+				"updated_at": "2026-05-20 10:00:00",
+				"image": null,
+				"purchase_date": null,
+				"serial": "",
+				"barcode": null
+			},
+			{
+				"id": 6,
+				"name": "Notebook",
+				"location_id": null,
+				"category_id": null,
+				"quantity": 7,
+				"min_qty": null,
+				"expires_on": "2027-01-01",
+				"value_cents": null,
+				"lent_to": null,
+				"lent_at": null,
+				"lent_due": null,
+				"favourite": 0,
+				"notes": "A5 dotted",
+				"sort_key": "notebook",
+				"search": "notebook a5 dotted",
+				"created_at": "2026-06-15 08:00:00",
+				"updated_at": "2026-06-15 08:00:00",
+				"image": null,
+				"purchase_date": null,
+				"serial": "",
+				"barcode": null
+			}
+		],
+		"tags": [
+			{
+				"id": 1,
+				"name": "winter",
+				"name_key": "winter",
+				"sort_key": "winter",
+				"created_at": "2026-01-01"
+			},
+			{
+				"id": 2,
+				"name": "Tools",
+				"name_key": "tools",
+				"sort_key": "Tools",
+				"created_at": "2026-01-01"
+			}
+		],
+		"item_tags": [
+			{
+				"item_id": 1,
+				"tag_id": 1
+			},
+			{
+				"item_id": 1,
+				"tag_id": 2
+			}
+		],
+		"item_photos": [
+			{
+				"id": 1,
+				"item_id": 1,
+				"file": "a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg",
+				"position": 0,
+				"created_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 2,
+				"item_id": 1,
+				"file": "b2c3d4e5f60718293a4b5c6d7e8f9012.jpg",
+				"position": 1,
+				"created_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 3,
+				"item_id": 1,
+				"file": "c3d4e5f60718293a4b5c6d7e8f90123.jpg",
+				"position": 2,
+				"created_at": "2026-06-15 09:00:00"
+			}
+		],
+		"users": [
+			{
+				"id": 1,
+				"username": "admin",
+				"username_key": "admin",
+				"role": "admin"
+			},
+			{
+				"id": 2,
+				"username": "viewer",
+				"username_key": "viewer",
+				"role": "viewer"
+			},
+			{
+				"id": 3,
+				"username": "maker",
+				"username_key": "maker",
+				"role": "maker"
+			},
+			{
+				"id": 4,
+				"username": "steward",
+				"username_key": "steward",
+				"role": "steward"
+			}
+		],
+		"roles": [
+			{
+				"role_key": "maker",
+				"name": "Maker",
+				"perms": "[\"view\",\"create\"]",
+				"builtin": 0
+			},
+			{
+				"role_key": "steward",
+				"name": "Steward",
+				"perms": "[\"view\",\"create\",\"edit\"]",
+				"builtin": 0
+			}
+		],
+		"undo_tokens": [
+			{
+				"n": 0
+			}
+		]
+	},
+	"settings": {
+		"app_name": "Apotheke",
+		"app_tagline": "the storehouse for your stuff",
+		"theme_default": "auto",
+		"accent": "#5b3b8e",
+		"currency": "EUR",
+		"currency_position": "after",
+		"date_format": "Y-m-d",
+		"time_format": "H:i",
+		"timezone": "Europe/Athens",
+		"expiry_soon_days": 30,
+		"max_photos": 12,
+		"max_upload_mb": 20,
+		"undo_seconds": 30,
+		"attach_types": "pdf_images",
+		"attach_max_mb": 10,
+		"attach_max_per_item": 10,
+		"lend_due_days": null,
+		"page_size": 4
+	},
+	"answers": {
+		"saveCreate": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?saved=7",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/?saved=7",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"New lamp"
+					],
+					[
+						"location_id",
+						"4"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"2"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						"light"
+					],
+					[
+						"value",
+						"12.50"
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveCreateAnother": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/new?loc=4&cat=2&saved=8",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/new?loc=4&cat=2&saved=8",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Second lamp"
+					],
+					[
+						"location_id",
+						"4"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"another"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveCreateAnotherOne": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/new?loc=4&saved=9",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/new?loc=4&saved=9",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Third lamp"
+					],
+					[
+						"location_id",
+						"4"
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"another"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveCreateInline": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?saved=10",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/?saved=10",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Attic thing"
+					],
+					[
+						"location_id",
+						"__new"
+					],
+					[
+						"new_location",
+						"Attic loft"
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"new_category",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveValueComma": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?saved=11",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/?saved=11",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Comma price"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						"12,5"
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveCreateJson": {
+			"path": "/save",
+			"method": "POST",
+			"status": 200,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":true,\"redirect\":\"/?saved=12\"}",
+			"bodySha256": "8a68542792ae59fe1952e60a70ba5c8c3367b241186a7dee73c2f3efa69eed39",
+			"bodyLength": 35,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Json thing"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": true,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveEditChange": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/item/1?undo=d55172d76d319d82627b642b208f1a96",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/item/1?undo=d55172d76d319d82627b642b208f1a96",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"1"
+					],
+					[
+						"name",
+						"Hammer"
+					],
+					[
+						"location_id",
+						"7"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"3"
+					],
+					[
+						"min_qty",
+						"2"
+					],
+					[
+						"notes",
+						"Claw hammer, wooden handle."
+					],
+					[
+						"tags",
+						"winter, Tools"
+					],
+					[
+						"value",
+						"19.99"
+					],
+					[
+						"purchase_date",
+						"2025-11-30"
+					],
+					[
+						"expires_on",
+						"2027-03-31"
+					],
+					[
+						"serial",
+						"SN-0042"
+					],
+					[
+						"barcode",
+						"4006381333931"
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveEditSame": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/item/1",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/item/1",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"1"
+					],
+					[
+						"name",
+						"Hammer"
+					],
+					[
+						"location_id",
+						"7"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"3"
+					],
+					[
+						"min_qty",
+						"2"
+					],
+					[
+						"notes",
+						"Claw hammer, wooden handle."
+					],
+					[
+						"tags",
+						"winter, Tools"
+					],
+					[
+						"value",
+						"19.99"
+					],
+					[
+						"purchase_date",
+						"2025-11-30"
+					],
+					[
+						"expires_on",
+						"2027-03-31"
+					],
+					[
+						"serial",
+						"SN-0042"
+					],
+					[
+						"barcode",
+						"4006381333931"
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveMakerEdits": {
+			"path": "/save",
+			"method": "POST",
+			"status": 403,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"role-maker no-edit no-delete no-move no-bulk no-lend no-import no-export no-stocktake no-labels no-settings no-users no-backup no-restore\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your role (Maker) does not allow this – it needs the “Edit” permission. Ask an admin.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "692195a053906dc789ac4807dc064fd1aa5aa60f736b530bde6bcf384f2e97cd",
+			"bodyLength": 1894,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"1"
+					],
+					[
+						"name",
+						"Hammer (maker)"
+					],
+					[
+						"location_id",
+						"7"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"3"
+					],
+					[
+						"min_qty",
+						"2"
+					],
+					[
+						"notes",
+						"Claw hammer, wooden handle."
+					],
+					[
+						"tags",
+						"winter, Tools"
+					],
+					[
+						"value",
+						"19.99"
+					],
+					[
+						"purchase_date",
+						"2025-11-30"
+					],
+					[
+						"expires_on",
+						"2027-03-31"
+					],
+					[
+						"serial",
+						"SN-0042"
+					],
+					[
+						"barcode",
+						"4006381333931"
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "maker",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveEditMoveDenied": {
+			"path": "/save",
+			"method": "POST",
+			"status": 403,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"role-steward no-delete no-move no-bulk no-lend no-import no-export no-stocktake no-labels no-settings no-users no-backup no-restore\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your role (Steward) does not allow this – it needs the “Move” permission. Ask an admin.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "84a445fc744c154556840a97003db81c38b834645a1d2d6d547bdf4cb0531487",
+			"bodyLength": 1890,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"1"
+					],
+					[
+						"name",
+						"Hammer"
+					],
+					[
+						"location_id",
+						"4"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"3"
+					],
+					[
+						"min_qty",
+						"2"
+					],
+					[
+						"notes",
+						"Claw hammer, wooden handle."
+					],
+					[
+						"tags",
+						"winter, Tools"
+					],
+					[
+						"value",
+						"19.99"
+					],
+					[
+						"purchase_date",
+						"2025-11-30"
+					],
+					[
+						"expires_on",
+						"2027-03-31"
+					],
+					[
+						"serial",
+						"SN-0042"
+					],
+					[
+						"barcode",
+						"4006381333931"
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "steward",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveStewardEdits": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/item/1?undo=10370f76ab35bd7096e21d1edf1d50da",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/item/1?undo=10370f76ab35bd7096e21d1edf1d50da",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"1"
+					],
+					[
+						"name",
+						"Hammer (steward)"
+					],
+					[
+						"location_id",
+						"7"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"3"
+					],
+					[
+						"min_qty",
+						"2"
+					],
+					[
+						"notes",
+						"Claw hammer, wooden handle."
+					],
+					[
+						"tags",
+						"winter, Tools"
+					],
+					[
+						"value",
+						"19.99"
+					],
+					[
+						"purchase_date",
+						"2025-11-30"
+					],
+					[
+						"expires_on",
+						"2027-03-31"
+					],
+					[
+						"serial",
+						"SN-0042"
+					],
+					[
+						"barcode",
+						"4006381333931"
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "steward",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveEditRemoveImage": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/item/1",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/item/1",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"1"
+					],
+					[
+						"name",
+						"Hammer (steward)"
+					],
+					[
+						"location_id",
+						"7"
+					],
+					[
+						"category_id",
+						"2"
+					],
+					[
+						"quantity",
+						"3"
+					],
+					[
+						"min_qty",
+						"2"
+					],
+					[
+						"notes",
+						"Claw hammer, wooden handle."
+					],
+					[
+						"tags",
+						"winter, Tools"
+					],
+					[
+						"value",
+						"19.99"
+					],
+					[
+						"purchase_date",
+						"2025-11-30"
+					],
+					[
+						"expires_on",
+						"2027-03-31"
+					],
+					[
+						"serial",
+						"SN-0042"
+					],
+					[
+						"barcode",
+						"4006381333931"
+					],
+					[
+						"remove_image",
+						"1"
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveNoName": {
+			"path": "/save",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, no-cache, must-revalidate",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Add item · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-form\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" data-back aria-label=\"Cancel\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></a>\n    <h1 class=\"title-sm\">New item</h1>\n    <span class=\"spacer\"></span>\n  </div>\n</header>\n<main class=\"wrap narrow\">\n  <form method=\"post\" action=\"/save\" enctype=\"multipart/form-data\" id=\"itemform\" class=\"itemform\" novalidate>\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <input type=\"hidden\" name=\"MAX_FILE_SIZE\" value=\"20971520\">\n\n    <div class=\"err\" id=\"err\" role=\"alert\">Please give the item a name.</div>\n\n    <div class=\"photo\" id=\"photo\">\n      <img id=\"preview\" alt=\"\" hidden>\n      <label class=\"photo-take\">\n        <input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/></svg><span>Take photo</span>\n      </label>\n      <label class=\"photo-lib\">\n        <input type=\"file\" name=\"photo2\" accept=\"image/*\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 9\"/></svg><span>Library</span>\n      </label>\n      <span class=\"photo-status\" id=\"pstatus\" hidden></span>\n    </div>\n            \n    <label class=\"field\">\n      <span>Name</span>\n      <input type=\"text\" name=\"name\" id=\"name\" value=\"\" required maxlength=\"200\" autocomplete=\"off\" autocapitalize=\"sentences\" enterkeyhint=\"next\" placeholder=\"e.g. Cordless drill\">\n    </label>\n    <div class=\"field picker half\" data-kind=\"location\" data-prefix=\"loc\" data-endpoint=\"/locations\"><span class=\"field-head\"><label for=\"locsel\">Location</label><a href=\"/locations\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"location_id\" id=\"locsel\" class=\"locsel\"><option value=\"\">— No location —</option><option value=\"6\">Attic</option><option value=\"9\">Attic loft</option><option value=\"5\">Basement</option><option value=\"1\">Box 1 ★</option><option value=\"4\">Garage</option><option value=\"7\">   ↳ Shelf 2</option><option value=\"8\">      ↳ Box 10</option><option value=\"3\">Kitchen</option><option value=\"2\">Living room</option><option value=\"__new\">＋ New location…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"locadd\" aria-label=\"New location\" title=\"New location\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newloc\" hidden><input type=\"text\" name=\"new_location\" id=\"newlocname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New location, e.g. box 1024\" aria-label=\"New location name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newlocok\">Add</button></div><noscript><input type=\"text\" name=\"new_location_ns\" maxlength=\"120\" placeholder=\"…or type a new location\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"locstar\">★ marks the default location, preselected for new items.</small></div>    <div class=\"field picker half\" data-kind=\"category\" data-prefix=\"cat\" data-endpoint=\"/categories\"><span class=\"field-head\"><label for=\"catsel\">Category</label><a href=\"/categories\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"category_id\" id=\"catsel\" class=\"locsel\"><option value=\"\">— No category —</option><option value=\"9\">Books</option><option value=\"7\">Clothing</option><option value=\"5\">Documents</option><option value=\"3\">Electronics</option><option value=\"11\">Food</option><option value=\"1\">General ★</option><option value=\"6\">Hobby</option><option value=\"4\">Kitchen</option><option value=\"10\">Lighting</option><option value=\"8\">Shoes</option><option value=\"2\">Tools</option><option value=\"__new\">＋ New category…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"catadd\" aria-label=\"New category\" title=\"New category\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newcat\" hidden><input type=\"text\" name=\"new_category\" id=\"newcatname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New category, e.g. Tools\" aria-label=\"New category name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newcatok\">Add</button></div><noscript><input type=\"text\" name=\"new_category_ns\" maxlength=\"120\" placeholder=\"…or type a new category\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"catstar\">★ marks the default category, preselected for new items.</small></div>    <div class=\"field half\">\n      <span>Quantity</span>\n      <div class=\"stepper\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"-1\" aria-label=\"Decrease\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></button>\n        <input type=\"number\" name=\"quantity\" value=\"1\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" aria-label=\"Quantity\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"1\" aria-label=\"Increase\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>\n      </div>\n    </div>\n    <label class=\"field half\">\n      <span>Running low at <em>optional – alert when the quantity is this or less</em></span>\n      <input type=\"number\" name=\"min_qty\" id=\"min_qty\" value=\"\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" placeholder=\"e.g. 2\">\n    </label>\n    <label class=\"field\">\n      <span>Notes <em>optional</em></span>\n      <textarea name=\"notes\" rows=\"4\" maxlength=\"5000\" placeholder=\"Model, where you bought it…\" aria-describedby=\"notes-help\"></textarea>\n      <small class=\"field-help\" id=\"notes-help\">Markdown: **bold**, *italic*, - lists, 1. steps, `code`, [link](https://…)</small>\n    </label>\n    <label class=\"field\">\n      <span>Tags <em>optional, comma-separated</em></span>\n      <input type=\"text\" name=\"tags\" id=\"tags\" value=\"\" maxlength=\"2000\" autocomplete=\"off\" autocapitalize=\"none\" list=\"tag-list\" placeholder=\"e.g. garage, warranty\">\n    </label>\n    <datalist id=\"tag-list\"><option value=\"Tools\"></option><option value=\"light\"></option><option value=\"winter\"></option></datalist>\n    <details class=\"more-fields\">\n      <summary>Price, dates, serial &amp; barcode</summary>\n      <div class=\"more-grid\">\n        <label class=\"field\">\n          <span>Purchase price <em>EUR</em></span>\n          <input type=\"text\" name=\"value\" id=\"value\" value=\"\" inputmode=\"decimal\" maxlength=\"32\" autocomplete=\"off\" placeholder=\"0.00\">\n        </label>\n        <label class=\"field\">\n          <span>Purchase date</span>\n          <input type=\"date\" name=\"purchase_date\" id=\"purchase_date\" value=\"\" max=\"2026-06-15\">\n        </label>\n        <label class=\"field\">\n          <span>Expires / warranty until</span>\n          <input type=\"date\" name=\"expires_on\" id=\"expires_on\" value=\"\" min=\"1900-01-01\" max=\"2999-12-31\">\n        </label>\n        <label class=\"field\">\n          <span>Serial number</span>\n          <input type=\"text\" name=\"serial\" id=\"serial\" value=\"\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n        </label>\n        <div class=\"field\">\n          <label class=\"field-l\" for=\"barcode\">Barcode</label>\n          <div class=\"scanrow\">\n            <input type=\"text\" name=\"barcode\" id=\"barcode\" value=\"\" maxlength=\"64\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"done\">\n            <button type=\"button\" class=\"btn\" data-scan=\"#barcode\" hidden><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Scan</button>\n          </div>\n        </div>\n      </div>\n    </details>\n\n    <div class=\"actionbar actionbar-form\">\n      <div class=\"actionbar-in\">\n            <button class=\"btn\" name=\"after\" value=\"another\" id=\"save-another\">Save &amp; new</button>\n            <button class=\"btn btn-primary\" name=\"after\" value=\"view\" id=\"save\">Save</button>\n      </div>\n    </div>\n  </form>\n</main>\n<dialog class=\"scan\" id=\"scan-dialog\" aria-label=\"Scan a barcode\"><video id=\"scan-video\" playsinline muted></video><p class=\"scan-msg\" id=\"scan-msg\">Point the camera at a barcode</p><button type=\"button\" class=\"btn btn-wide\" id=\"scan-cancel\">Cancel – type it instead</button></dialog>\n</body>\n</html>\n",
+			"bodySha256": "b1969ea98f75fd0d0be0c347ea841db538d268737e8d24e87d987eb35bdc9e6c",
+			"bodyLength": 10838,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						""
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveLongName": {
+			"path": "/save",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, no-cache, must-revalidate",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Add item · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-form\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" data-back aria-label=\"Cancel\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></a>\n    <h1 class=\"title-sm\">New item</h1>\n    <span class=\"spacer\"></span>\n  </div>\n</header>\n<main class=\"wrap narrow\">\n  <form method=\"post\" action=\"/save\" enctype=\"multipart/form-data\" id=\"itemform\" class=\"itemform\" novalidate>\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <input type=\"hidden\" name=\"MAX_FILE_SIZE\" value=\"20971520\">\n\n    <div class=\"err\" id=\"err\" role=\"alert\">Name is too long (at most 200 characters).</div>\n\n    <div class=\"photo\" id=\"photo\">\n      <img id=\"preview\" alt=\"\" hidden>\n      <label class=\"photo-take\">\n        <input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/></svg><span>Take photo</span>\n      </label>\n      <label class=\"photo-lib\">\n        <input type=\"file\" name=\"photo2\" accept=\"image/*\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 9\"/></svg><span>Library</span>\n      </label>\n      <span class=\"photo-status\" id=\"pstatus\" hidden></span>\n    </div>\n            \n    <label class=\"field\">\n      <span>Name</span>\n      <input type=\"text\" name=\"name\" id=\"name\" value=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" required maxlength=\"200\" autocomplete=\"off\" autocapitalize=\"sentences\" enterkeyhint=\"next\" placeholder=\"e.g. Cordless drill\">\n    </label>\n    <div class=\"field picker half\" data-kind=\"location\" data-prefix=\"loc\" data-endpoint=\"/locations\"><span class=\"field-head\"><label for=\"locsel\">Location</label><a href=\"/locations\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"location_id\" id=\"locsel\" class=\"locsel\"><option value=\"\">— No location —</option><option value=\"6\">Attic</option><option value=\"9\">Attic loft</option><option value=\"5\">Basement</option><option value=\"1\">Box 1 ★</option><option value=\"4\">Garage</option><option value=\"7\">   ↳ Shelf 2</option><option value=\"8\">      ↳ Box 10</option><option value=\"3\">Kitchen</option><option value=\"2\">Living room</option><option value=\"__new\">＋ New location…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"locadd\" aria-label=\"New location\" title=\"New location\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newloc\" hidden><input type=\"text\" name=\"new_location\" id=\"newlocname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New location, e.g. box 1024\" aria-label=\"New location name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newlocok\">Add</button></div><noscript><input type=\"text\" name=\"new_location_ns\" maxlength=\"120\" placeholder=\"…or type a new location\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"locstar\">★ marks the default location, preselected for new items.</small></div>    <div class=\"field picker half\" data-kind=\"category\" data-prefix=\"cat\" data-endpoint=\"/categories\"><span class=\"field-head\"><label for=\"catsel\">Category</label><a href=\"/categories\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"category_id\" id=\"catsel\" class=\"locsel\"><option value=\"\">— No category —</option><option value=\"9\">Books</option><option value=\"7\">Clothing</option><option value=\"5\">Documents</option><option value=\"3\">Electronics</option><option value=\"11\">Food</option><option value=\"1\">General ★</option><option value=\"6\">Hobby</option><option value=\"4\">Kitchen</option><option value=\"10\">Lighting</option><option value=\"8\">Shoes</option><option value=\"2\">Tools</option><option value=\"__new\">＋ New category…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"catadd\" aria-label=\"New category\" title=\"New category\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newcat\" hidden><input type=\"text\" name=\"new_category\" id=\"newcatname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New category, e.g. Tools\" aria-label=\"New category name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newcatok\">Add</button></div><noscript><input type=\"text\" name=\"new_category_ns\" maxlength=\"120\" placeholder=\"…or type a new category\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"catstar\">★ marks the default category, preselected for new items.</small></div>    <div class=\"field half\">\n      <span>Quantity</span>\n      <div class=\"stepper\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"-1\" aria-label=\"Decrease\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></button>\n        <input type=\"number\" name=\"quantity\" value=\"1\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" aria-label=\"Quantity\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"1\" aria-label=\"Increase\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>\n      </div>\n    </div>\n    <label class=\"field half\">\n      <span>Running low at <em>optional – alert when the quantity is this or less</em></span>\n      <input type=\"number\" name=\"min_qty\" id=\"min_qty\" value=\"\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" placeholder=\"e.g. 2\">\n    </label>\n    <label class=\"field\">\n      <span>Notes <em>optional</em></span>\n      <textarea name=\"notes\" rows=\"4\" maxlength=\"5000\" placeholder=\"Model, where you bought it…\" aria-describedby=\"notes-help\"></textarea>\n      <small class=\"field-help\" id=\"notes-help\">Markdown: **bold**, *italic*, - lists, 1. steps, `code`, [link](https://…)</small>\n    </label>\n    <label class=\"field\">\n      <span>Tags <em>optional, comma-separated</em></span>\n      <input type=\"text\" name=\"tags\" id=\"tags\" value=\"\" maxlength=\"2000\" autocomplete=\"off\" autocapitalize=\"none\" list=\"tag-list\" placeholder=\"e.g. garage, warranty\">\n    </label>\n    <datalist id=\"tag-list\"><option value=\"Tools\"></option><option value=\"light\"></option><option value=\"winter\"></option></datalist>\n    <details class=\"more-fields\">\n      <summary>Price, dates, serial &amp; barcode</summary>\n      <div class=\"more-grid\">\n        <label class=\"field\">\n          <span>Purchase price <em>EUR</em></span>\n          <input type=\"text\" name=\"value\" id=\"value\" value=\"\" inputmode=\"decimal\" maxlength=\"32\" autocomplete=\"off\" placeholder=\"0.00\">\n        </label>\n        <label class=\"field\">\n          <span>Purchase date</span>\n          <input type=\"date\" name=\"purchase_date\" id=\"purchase_date\" value=\"\" max=\"2026-06-15\">\n        </label>\n        <label class=\"field\">\n          <span>Expires / warranty until</span>\n          <input type=\"date\" name=\"expires_on\" id=\"expires_on\" value=\"\" min=\"1900-01-01\" max=\"2999-12-31\">\n        </label>\n        <label class=\"field\">\n          <span>Serial number</span>\n          <input type=\"text\" name=\"serial\" id=\"serial\" value=\"\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n        </label>\n        <div class=\"field\">\n          <label class=\"field-l\" for=\"barcode\">Barcode</label>\n          <div class=\"scanrow\">\n            <input type=\"text\" name=\"barcode\" id=\"barcode\" value=\"\" maxlength=\"64\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"done\">\n            <button type=\"button\" class=\"btn\" data-scan=\"#barcode\" hidden><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Scan</button>\n          </div>\n        </div>\n      </div>\n    </details>\n\n    <div class=\"actionbar actionbar-form\">\n      <div class=\"actionbar-in\">\n            <button class=\"btn\" name=\"after\" value=\"another\" id=\"save-another\">Save &amp; new</button>\n            <button class=\"btn btn-primary\" name=\"after\" value=\"view\" id=\"save\">Save</button>\n      </div>\n    </div>\n  </form>\n</main>\n<dialog class=\"scan\" id=\"scan-dialog\" aria-label=\"Scan a barcode\"><video id=\"scan-video\" playsinline muted></video><p class=\"scan-msg\" id=\"scan-msg\">Point the camera at a barcode</p><button type=\"button\" class=\"btn btn-wide\" id=\"scan-cancel\">Cancel – type it instead</button></dialog>\n</body>\n</html>\n",
+			"bodySha256": "d68b9fd2270d2a0033285aad78a0bb6f7b46d5f187fa892694457b38360bd1da",
+			"bodyLength": 11052,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveBadQuantity": {
+			"path": "/save",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, no-cache, must-revalidate",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Add item · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-form\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" data-back aria-label=\"Cancel\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></a>\n    <h1 class=\"title-sm\">New item</h1>\n    <span class=\"spacer\"></span>\n  </div>\n</header>\n<main class=\"wrap narrow\">\n  <form method=\"post\" action=\"/save\" enctype=\"multipart/form-data\" id=\"itemform\" class=\"itemform\" novalidate>\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <input type=\"hidden\" name=\"MAX_FILE_SIZE\" value=\"20971520\">\n\n    <div class=\"err\" id=\"err\" role=\"alert\">Quantity must be a whole number between 0 and 1,000,000.</div>\n\n    <div class=\"photo\" id=\"photo\">\n      <img id=\"preview\" alt=\"\" hidden>\n      <label class=\"photo-take\">\n        <input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/></svg><span>Take photo</span>\n      </label>\n      <label class=\"photo-lib\">\n        <input type=\"file\" name=\"photo2\" accept=\"image/*\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 9\"/></svg><span>Library</span>\n      </label>\n      <span class=\"photo-status\" id=\"pstatus\" hidden></span>\n    </div>\n            \n    <label class=\"field\">\n      <span>Name</span>\n      <input type=\"text\" name=\"name\" id=\"name\" value=\"Too many\" required maxlength=\"200\" autocomplete=\"off\" autocapitalize=\"sentences\" enterkeyhint=\"next\" placeholder=\"e.g. Cordless drill\">\n    </label>\n    <div class=\"field picker half\" data-kind=\"location\" data-prefix=\"loc\" data-endpoint=\"/locations\"><span class=\"field-head\"><label for=\"locsel\">Location</label><a href=\"/locations\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"location_id\" id=\"locsel\" class=\"locsel\"><option value=\"\">— No location —</option><option value=\"6\">Attic</option><option value=\"9\">Attic loft</option><option value=\"5\">Basement</option><option value=\"1\">Box 1 ★</option><option value=\"4\">Garage</option><option value=\"7\">   ↳ Shelf 2</option><option value=\"8\">      ↳ Box 10</option><option value=\"3\">Kitchen</option><option value=\"2\">Living room</option><option value=\"__new\">＋ New location…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"locadd\" aria-label=\"New location\" title=\"New location\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newloc\" hidden><input type=\"text\" name=\"new_location\" id=\"newlocname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New location, e.g. box 1024\" aria-label=\"New location name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newlocok\">Add</button></div><noscript><input type=\"text\" name=\"new_location_ns\" maxlength=\"120\" placeholder=\"…or type a new location\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"locstar\">★ marks the default location, preselected for new items.</small></div>    <div class=\"field picker half\" data-kind=\"category\" data-prefix=\"cat\" data-endpoint=\"/categories\"><span class=\"field-head\"><label for=\"catsel\">Category</label><a href=\"/categories\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"category_id\" id=\"catsel\" class=\"locsel\"><option value=\"\">— No category —</option><option value=\"9\">Books</option><option value=\"7\">Clothing</option><option value=\"5\">Documents</option><option value=\"3\">Electronics</option><option value=\"11\">Food</option><option value=\"1\">General ★</option><option value=\"6\">Hobby</option><option value=\"4\">Kitchen</option><option value=\"10\">Lighting</option><option value=\"8\">Shoes</option><option value=\"2\">Tools</option><option value=\"__new\">＋ New category…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"catadd\" aria-label=\"New category\" title=\"New category\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newcat\" hidden><input type=\"text\" name=\"new_category\" id=\"newcatname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New category, e.g. Tools\" aria-label=\"New category name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newcatok\">Add</button></div><noscript><input type=\"text\" name=\"new_category_ns\" maxlength=\"120\" placeholder=\"…or type a new category\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"catstar\">★ marks the default category, preselected for new items.</small></div>    <div class=\"field half\">\n      <span>Quantity</span>\n      <div class=\"stepper\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"-1\" aria-label=\"Decrease\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></button>\n        <input type=\"number\" name=\"quantity\" value=\"1\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" aria-label=\"Quantity\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"1\" aria-label=\"Increase\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>\n      </div>\n    </div>\n    <label class=\"field half\">\n      <span>Running low at <em>optional – alert when the quantity is this or less</em></span>\n      <input type=\"number\" name=\"min_qty\" id=\"min_qty\" value=\"\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" placeholder=\"e.g. 2\">\n    </label>\n    <label class=\"field\">\n      <span>Notes <em>optional</em></span>\n      <textarea name=\"notes\" rows=\"4\" maxlength=\"5000\" placeholder=\"Model, where you bought it…\" aria-describedby=\"notes-help\"></textarea>\n      <small class=\"field-help\" id=\"notes-help\">Markdown: **bold**, *italic*, - lists, 1. steps, `code`, [link](https://…)</small>\n    </label>\n    <label class=\"field\">\n      <span>Tags <em>optional, comma-separated</em></span>\n      <input type=\"text\" name=\"tags\" id=\"tags\" value=\"\" maxlength=\"2000\" autocomplete=\"off\" autocapitalize=\"none\" list=\"tag-list\" placeholder=\"e.g. garage, warranty\">\n    </label>\n    <datalist id=\"tag-list\"><option value=\"Tools\"></option><option value=\"light\"></option><option value=\"winter\"></option></datalist>\n    <details class=\"more-fields\">\n      <summary>Price, dates, serial &amp; barcode</summary>\n      <div class=\"more-grid\">\n        <label class=\"field\">\n          <span>Purchase price <em>EUR</em></span>\n          <input type=\"text\" name=\"value\" id=\"value\" value=\"\" inputmode=\"decimal\" maxlength=\"32\" autocomplete=\"off\" placeholder=\"0.00\">\n        </label>\n        <label class=\"field\">\n          <span>Purchase date</span>\n          <input type=\"date\" name=\"purchase_date\" id=\"purchase_date\" value=\"\" max=\"2026-06-15\">\n        </label>\n        <label class=\"field\">\n          <span>Expires / warranty until</span>\n          <input type=\"date\" name=\"expires_on\" id=\"expires_on\" value=\"\" min=\"1900-01-01\" max=\"2999-12-31\">\n        </label>\n        <label class=\"field\">\n          <span>Serial number</span>\n          <input type=\"text\" name=\"serial\" id=\"serial\" value=\"\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n        </label>\n        <div class=\"field\">\n          <label class=\"field-l\" for=\"barcode\">Barcode</label>\n          <div class=\"scanrow\">\n            <input type=\"text\" name=\"barcode\" id=\"barcode\" value=\"\" maxlength=\"64\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"done\">\n            <button type=\"button\" class=\"btn\" data-scan=\"#barcode\" hidden><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Scan</button>\n          </div>\n        </div>\n      </div>\n    </details>\n\n    <div class=\"actionbar actionbar-form\">\n      <div class=\"actionbar-in\">\n            <button class=\"btn\" name=\"after\" value=\"another\" id=\"save-another\">Save &amp; new</button>\n            <button class=\"btn btn-primary\" name=\"after\" value=\"view\" id=\"save\">Save</button>\n      </div>\n    </div>\n  </form>\n</main>\n<dialog class=\"scan\" id=\"scan-dialog\" aria-label=\"Scan a barcode\"><video id=\"scan-video\" playsinline muted></video><p class=\"scan-msg\" id=\"scan-msg\">Point the camera at a barcode</p><button type=\"button\" class=\"btn btn-wide\" id=\"scan-cancel\">Cancel – type it instead</button></dialog>\n</body>\n</html>\n",
+			"bodySha256": "8540b44bbb9d7094f2b1c0bd69b868f5c11c97cead29169de04c595865bf854d",
+			"bodyLength": 10874,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Too many"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1000001"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveNewNoName": {
+			"path": "/save",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, no-cache, must-revalidate",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Add item · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-form\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" data-back aria-label=\"Cancel\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></a>\n    <h1 class=\"title-sm\">New item</h1>\n    <span class=\"spacer\"></span>\n  </div>\n</header>\n<main class=\"wrap narrow\">\n  <form method=\"post\" action=\"/save\" enctype=\"multipart/form-data\" id=\"itemform\" class=\"itemform\" novalidate>\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <input type=\"hidden\" name=\"MAX_FILE_SIZE\" value=\"20971520\">\n\n    <div class=\"err\" id=\"err\" role=\"alert\">Type a name for the new location.</div>\n\n    <div class=\"photo\" id=\"photo\">\n      <img id=\"preview\" alt=\"\" hidden>\n      <label class=\"photo-take\">\n        <input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/></svg><span>Take photo</span>\n      </label>\n      <label class=\"photo-lib\">\n        <input type=\"file\" name=\"photo2\" accept=\"image/*\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 9\"/></svg><span>Library</span>\n      </label>\n      <span class=\"photo-status\" id=\"pstatus\" hidden></span>\n    </div>\n            \n    <label class=\"field\">\n      <span>Name</span>\n      <input type=\"text\" name=\"name\" id=\"name\" value=\"Nameless place\" required maxlength=\"200\" autocomplete=\"off\" autocapitalize=\"sentences\" enterkeyhint=\"next\" placeholder=\"e.g. Cordless drill\">\n    </label>\n    <div class=\"field picker half\" data-kind=\"location\" data-prefix=\"loc\" data-endpoint=\"/locations\"><span class=\"field-head\"><label for=\"locsel\">Location</label><a href=\"/locations\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"location_id\" id=\"locsel\" class=\"locsel\"><option value=\"\">— No location —</option><option value=\"6\">Attic</option><option value=\"9\">Attic loft</option><option value=\"5\">Basement</option><option value=\"1\">Box 1 ★</option><option value=\"4\">Garage</option><option value=\"7\">   ↳ Shelf 2</option><option value=\"8\">      ↳ Box 10</option><option value=\"3\">Kitchen</option><option value=\"2\">Living room</option><option value=\"__new\">＋ New location…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"locadd\" aria-label=\"New location\" title=\"New location\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newloc\" hidden><input type=\"text\" name=\"new_location\" id=\"newlocname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New location, e.g. box 1024\" aria-label=\"New location name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newlocok\">Add</button></div><noscript><input type=\"text\" name=\"new_location_ns\" maxlength=\"120\" placeholder=\"…or type a new location\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"locstar\">★ marks the default location, preselected for new items.</small></div>    <div class=\"field picker half\" data-kind=\"category\" data-prefix=\"cat\" data-endpoint=\"/categories\"><span class=\"field-head\"><label for=\"catsel\">Category</label><a href=\"/categories\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"category_id\" id=\"catsel\" class=\"locsel\"><option value=\"\">— No category —</option><option value=\"9\">Books</option><option value=\"7\">Clothing</option><option value=\"5\">Documents</option><option value=\"3\">Electronics</option><option value=\"11\">Food</option><option value=\"1\">General ★</option><option value=\"6\">Hobby</option><option value=\"4\">Kitchen</option><option value=\"10\">Lighting</option><option value=\"8\">Shoes</option><option value=\"2\">Tools</option><option value=\"__new\">＋ New category…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"catadd\" aria-label=\"New category\" title=\"New category\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newcat\" hidden><input type=\"text\" name=\"new_category\" id=\"newcatname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New category, e.g. Tools\" aria-label=\"New category name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newcatok\">Add</button></div><noscript><input type=\"text\" name=\"new_category_ns\" maxlength=\"120\" placeholder=\"…or type a new category\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"catstar\">★ marks the default category, preselected for new items.</small></div>    <div class=\"field half\">\n      <span>Quantity</span>\n      <div class=\"stepper\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"-1\" aria-label=\"Decrease\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></button>\n        <input type=\"number\" name=\"quantity\" value=\"1\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" aria-label=\"Quantity\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"1\" aria-label=\"Increase\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>\n      </div>\n    </div>\n    <label class=\"field half\">\n      <span>Running low at <em>optional – alert when the quantity is this or less</em></span>\n      <input type=\"number\" name=\"min_qty\" id=\"min_qty\" value=\"\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" placeholder=\"e.g. 2\">\n    </label>\n    <label class=\"field\">\n      <span>Notes <em>optional</em></span>\n      <textarea name=\"notes\" rows=\"4\" maxlength=\"5000\" placeholder=\"Model, where you bought it…\" aria-describedby=\"notes-help\"></textarea>\n      <small class=\"field-help\" id=\"notes-help\">Markdown: **bold**, *italic*, - lists, 1. steps, `code`, [link](https://…)</small>\n    </label>\n    <label class=\"field\">\n      <span>Tags <em>optional, comma-separated</em></span>\n      <input type=\"text\" name=\"tags\" id=\"tags\" value=\"\" maxlength=\"2000\" autocomplete=\"off\" autocapitalize=\"none\" list=\"tag-list\" placeholder=\"e.g. garage, warranty\">\n    </label>\n    <datalist id=\"tag-list\"><option value=\"Tools\"></option><option value=\"light\"></option><option value=\"winter\"></option></datalist>\n    <details class=\"more-fields\">\n      <summary>Price, dates, serial &amp; barcode</summary>\n      <div class=\"more-grid\">\n        <label class=\"field\">\n          <span>Purchase price <em>EUR</em></span>\n          <input type=\"text\" name=\"value\" id=\"value\" value=\"\" inputmode=\"decimal\" maxlength=\"32\" autocomplete=\"off\" placeholder=\"0.00\">\n        </label>\n        <label class=\"field\">\n          <span>Purchase date</span>\n          <input type=\"date\" name=\"purchase_date\" id=\"purchase_date\" value=\"\" max=\"2026-06-15\">\n        </label>\n        <label class=\"field\">\n          <span>Expires / warranty until</span>\n          <input type=\"date\" name=\"expires_on\" id=\"expires_on\" value=\"\" min=\"1900-01-01\" max=\"2999-12-31\">\n        </label>\n        <label class=\"field\">\n          <span>Serial number</span>\n          <input type=\"text\" name=\"serial\" id=\"serial\" value=\"\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n        </label>\n        <div class=\"field\">\n          <label class=\"field-l\" for=\"barcode\">Barcode</label>\n          <div class=\"scanrow\">\n            <input type=\"text\" name=\"barcode\" id=\"barcode\" value=\"\" maxlength=\"64\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"done\">\n            <button type=\"button\" class=\"btn\" data-scan=\"#barcode\" hidden><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Scan</button>\n          </div>\n        </div>\n      </div>\n    </details>\n\n    <div class=\"actionbar actionbar-form\">\n      <div class=\"actionbar-in\">\n            <button class=\"btn\" name=\"after\" value=\"another\" id=\"save-another\">Save &amp; new</button>\n            <button class=\"btn btn-primary\" name=\"after\" value=\"view\" id=\"save\">Save</button>\n      </div>\n    </div>\n  </form>\n</main>\n<dialog class=\"scan\" id=\"scan-dialog\" aria-label=\"Scan a barcode\"><video id=\"scan-video\" playsinline muted></video><p class=\"scan-msg\" id=\"scan-msg\">Point the camera at a barcode</p><button type=\"button\" class=\"btn btn-wide\" id=\"scan-cancel\">Cancel – type it instead</button></dialog>\n</body>\n</html>\n",
+			"bodySha256": "9fd46fd5f9b5994b1db835669eba7df501ae1c4c7afe9437c74e18dcba242720",
+			"bodyLength": 10857,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Nameless place"
+					],
+					[
+						"location_id",
+						"__new"
+					],
+					[
+						"new_location",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveVanishedLocation": {
+			"path": "/save",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, no-cache, must-revalidate",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Add item · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-form\">\n<header class=\"top top-simple\">\n  <div class=\"bar\">\n    <a class=\"btn btn-ghost btn-round\" href=\"/\" data-back aria-label=\"Cancel\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></a>\n    <h1 class=\"title-sm\">New item</h1>\n    <span class=\"spacer\"></span>\n  </div>\n</header>\n<main class=\"wrap narrow\">\n  <form method=\"post\" action=\"/save\" enctype=\"multipart/form-data\" id=\"itemform\" class=\"itemform\" novalidate>\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <input type=\"hidden\" name=\"MAX_FILE_SIZE\" value=\"20971520\">\n\n    <div class=\"err\" id=\"err\" role=\"alert\">That location no longer exists. Please pick another.</div>\n\n    <div class=\"photo\" id=\"photo\">\n      <img id=\"preview\" alt=\"\" hidden>\n      <label class=\"photo-take\">\n        <input type=\"file\" name=\"photo\" accept=\"image/*\" capture=\"environment\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/></svg><span>Take photo</span>\n      </label>\n      <label class=\"photo-lib\">\n        <input type=\"file\" name=\"photo2\" accept=\"image/*\" class=\"file\">\n        <svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"m21 16-5-5-9 9\"/></svg><span>Library</span>\n      </label>\n      <span class=\"photo-status\" id=\"pstatus\" hidden></span>\n    </div>\n            \n    <label class=\"field\">\n      <span>Name</span>\n      <input type=\"text\" name=\"name\" id=\"name\" value=\"Gone place\" required maxlength=\"200\" autocomplete=\"off\" autocapitalize=\"sentences\" enterkeyhint=\"next\" placeholder=\"e.g. Cordless drill\">\n    </label>\n    <div class=\"field picker half\" data-kind=\"location\" data-prefix=\"loc\" data-endpoint=\"/locations\"><span class=\"field-head\"><label for=\"locsel\">Location</label><a href=\"/locations\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"location_id\" id=\"locsel\" class=\"locsel\"><option value=\"\">— No location —</option><option value=\"6\">Attic</option><option value=\"9\">Attic loft</option><option value=\"5\">Basement</option><option value=\"1\">Box 1 ★</option><option value=\"4\">Garage</option><option value=\"7\">   ↳ Shelf 2</option><option value=\"8\">      ↳ Box 10</option><option value=\"3\">Kitchen</option><option value=\"2\">Living room</option><option value=\"__new\">＋ New location…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"locadd\" aria-label=\"New location\" title=\"New location\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newloc\" hidden><input type=\"text\" name=\"new_location\" id=\"newlocname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New location, e.g. box 1024\" aria-label=\"New location name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newlocok\">Add</button></div><noscript><input type=\"text\" name=\"new_location_ns\" maxlength=\"120\" placeholder=\"…or type a new location\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"locstar\">★ marks the default location, preselected for new items.</small></div>    <div class=\"field picker half\" data-kind=\"category\" data-prefix=\"cat\" data-endpoint=\"/categories\"><span class=\"field-head\"><label for=\"catsel\">Category</label><a href=\"/categories\" class=\"field-link\">Manage</a></span><div class=\"locrow\"><select name=\"category_id\" id=\"catsel\" class=\"locsel\"><option value=\"\">— No category —</option><option value=\"9\">Books</option><option value=\"7\">Clothing</option><option value=\"5\">Documents</option><option value=\"3\">Electronics</option><option value=\"11\">Food</option><option value=\"1\">General ★</option><option value=\"6\">Hobby</option><option value=\"4\">Kitchen</option><option value=\"10\">Lighting</option><option value=\"8\">Shoes</option><option value=\"2\">Tools</option><option value=\"__new\">＋ New category…</option></select><button type=\"button\" class=\"btn btn-square\" id=\"catadd\" aria-label=\"New category\" title=\"New category\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div><div class=\"newloc\" id=\"newcat\" hidden><input type=\"text\" name=\"new_category\" id=\"newcatname\" value=\"\" maxlength=\"120\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"done\" placeholder=\"New category, e.g. Tools\" aria-label=\"New category name\"><button type=\"button\" class=\"btn btn-primary\" id=\"newcatok\">Add</button></div><noscript><input type=\"text\" name=\"new_category_ns\" maxlength=\"120\" placeholder=\"…or type a new category\" class=\"ns-newloc\"></noscript><small class=\"field-help star-help\" id=\"catstar\">★ marks the default category, preselected for new items.</small></div>    <div class=\"field half\">\n      <span>Quantity</span>\n      <div class=\"stepper\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"-1\" aria-label=\"Decrease\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></button>\n        <input type=\"number\" name=\"quantity\" value=\"1\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" aria-label=\"Quantity\">\n        <button type=\"button\" class=\"qbtn\" data-step=\"1\" aria-label=\"Increase\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>\n      </div>\n    </div>\n    <label class=\"field half\">\n      <span>Running low at <em>optional – alert when the quantity is this or less</em></span>\n      <input type=\"number\" name=\"min_qty\" id=\"min_qty\" value=\"\" min=\"0\" max=\"1000000\" step=\"1\" inputmode=\"numeric\" pattern=\"[0-9]*\" placeholder=\"e.g. 2\">\n    </label>\n    <label class=\"field\">\n      <span>Notes <em>optional</em></span>\n      <textarea name=\"notes\" rows=\"4\" maxlength=\"5000\" placeholder=\"Model, where you bought it…\" aria-describedby=\"notes-help\"></textarea>\n      <small class=\"field-help\" id=\"notes-help\">Markdown: **bold**, *italic*, - lists, 1. steps, `code`, [link](https://…)</small>\n    </label>\n    <label class=\"field\">\n      <span>Tags <em>optional, comma-separated</em></span>\n      <input type=\"text\" name=\"tags\" id=\"tags\" value=\"\" maxlength=\"2000\" autocomplete=\"off\" autocapitalize=\"none\" list=\"tag-list\" placeholder=\"e.g. garage, warranty\">\n    </label>\n    <datalist id=\"tag-list\"><option value=\"Tools\"></option><option value=\"light\"></option><option value=\"winter\"></option></datalist>\n    <details class=\"more-fields\">\n      <summary>Price, dates, serial &amp; barcode</summary>\n      <div class=\"more-grid\">\n        <label class=\"field\">\n          <span>Purchase price <em>EUR</em></span>\n          <input type=\"text\" name=\"value\" id=\"value\" value=\"\" inputmode=\"decimal\" maxlength=\"32\" autocomplete=\"off\" placeholder=\"0.00\">\n        </label>\n        <label class=\"field\">\n          <span>Purchase date</span>\n          <input type=\"date\" name=\"purchase_date\" id=\"purchase_date\" value=\"\" max=\"2026-06-15\">\n        </label>\n        <label class=\"field\">\n          <span>Expires / warranty until</span>\n          <input type=\"date\" name=\"expires_on\" id=\"expires_on\" value=\"\" min=\"1900-01-01\" max=\"2999-12-31\">\n        </label>\n        <label class=\"field\">\n          <span>Serial number</span>\n          <input type=\"text\" name=\"serial\" id=\"serial\" value=\"\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\">\n        </label>\n        <div class=\"field\">\n          <label class=\"field-l\" for=\"barcode\">Barcode</label>\n          <div class=\"scanrow\">\n            <input type=\"text\" name=\"barcode\" id=\"barcode\" value=\"\" maxlength=\"64\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"done\">\n            <button type=\"button\" class=\"btn\" data-scan=\"#barcode\" hidden><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4\"/></svg> Scan</button>\n          </div>\n        </div>\n      </div>\n    </details>\n\n    <div class=\"actionbar actionbar-form\">\n      <div class=\"actionbar-in\">\n            <button class=\"btn\" name=\"after\" value=\"another\" id=\"save-another\">Save &amp; new</button>\n            <button class=\"btn btn-primary\" name=\"after\" value=\"view\" id=\"save\">Save</button>\n      </div>\n    </div>\n  </form>\n</main>\n<dialog class=\"scan\" id=\"scan-dialog\" aria-label=\"Scan a barcode\"><video id=\"scan-video\" playsinline muted></video><p class=\"scan-msg\" id=\"scan-msg\">Point the camera at a barcode</p><button type=\"button\" class=\"btn btn-wide\" id=\"scan-cancel\">Cancel – type it instead</button></dialog>\n</body>\n</html>\n",
+			"bodySha256": "be410aa3e5e68053bd1f3d9994e73e70ab2e0498b232f411f84e10edadeb6630",
+			"bodyLength": 10872,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Gone place"
+					],
+					[
+						"location_id",
+						"999999"
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveNoNameJson": {
+			"path": "/save",
+			"method": "POST",
+			"status": 422,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":false,\"error\":\"Please give the item a name.\"}",
+			"bodySha256": "ce5c4d14938ef0dce6b79b5eadc9f1625bf8f5ea16f759674de0f814dda99ad1",
+			"bodyLength": 51,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						""
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": true,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveMissingPage": {
+			"path": "/save",
+			"method": "POST",
+			"status": 404,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Item not found.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "c35e901c249b6a45cb21f6bab2317bf91f6be7466e1d19a6cdf13056535db9e4",
+			"bodyLength": 1681,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"999999"
+					],
+					[
+						"name",
+						"Ghost"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveMissingJson": {
+			"path": "/save",
+			"method": "POST",
+			"status": 404,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "application/json; charset=utf-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "application/json; charset=utf-8",
+			"cacheControl": "no-store",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "{\"ok\":false,\"error\":\"Item not found.\"}",
+			"bodySha256": "1a6b69adc57f53d4d6778ea978911cff0486afacf24a5d7bbf294419b93be4b6",
+			"bodyLength": 38,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"999999"
+					],
+					[
+						"name",
+						"Ghost"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": true,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveNoCsrf": {
+			"path": "/save",
+			"method": "POST",
+			"status": 419,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your session expired. Reload the page and try again.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "09ca01a129b2d61de11f55c4e4b2387e65136e550a902824f60c522a13a581ba",
+			"bodyLength": 1718,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"No token"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": false,
+				"photo": false
+			}
+		},
+		"saveViewer": {
+			"path": "/save",
+			"method": "POST",
+			"status": 403,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"role-viewer no-create no-edit no-delete no-move no-bulk no-lend no-import no-stocktake no-settings no-users no-restore\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your role (Viewer) does not allow this – it needs the “Add items” permission. Ask an admin.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n",
+			"bodySha256": "e381187f5444a6af7598d8760034b4c2156187c0712740e855044b2b82085212",
+			"bodyLength": 1881,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Viewer thing"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "viewer",
+				"csrf": true,
+				"photo": false
+			}
+		},
+		"saveSignedOut": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"location": "/login",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"location": "/login",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Anon thing"
+					],
+					[
+						"location_id",
+						""
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "anon",
+				"csrf": false,
+				"photo": false
+			}
+		},
+		"saveCreatePhoto": {
+			"path": "/save",
+			"method": "POST",
+			"status": 303,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?saved=13",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"contentType": "text/html; charset=UTF-8",
+			"cacheControl": "no-store, max-age=0, no-cache",
+			"pragma": "no-cache",
+			"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+			"location": "/?saved=13",
+			"body": "",
+			"bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+			"bodyLength": 0,
+			"request": {
+				"method": "POST",
+				"path": "/save",
+				"form": [
+					[
+						"id",
+						"0"
+					],
+					[
+						"name",
+						"Photographed thing"
+					],
+					[
+						"location_id",
+						"4"
+					],
+					[
+						"category_id",
+						""
+					],
+					[
+						"quantity",
+						"1"
+					],
+					[
+						"min_qty",
+						""
+					],
+					[
+						"notes",
+						""
+					],
+					[
+						"tags",
+						""
+					],
+					[
+						"value",
+						""
+					],
+					[
+						"purchase_date",
+						""
+					],
+					[
+						"expires_on",
+						""
+					],
+					[
+						"serial",
+						""
+					],
+					[
+						"barcode",
+						""
+					],
+					[
+						"after",
+						"view"
+					]
+				],
+				"json": false,
+				"setup": null,
+				"who": "admin",
+				"csrf": true,
+				"photo": true
+			}
+		}
+	},
+	"final": {
+		"locations": [
+			{
+				"id": 1,
+				"name": "Box 1",
+				"name_key": "box 1",
+				"sort_key": "box 000000000001",
+				"is_default": 1,
+				"parent_id": null
+			},
+			{
+				"id": 2,
+				"name": "Living room",
+				"name_key": "living room",
+				"sort_key": "living room",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 3,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 4,
+				"name": "Garage",
+				"name_key": "garage",
+				"sort_key": "garage",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 5,
+				"name": "Basement",
+				"name_key": "basement",
+				"sort_key": "basement",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 6,
+				"name": "Attic",
+				"name_key": "attic",
+				"sort_key": "attic",
+				"is_default": 0,
+				"parent_id": null
+			},
+			{
+				"id": 7,
+				"name": "Shelf 2",
+				"name_key": "shelf 2",
+				"sort_key": "shelf 000000000002",
+				"is_default": 0,
+				"parent_id": 4
+			},
+			{
+				"id": 8,
+				"name": "Box 10",
+				"name_key": "box 10",
+				"sort_key": "box 000000000010",
+				"is_default": 0,
+				"parent_id": 7
+			},
+			{
+				"id": 9,
+				"name": "Attic loft",
+				"name_key": "attic loft",
+				"sort_key": "attic loft",
+				"is_default": 0,
+				"parent_id": null
+			}
+		],
+		"categories": [
+			{
+				"id": 1,
+				"name": "General",
+				"name_key": "general",
+				"sort_key": "general",
+				"is_default": 1
+			},
+			{
+				"id": 2,
+				"name": "Tools",
+				"name_key": "tools",
+				"sort_key": "tools",
+				"is_default": 0
+			},
+			{
+				"id": 3,
+				"name": "Electronics",
+				"name_key": "electronics",
+				"sort_key": "electronics",
+				"is_default": 0
+			},
+			{
+				"id": 4,
+				"name": "Kitchen",
+				"name_key": "kitchen",
+				"sort_key": "kitchen",
+				"is_default": 0
+			},
+			{
+				"id": 5,
+				"name": "Documents",
+				"name_key": "documents",
+				"sort_key": "documents",
+				"is_default": 0
+			},
+			{
+				"id": 6,
+				"name": "Hobby",
+				"name_key": "hobby",
+				"sort_key": "hobby",
+				"is_default": 0
+			},
+			{
+				"id": 7,
+				"name": "Clothing",
+				"name_key": "clothing",
+				"sort_key": "clothing",
+				"is_default": 0
+			},
+			{
+				"id": 8,
+				"name": "Shoes",
+				"name_key": "shoes",
+				"sort_key": "shoes",
+				"is_default": 0
+			},
+			{
+				"id": 9,
+				"name": "Books",
+				"name_key": "books",
+				"sort_key": "books",
+				"is_default": 0
+			},
+			{
+				"id": 10,
+				"name": "Lighting",
+				"name_key": "lighting",
+				"sort_key": "lighting",
+				"is_default": 0
+			},
+			{
+				"id": 11,
+				"name": "Food",
+				"name_key": "food",
+				"sort_key": "food",
+				"is_default": 0
+			}
+		],
+		"items": [
+			{
+				"id": 1,
+				"name": "Hammer (steward)",
+				"location_id": 7,
+				"category_id": 2,
+				"quantity": 3,
+				"min_qty": 2,
+				"expires_on": "2027-03-31",
+				"value_cents": 1999,
+				"notes": "Claw hammer, wooden handle.",
+				"image": "b2c3d4e5f60718293a4b5c6d7e8f9012.jpg",
+				"serial": "SN-0042",
+				"barcode": "4006381333931",
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 2,
+				"name": "Apple",
+				"location_id": null,
+				"category_id": 11,
+				"quantity": 3,
+				"min_qty": 5,
+				"expires_on": "2026-06-10",
+				"value_cents": null,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-02-01 23:30:00"
+			},
+			{
+				"id": 3,
+				"name": "Saw",
+				"location_id": 4,
+				"category_id": 2,
+				"quantity": 2,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 4550,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-03-01 12:00:00"
+			},
+			{
+				"id": 4,
+				"name": "Screwdriver set",
+				"location_id": 8,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1250,
+				"notes": "philips",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-04-15 00:30:00"
+			},
+			{
+				"id": 5,
+				"name": "Milk",
+				"location_id": 6,
+				"category_id": 11,
+				"quantity": 0,
+				"min_qty": 1,
+				"expires_on": "2026-06-18",
+				"value_cents": 129,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-05-20 10:00:00"
+			},
+			{
+				"id": 6,
+				"name": "Notebook",
+				"location_id": null,
+				"category_id": null,
+				"quantity": 7,
+				"min_qty": null,
+				"expires_on": "2027-01-01",
+				"value_cents": null,
+				"notes": "A5 dotted",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 08:00:00"
+			},
+			{
+				"id": 7,
+				"name": "New lamp",
+				"location_id": 4,
+				"category_id": 2,
+				"quantity": 2,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1250,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 8,
+				"name": "Second lamp",
+				"location_id": 4,
+				"category_id": 2,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": null,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 9,
+				"name": "Third lamp",
+				"location_id": 4,
+				"category_id": null,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": null,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 10,
+				"name": "Attic thing",
+				"location_id": 9,
+				"category_id": null,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": null,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 11,
+				"name": "Comma price",
+				"location_id": null,
+				"category_id": null,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": 1250,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 12,
+				"name": "Json thing",
+				"location_id": null,
+				"category_id": null,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": null,
+				"notes": "",
+				"image": null,
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			},
+			{
+				"id": 13,
+				"name": "Photographed thing",
+				"location_id": 4,
+				"category_id": null,
+				"quantity": 1,
+				"min_qty": null,
+				"expires_on": null,
+				"value_cents": null,
+				"notes": "",
+				"image": "<stored>",
+				"serial": "",
+				"barcode": null,
+				"updated_at": "2026-06-15 09:00:00"
+			}
+		],
+		"tags": [
+			{
+				"id": 1,
+				"name": "winter",
+				"name_key": "winter",
+				"sort_key": "winter"
+			},
+			{
+				"id": 2,
+				"name": "Tools",
+				"name_key": "tools",
+				"sort_key": "Tools"
+			},
+			{
+				"id": 3,
+				"name": "light",
+				"name_key": "light",
+				"sort_key": "light"
+			}
+		],
+		"item_tags": [
+			{
+				"item_id": 1,
+				"tag_id": 1
+			},
+			{
+				"item_id": 1,
+				"tag_id": 2
+			},
+			{
+				"item_id": 7,
+				"tag_id": 3
+			}
+		],
+		"item_photos": [
+			{
+				"id": 2,
+				"item_id": 1,
+				"file": "b2c3d4e5f60718293a4b5c6d7e8f9012.jpg",
+				"position": 0
+			},
+			{
+				"id": 3,
+				"item_id": 1,
+				"file": "c3d4e5f60718293a4b5c6d7e8f90123.jpg",
+				"position": 1
+			},
+			{
+				"id": 4,
+				"item_id": 13,
+				"file": "<stored>",
+				"position": 0
+			}
+		],
+		"activity": [
+			{
+				"item_id": 7,
+				"item_name": "New lamp",
+				"action": "created",
+				"details": "{\"location\":\"Garage\",\"category\":\"Tools\",\"quantity\":2,\"tags\":[\"light\"]}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 8,
+				"item_name": "Second lamp",
+				"action": "created",
+				"details": "{\"location\":\"Garage\",\"category\":\"Tools\",\"quantity\":1}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 9,
+				"item_name": "Third lamp",
+				"action": "created",
+				"details": "{\"location\":\"Garage\",\"quantity\":1}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 10,
+				"item_name": "Attic thing",
+				"action": "created",
+				"details": "{\"location\":\"Attic loft\",\"quantity\":1}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 11,
+				"item_name": "Comma price",
+				"action": "created",
+				"details": "{\"quantity\":1}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 12,
+				"item_name": "Json thing",
+				"action": "created",
+				"details": "{\"quantity\":1}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 1,
+				"item_name": "Hammer",
+				"action": "edited",
+				"details": "{\"changes\":{\"tags\":[\"Tools, winter\",\"winter, Tools\"]}}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 1,
+				"item_name": "Hammer",
+				"action": "quantity",
+				"details": "{\"from\":1,\"to\":3}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 1,
+				"item_name": "Hammer",
+				"action": "edited",
+				"details": "{\"changes\":{\"tags\":[\"Tools, winter\",\"winter, Tools\"]}}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 1,
+				"item_name": "Hammer (steward)",
+				"action": "edited",
+				"details": "{\"changes\":{\"name\":[\"Hammer\",\"Hammer (steward)\"],\"tags\":[\"Tools, winter\",\"winter, Tools\"]}}",
+				"actor": "steward"
+			},
+			{
+				"item_id": 1,
+				"item_name": "Hammer (steward)",
+				"action": "edited",
+				"details": "{\"changes\":{\"tags\":[\"Tools, winter\",\"winter, Tools\"]}}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 1,
+				"item_name": "Hammer (steward)",
+				"action": "photo",
+				"details": "{\"change\":\"removed\"}",
+				"actor": "admin"
+			},
+			{
+				"item_id": 13,
+				"item_name": "Photographed thing",
+				"action": "created",
+				"details": "{\"location\":\"Garage\",\"quantity\":1,\"photo\":true}",
+				"actor": "admin"
+			}
+		],
+		"undo_tokens": [
+			{
+				"token": "<token>",
+				"action": "edit",
+				"label": "Saved “Hammer (steward)”",
+				"payload": "{\"items\":[{\"row\":{\"id\":1,\"name\":\"Hammer\",\"location_id\":7,\"quantity\":3,\"notes\":\"Claw hammer, wooden handle.\",\"image\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg\",\"search\":\"hammer\\nclaw hammer, wooden handle.\\nsn-0042\\n4006381333931\\nwinter\\ntools\",\"created_at\":\"2026-01-02 08:00:00\",\"updated_at\":\"2026-06-15 09:00:00\",\"category_id\":2,\"sort_key\":\"hammer\",\"value_cents\":1999,\"purchase_date\":\"2025-11-30\",\"serial\":\"SN-0042\",\"min_qty\":2,\"lent_to\":null,\"lent_at\":null,\"lent_due\":null,\"expires_on\":\"2027-03-31\",\"barcode\":\"4006381333931\",\"favourite\":1},\"tags\":[\"Tools\",\"winter\"],\"photos\":[{\"file\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg\",\"position\":0,\"created_at\":\"2026-06-15 09:00:00\"},{\"file\":\"b2c3d4e5f60718293a4b5c6d7e8f9012.jpg\",\"position\":1,\"created_at\":\"2026-06-15 09:00:00\"},{\"file\":\"c3d4e5f60718293a4b5c6d7e8f90123.jpg\",\"position\":2,\"created_at\":\"2026-06-15 09:00:00\"}],\"attachments\":[]}]}",
+				"files": "[]",
+				"created_at": "2026-06-15 09:00:00",
+				"expires_at": "2026-06-15 09:00:30"
+			},
+			{
+				"token": "<token>",
+				"action": "edit",
+				"label": "Saved “Hammer”",
+				"payload": "{\"items\":[{\"row\":{\"id\":1,\"name\":\"Hammer\",\"location_id\":7,\"quantity\":1,\"notes\":\"Claw hammer, wooden handle.\",\"image\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg\",\"search\":\"hammer claw\",\"created_at\":\"2026-01-02 08:00:00\",\"updated_at\":\"2026-01-02 08:00:00\",\"category_id\":2,\"sort_key\":\"hammer\",\"value_cents\":1999,\"purchase_date\":\"2025-11-30\",\"serial\":\"SN-0042\",\"min_qty\":2,\"lent_to\":null,\"lent_at\":null,\"lent_due\":null,\"expires_on\":\"2027-03-31\",\"barcode\":\"4006381333931\",\"favourite\":1},\"tags\":[\"Tools\",\"winter\"],\"photos\":[{\"file\":\"a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg\",\"position\":0,\"created_at\":\"2026-06-15 09:00:00\"},{\"file\":\"b2c3d4e5f60718293a4b5c6d7e8f9012.jpg\",\"position\":1,\"created_at\":\"2026-06-15 09:00:00\"},{\"file\":\"c3d4e5f60718293a4b5c6d7e8f90123.jpg\",\"position\":2,\"created_at\":\"2026-06-15 09:00:00\"}],\"attachments\":[]}]}",
+				"files": "[]",
+				"created_at": "2026-06-15 09:00:00",
+				"expires_at": "2026-06-15 09:00:30"
+			}
+		]
+	}
+}

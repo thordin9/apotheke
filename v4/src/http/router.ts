@@ -42,6 +42,7 @@ import { apiBranding } from "../branding";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
+import { itemSave } from "../catalog/item-save-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
@@ -266,6 +267,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::create", itemCreate],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::edit/$1", itemEdit],
+	// P2 S2.2e-3, D460: the save — `routes.generated.ts:183` (`create`, not `edit`: v3's own table,
+	// and `RoutePermission::need()`'s `/save` rule picks `edit` when the form posts an id).
+	// `:184` (`delete`) and `:185` (`undo`) stay 501 until `e-4`.
+	["\\Apotheke\\Catalog\\Controllers\\ItemController::save", itemSave],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],

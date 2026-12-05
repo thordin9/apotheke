@@ -28,6 +28,7 @@
 
 import { GuardFailed, runUnit } from "../db/guard";
 import { fold, natKey } from "../db/natural-key";
+import { REF_ID, type Ref } from "../db/ref";
 import { type Sql, type Statement, statement } from "../db/sql";
 
 /** One tag with its item count, as `inUse()` answers it. */
@@ -66,10 +67,14 @@ export const inUse = async (sql: Sql): Promise<TagCount[]> => {
  * `unit` is a caller's unit of work, when there is one: the statements are appended to it in v3's
  * order and the caller flushes them. Otherwise they are flushed here, as one unit keyed the way v3
  * keys it (`:122-123`).
+ *
+ * `itemId` may be a `Ref` instead of a number: a save that CREATES the item cannot know its id before
+ * the batch runs, and v3 passes `$ref` for exactly that case (`ItemRepository::saveRef()` `:167`).
+ * The two statements that name the item then read the id back from `uow_refs` (`db/ref.ts`).
  */
 export const set = async (
 	sql: Sql,
-	itemId: number,
+	itemId: number | Ref,
 	names: readonly string[],
 	now: string,
 	unit?: Statement[],
@@ -86,11 +91,13 @@ export const set = async (
 			),
 		);
 	}
-	steps.push(statement("DELETE FROM item_tags WHERE item_id = ?", [itemId]));
+	const ofItem = typeof itemId === "number" ? "?" : REF_ID;
+	const item = typeof itemId === "number" ? [itemId] : [itemId.ulid];
+	steps.push(statement(`DELETE FROM item_tags WHERE item_id = ${ofItem}`, item));
 	for (const key of keys.keys()) {
 		steps.push(
-			statement("INSERT INTO item_tags (item_id, tag_id) SELECT ?, id FROM tags WHERE name_key = ?", [
-				itemId,
+			statement(`INSERT INTO item_tags (item_id, tag_id) SELECT ${ofItem}, id FROM tags WHERE name_key = ?`, [
+				...item,
 				key,
 			]),
 		);

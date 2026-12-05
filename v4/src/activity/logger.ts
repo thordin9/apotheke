@@ -18,11 +18,13 @@
 // writes (`{from,to,reason}`, `{changes:{…},reason}`) are built by their callers in insertion order,
 // which is the order PHP's arrays keep and the order `JSON.stringify` prints.
 
-import { type Sql, statement } from "../db/sql";
+import { REF_ID, type Ref } from "../db/ref";
+import { type Sql, type Statement, statement } from "../db/sql";
 
 /** One row of `activity`, as `row()` `:47-57` builds it. */
 export interface ActivityRow {
-	readonly itemId: number | null;
+	/** A `Ref` when the row describes an item the same batch is creating (`db/ref.ts`). */
+	readonly itemId: number | Ref | null;
 	readonly itemName: string;
 	readonly action: string;
 	readonly details: Record<string, unknown>;
@@ -38,27 +40,26 @@ export class ActivityLogger {
 
 	/** `log()` `:32-35`: one row, its own INSERT. A failure throws — nothing to roll back with. */
 	async log(sql: Sql, row: ActivityRow): Promise<void> {
-		await sql.batch([statement(INSERT, params(row, this.now, this.actor()))]);
+		await sql.batch([insert(row, this.now, this.actor())]);
 	}
 
 	/**
 	 * `queue()` `:38-41`: the same row, appended to a unit the caller is already building, so it is
 	 * written with that unit's other steps or not at all.
 	 */
-	queue(unit: ReturnType<typeof statement>[], row: ActivityRow): void {
-		unit.push(statement(INSERT, params(row, this.now, this.actor())));
+	queue(unit: Statement[], row: ActivityRow): void {
+		unit.push(insert(row, this.now, this.actor()));
 	}
 }
 
-const INSERT =
-	"INSERT INTO activity (item_id, item_name, action, details, created_at, actor) VALUES (?,?,?,?,?,?)";
-
-/** `row()` `:47-57`, in the table's column order. */
-const params = (row: ActivityRow, now: string, actor: string | null): readonly unknown[] => [
-	row.itemId,
-	row.itemName,
-	row.action,
-	JSON.stringify(row.details),
-	now,
-	actor,
-];
+/** `row()` `:47-57`, in the table's column order — `item_id` as a value, or read back from a ref. */
+const insert = (row: ActivityRow, now: string, actor: string | null): Statement =>
+	typeof row.itemId === "object" && row.itemId !== null
+		? statement(
+				`INSERT INTO activity (item_id, item_name, action, details, created_at, actor) VALUES (${REF_ID},?,?,?,?,?)`,
+				[row.itemId.ulid, row.itemName, row.action, JSON.stringify(row.details), now, actor],
+			)
+		: statement(
+				"INSERT INTO activity (item_id, item_name, action, details, created_at, actor) VALUES (?,?,?,?,?,?)",
+				[row.itemId, row.itemName, row.action, JSON.stringify(row.details), now, actor],
+			);

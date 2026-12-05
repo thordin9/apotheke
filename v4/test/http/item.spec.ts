@@ -1,9 +1,9 @@
 // Citations (D168/D172): every `modules/` path below is read at `5d65939e^`, the last commit before
 // the PHP app was retired; the answers are v3's own bytes, captured at `785fc514`.
 //
-// The item page, end to end (plan §5 S2.2e-1, D443): v3's `ItemController::show()` `:56-81` and
-// `missing()` `:370-376` over `ItemRepository`'s reads (get `:68`, read `:76-107`, photos `:108-112`,
-// attachments `:114-120`), `ActivityLog::list()` `:32-47`, `ItemView::item()` `:61-193` with its ten
+// The item page, end to end (plan §5 S2.2e-1, D443): v3's `ItemController::show()` `:56-80` and
+// `missing()` `:329-335` over `ItemRepository`'s reads (get `:68`, read `:76-105`, photos `:108-111`,
+// attachments `:114-118`), `ActivityLog::list()` `:32-47`, `ItemView::item()` `:61-193` with its ten
 // helpers, and `Favourites::record()` `:89-130` — the one page that records a view.
 //
 // The oracle is `php-item.json`, produced by `v4/scripts/gen-item-fixture.sh` from the running app with

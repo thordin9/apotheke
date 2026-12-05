@@ -608,12 +608,29 @@ const permissionRefused = (ctx: Ctx, verdict: string): Response => {
 	return pageError(ctx, 403, verdict, {}, ERROR_PAGE_CACHE);
 };
 
+/**
+ * `RoutePermission::need()`'s one post-dependent rule (`:97-102`): `POST /save` is `create` for a NEW
+ * item and `edit` for an existing one, read from the posted `id` through PHP's `(int)` cast — an
+ * empty array is 0, a one-member array is 1. The route table records `create` (the route's own
+ * option, `app/Config/Routes.php:84`), so this is the half the table cannot hold, and the capture
+ * proves it: a role with `create` and not `edit` is refused (`php-save.json:saveMakerEdits`, 403).
+ */
+const routeNeed = (ctx: Ctx): string | null => {
+	const need = ctx.route?.permission ?? null;
+	if (need !== "create" || ctx.route?.path !== "save") {
+		return need;
+	}
+	const all = ctx.post.all("id");
+	const id = all.length > 1 ? 1 : Number.parseInt(all[0] ?? "", 10);
+	return (Number.isNaN(id) ? 0 : id) > 0 ? "edit" : "create";
+};
+
 const permission: Filter = {
 	before: (ctx) => {
 		if (ctx.route === null) {
 			return null;
 		}
-		const need = ctx.route.permission;
+		const need = routeNeed(ctx);
 		if (need === null) {
 			// `PermissionFilter` refuses a route without the option to everyone (fail closed).
 			return problem(

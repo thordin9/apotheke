@@ -2,10 +2,10 @@
 // the PHP app was retired.
 //
 // One item, its photos and its attachments (plan §5 S2.2e-1): `modules/Catalog/Items/ItemRepository.php`
-// — `COLS` `:33`, `FROM` `:35`, `get()` `:68` with `read()` `:76-107`, `photos()` `:108-112` and
-// `attachments()` `:114-120` — plus `PhotoRepository::list()` `:59-66` (`ORDER BY position, id`, cover
-// first). The write half of the repository (`save()` `:127`, `saveRef()` `:141-266`, `delete()`
-// `:312-350`) is S2.2e-3/e-4 and is not here.
+// — `COLS` `:33`, `FROM` `:35`, `get()` `:68` with `read()` `:76-105`, `photos()` :108-111` and
+// `attachments()` :114-118` — plus `PhotoRepository::list()` `:59-66` (`ORDER BY position, id`, cover
+// first). The write half of the repository (`save()` `:127`, `saveRef()` `:141-255`, `delete()`
+// `:312-348`) is S2.2e-3/e-4 and is not here.
 //
 // `get()`'s per-request cache (`ReadCache::remember('items.get.<id>', [items, item_tags, tags,
 // locations, categories])`, `:70-74`) has no equivalent in v4: there is no read cache in this runtime
@@ -58,7 +58,7 @@ export interface ItemFull extends Record<string, unknown> {
 const nullableInt = (value: unknown): number | null =>
 	value === null || value === undefined ? null : Number(value);
 
-/** `get()` `:68` / `read()` `:76-107`: the row with its names, typed numbers and tags, or `null`. */
+/** `get()` `:68` / `read()` `:76-105`: the row with its names, typed numbers and tags, or `null`. */
 export const getItem = async (sql: Sql, id: number): Promise<ItemFull | null> => {
 	const rows = await sql.all(statement(`SELECT ${COLS} ${FROM} WHERE i.id = ?`, [id]));
 	const row = rows[0];
@@ -101,7 +101,7 @@ export interface ItemPhoto {
 	readonly position: number;
 }
 
-/** `photos()` `:108-112`. */
+/** `photos()` :108-111`. */
 export const itemPhotos = async (sql: Sql, itemId: number): Promise<ItemPhoto[]> => {
 	const rows = await sql.all(
 		statement("SELECT id, file, position FROM item_photos WHERE item_id = ? ORDER BY position, id", [itemId]),
@@ -113,7 +113,7 @@ export const itemPhotos = async (sql: Sql, itemId: number): Promise<ItemPhoto[]>
 	}));
 };
 
-/** One attachment, as `attachments()` `:114-120` reshapes the row. */
+/** One attachment, as `attachments()` :114-118` reshapes the row. */
 export interface ItemAttachment {
 	readonly id: number;
 	readonly name: string;
@@ -122,7 +122,7 @@ export interface ItemAttachment {
 	readonly file: string;
 }
 
-/** `attachments()` `:114-120`: `ORDER BY id`, the five fields the page prints. */
+/** `attachments()` :114-118`: `ORDER BY id`, the five fields the page prints. */
 export const itemAttachments = async (sql: Sql, itemId: number): Promise<ItemAttachment[]> => {
 	const rows = await sql.all(
 		statement("SELECT id, file, name, mime, size FROM item_attachments WHERE item_id = ? ORDER BY id", [
