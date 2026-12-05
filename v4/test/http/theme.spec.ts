@@ -316,6 +316,23 @@ const send = async (
 const normaliseCookie = (line: string): string =>
 	line.startsWith("theme=") ? line.replace(/expires=[^;]+/, "expires=<expires>") : line;
 
+/**
+ * D500: one answer as the pair comparison sees it — every header except `set-cookie`, and the cookie
+ * lines through `normaliseCookie`. The session cookie's `expires` is the one value the fixture says it
+ * cannot pin (D451's class), so a strict compare of two live answers fails on it and on nothing the app
+ * decides. The two proving cases below keep this honest: an `expires`-only drift must still compare
+ * equal, and a real attribute drift must not.
+ */
+const pairView = (headers: Headers | undefined): { headers: [string, string][]; cookies: string[] } => {
+	const plain: [string, string][] = [];
+	for (const [name, value] of headers?.entries() ?? []) {
+		if (name !== "set-cookie") {
+			plain.push([name, value]);
+		}
+	}
+	return { headers: plain, cookies: cookieLines(headers ?? new Headers()).map(normaliseCookie) };
+};
+
 /** Every `Set-Cookie` line of an answer, in the order sent. */
 const cookieLines = (headers: Headers): readonly string[] => {
 	const all = headers.getSetCookie?.() ?? [];
@@ -482,7 +499,12 @@ describe("POST /theme", () => {
 			const host = played.seen.themeBackHost;
 			const slash = played.seen.themeBackSlash;
 			expect(host?.status).toBe(slash?.status);
-			expect([...(host?.headers.entries() ?? [])]).toEqual([...(slash?.headers.entries() ?? [])]);
+			// D500: the pair is one answer in everything the APP decides. Comparing the raw
+			// `headers.entries()` compared the one value `php-theme.json` already declares unknowable —
+			// the session cookie's `expires` — through a path the capture's own `check()` normalises.
+			// One oracle per spec: the header list without `set-cookie`, and the cookies through the
+			// same `normaliseCookie` the capture compare uses.
+			expect(pairView(host?.headers)).toEqual(pairView(slash?.headers));
 			expect(ANSWERS.themeBackHost?.bodySha256).toBe(ANSWERS.themeBackSlash?.bodySha256);
 			// A list where `back` belongs is the same 422 the list `theme` gets.
 			check("themeBackArray", played);
@@ -490,6 +512,27 @@ describe("POST /theme", () => {
 		},
 		SLOW_TEST_MS,
 	);
+
+	it("the pair comparison ignores an `expires` drift and still sees an attribute drift (D500)", () => {
+		const cookie = (expires: string, attributes: string): Headers => {
+			const answer = new Headers();
+			answer.set("location", "/");
+			answer.append("set-cookie", `theme=dark; expires=${expires}; ${attributes}`);
+			return answer;
+		};
+		const base = cookie("Mon, 01 Jan 2027 00:00:00 GMT", "Max-Age=34560000; path=/; SameSite=Lax");
+		// The date is the wall clock's on every request: a different one is still the same answer.
+		expect(
+			pairView(cookie("Tue, 02 Feb 2027 01:02:03 GMT", "Max-Age=34560000; path=/; SameSite=Lax")),
+		).toEqual(pairView(base));
+		// A real attribute is the app's decision: both drifts must be seen.
+		expect(pairView(cookie("Mon, 01 Jan 2027 00:00:00 GMT", "Max-Age=1; path=/; SameSite=Lax"))).not.toEqual(
+			pairView(base),
+		);
+		expect(
+			pairView(cookie("Mon, 01 Jan 2027 00:00:00 GMT", "Max-Age=34560000; path=/x; SameSite=Lax")),
+		).not.toEqual(pairView(base));
+	});
 
 	it(
 		"answers a fetch {ok, theme} at 200, and the page after it reads the cookie the fetch set",
