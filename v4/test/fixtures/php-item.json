@@ -5,7 +5,7 @@
 	"environment": {
 		"publicBase": "http://127.0.0.1:8099",
 		"clock": "2026-06-15T09:00:00Z",
-		"timezone": "UTC"
+		"timezone": "Europe/Athens"
 	},
 	"sources": {
 		"modules/Catalog/Controllers/ItemController.php": "5039b937be89f0ead5fde5d0e3816746d29d0edfeca2bcd895d15e8fbeeb8e62",

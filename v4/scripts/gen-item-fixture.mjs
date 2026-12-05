@@ -209,7 +209,9 @@ const fixture = {
 	environment: {
 		publicBase: readFileSync(join(cap, "base.txt"), "utf8"),
 		clock: "2026-06-15T09:00:00Z",
-		timezone: "UTC",
+		// The app's `timezone` setting, read from the export above — not assumed: v3's default is
+		// Europe/Athens, and the history times it prints are that zone's, not UTC's.
+		timezone: String(exported.timezone ?? ""),
 	},
 	sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 	state,
