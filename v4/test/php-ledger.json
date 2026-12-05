@@ -519,9 +519,9 @@
    "path": "tests/Modules/Core/D1HostedImportTest.php",
    "methods": 7,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "import on the hosted database: a failed commit resumes without importing a line twice, preview writes nothing, skip-vs-refuse, a line another run imported is skipped untouched, a line lends in its batch, racing commits import each line once, and the page and API stop answering 501. App behaviour for the import slice (D115).",
+   "state": "ported",
+   "target": "v4/test/import-export/import-engine.spec.ts",
+   "note": "S5c-1: seven methods. `:125` (a commit that failed on a line resumes without importing a line twice), `:163` (the preview writes nothing), `:175` (errors without skip import nothing, with skip the rest goes in) and `:198` (a line another run imported is skipped untouched) are named cases in `v4/test/import-export/import-engine.spec.ts`; `:214` (a line lends in its batch) is that file's lent case; `:282` (the page and API stop answering 501) is `v4/test/http/import-web.spec.ts` plus S5b's `api-imports.spec.ts` — it calls the page's `index()` and `ImportsController::create()`, never the API commit row. `:248` (racing commits import each line once) is carried by the marker's guard and asserted sequentially: a second commit of the same import writes nothing and the line markers stay one per line (a Durable Object test cannot interleave two commits).",
    "kind": "retired"
   },
   {
@@ -980,7 +980,7 @@
    "dataProviders": 6,
    "state": "scheduled",
    "target": "P5",
-   "note": "CSV import and export",
+   "note": "Scheduled: the job (`POST /api/v1/imports/{id}/commit`, 202 + `Location`) is S5c-2. Its six methods run on `commitRows()`, which S5c-1 landed, but the tested surface — the queue hand-off and the job's own checkpoints — is not there yet.",
    "kind": "retired"
   },
   {
@@ -998,7 +998,7 @@
    "dataProviders": 5,
    "state": "scheduled",
    "target": "P5",
-   "note": "CSV import and export",
+   "note": "STAYS SCHEDULED as a NAMED NON-FLIP (D497). `:120` asserts v3's non-hosted all-or-nothing run — one transaction with a `SAVEPOINT imp_row` per row — and v4 has no transaction to nest one in (`src/db/sql.ts:5-7`); its replacement, `commitRows()` on every backend, is v4's own case in `v4/test/import-export/import-engine.spec.ts` (a mid-run marker keeps its line and a re-commit imports no line twice). `:52` and `:104` assert `hold()`'s row lock, which D257 ruled has no v4 subject.",
    "kind": "retired"
   },
   {
@@ -1527,18 +1527,18 @@
    "path": "tests/Unit/Ci4ImportExportParityTest.php",
    "methods": 1,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "import/export parity",
+   "state": "ported",
+   "target": "v4/test/import-export/import-engine.spec.ts",
+   "note": "S5c-1: `:24` — an import's rows come back out of `CsvExport::lines()` byte for byte (the header is v3's own, the file starts with its BOM) and the exported file re-imports with the same headers, its `id` column updating the item and finding no change. `v4/test/import-export/import-engine.spec.ts`.",
    "kind": "retired"
   },
   {
    "path": "tests/Unit/Ci4ImportHtmlScopeTest.php",
    "methods": 6,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "import HTML scope",
+   "state": "ported",
+   "target": "v4/test/http/import-web.spec.ts",
+   "note": "S5c-1: six methods, all in `v4/test/http/import-web.spec.ts`. `:46` (the uploader and an admin get through) is the replay's own sequence; `:63` (another user gets the unknown id's answer everywhere) is its scope case — GET, HEAD and both POSTs answer the unknown id's body byte for byte, 419 first without a token; `:91` (the history lists only your own unless you are an admin) is `homeEd` against `homeFinal`; `:106` (writes still need consent) is its 403; `:117` and `:136` are the guest pair (no imports, no upload form, v3's GUEST_UPLOAD at 403).",
    "kind": "retired"
   },
   {
@@ -1547,16 +1547,16 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P5",
-   "note": "import race",
+   "note": "S5c-1: NOT PORTED, and the method is the reason. `:23` asserts a second submit WAITS more than half a second for the first (`assertGreaterThan(0.5, $waited)`), because v3's `run()` takes the import's row with a write lock before its first read (`Imports::hold()` `:859-873`). v4 has no row lock — the unit of work is a batch and the marker's guard is the serialiser (D234/D257) — so that assertion has no v4 subject. What the marker does reproduce (a second submit imports nothing and answers 303 `?done=1`) is asserted in `v4/test/import-export/import-engine.spec.ts`, and the row stays scheduled until a lock exists.",
    "kind": "retired"
   },
   {
    "path": "tests/Unit/Ci4ImportSweepTest.php",
    "methods": 1,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "import sweep",
+   "state": "ported",
+   "target": "v4/test/import-export/import-engine.spec.ts",
+   "note": "S5c-1: `:17` — a listing sweeps a day-old upload's file and keeps a newer one, the row stays and opening it is v3's 410, and an upload sweeps too. `v4/test/import-export/import-engine.spec.ts`.",
    "kind": "retired"
   },
   {

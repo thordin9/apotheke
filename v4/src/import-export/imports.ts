@@ -1,13 +1,22 @@
-// `modules/ImportExport/Imports.php`, 975 lines / 37 methods, read at `5d65939e^` (plan §5 Phase 5
-// S5b, D248/D255). **This is the simulation quarter only.** v3's `preview()` `:775-806` calls the same
-// `row()` `:617-722` the real run does, with `$sim` set: a dry run that writes nothing because every
-// write sits behind `$sim === null`, and stand-in ids for what a real run would create count *down*
-// from -1. So the slice below is the read side plus `row()`'s `$sim` branch; **S5c is the two
-// `$sim === null` branches** (`row()`'s save and loan), `run()` `:368`, `commitRows()` `:462`,
-// `errorLine()` `:532`, `hostedLine()` `:549`, `summary()` `:585`, `commit()` `:904`,
-// `commitHosted()` `:932`, `rowErrors()` `:948`, `summaryText()` `:954`, `ImportCommitJob` and the
-// `/import` page. None of those is stubbed here: a stub that answers would make the next reader think
-// the write side exists.
+// `modules/ImportExport/Imports.php`, 975 lines / 37 methods, read at `5d65939e^` (plan §5 Phase 5).
+// S5b (D248/D255) carried the read side and `row()`'s `$sim` branch — v3's `preview()` `:775-806` calls
+// the same `row()` `:617-722` the real run does, with `$sim` set: a dry run that writes nothing because
+// every write sits behind `$sim === null`, and stand-in ids for what a real run would create count
+// *down* from -1. **S5c-1 (D496) added the write half**: `row()`'s `$sim === null` branches (the save
+// and the loan), `commitRows()` `:462`, `errorLine()` `:532`, `summary()` `:585`, `commit()` `:904`,
+// `rowErrors()` `:948`, `summaryText()` `:954`, and the `/import` pages (`import-page.ts`). `S5c-2` —
+// `POST /api/v1/imports/{id}/commit`, `ImportCommitJob` and the queue hand-off — is not here, and
+// neither is `run()` `:368` or `commitHosted()` `:932`: see the divergence below.
+//
+// **D497's divergence, in one place.** v3 has TWO commit bodies — `run()` `:368-442`, one transaction
+// with a `SAVEPOINT imp_row` per line on its own database, and `commitRows()` `:462-529`, one
+// transaction per line with the `import_rows` marker, on the hosted one. v4 has one, the marker's, on
+// every backend (`sql.batch()` is the unit of work and there is no `begin()` to nest a savepoint in,
+// `db/sql.ts:5-7`), so `run()`/`commitHosted()` have no v4 subject and `ImportsTest`'s all-or-nothing
+// case stays scheduled as a NAMED NON-FLIP. The cost, where a reader meets it: on a self-hosted
+// install a commit that fails on line 5 leaves lines 1-4 imported and a new commit resumes, where v3
+// rolled back and imported nothing. `commit()` below is v3's hosted body (`commitHosted()`), and the
+// per-line shape is pinned by `test/import-export/import-engine.spec.ts`.
 //
 // What is carried, method for method:
 //
@@ -49,6 +58,7 @@
 // because it throws `UserError`, which lives in `auth/users.ts` — and that file imports
 // `platform/text.ts` for `cleanLine()`, so the other way round would be a cycle.
 
+import { ActivityLogger } from "../activity/logger";
 import { UserError } from "../auth/users";
 import {
 	barcode,
@@ -61,10 +71,15 @@ import {
 	phpInt,
 	purchaseDate,
 } from "../catalog/item-input";
+import { saveItem } from "../catalog/item-save";
+import { GuardFailed, guard, runUnit } from "../db/guard";
+import { dropRefs, type Ref } from "../db/ref";
+import type { Statement } from "../db/sql";
 import { type Row, type Sql, statement } from "../db/sql";
 import type { Blobs } from "../platform/blobs";
 import { todayIn, tomorrowIn } from "../platform/calendar";
 import { cleanLine, fold } from "../platform/text";
+import { setParent, create as taxonomyCreate, get as taxonomyGet } from "../taxonomy/repo";
 import { type ParsedCsv, parse } from "./cells";
 
 /** `Imports::MAX_BYTES`: the largest CSV an upload may carry. */
@@ -127,6 +142,26 @@ interface Sim {
 	category: Record<string, number>;
 	items: Map<number, Row>;
 	next: number;
+}
+
+/** What a real row leaves for the caller's one batch (`$later`): the item and its loan. */
+interface Later {
+	item: {
+		readonly existing: Row | null;
+		readonly input: Record<string, unknown>;
+		readonly lend: boolean;
+		readonly lentTo: string;
+		readonly due: string | null;
+	} | null;
+}
+
+/** `commitRows()`'s answer — v3's `summary()` `:585-600`. */
+export interface Summary {
+	created: number;
+	updated: number;
+	unchanged: number;
+	skipped: number;
+	made: Made;
 }
 
 /** What a client sent as the multipart `file` field, or null when there was none. */
@@ -266,11 +301,16 @@ export const key = (id: number): string => `tmp/import-${id}.csv`;
  * minus the columns only the item page shows (`image`, `favourite`, `created_at`, `updated_at`, the
  * joined names). */
 const ITEM_COLS =
-	"i.id, i.name, i.location_id, i.category_id, i.quantity, i.min_qty, i.expires_on, i.notes, i.value_cents, i.lent_to, i.lent_at, i.lent_due, i.purchase_date, i.serial, i.barcode";
+	"i.id, i.name, i.location_id, l.name AS location, i.category_id, c.name AS category, i.quantity, i.min_qty, i.expires_on, i.notes, i.value_cents, i.lent_to, i.lent_at, i.lent_due, i.purchase_date, i.serial, i.barcode";
+
+/** `ItemRepository::FROM` `:64`: the two names the change log prints (`saveItem()`'s compare and its
+ * `moved` entry read them, so a row without them records a spurious `category` change). */
+const ITEM_FROM =
+	"FROM items i LEFT JOIN locations l ON l.id = i.location_id LEFT JOIN categories c ON c.id = i.category_id";
 
 /** `ItemRepository::get()` for the import: the row `row()` reads, or null for an unknown id. */
 const itemRow = async (sql: Sql, id: number): Promise<Row | null> => {
-	const rows = await sql.all(statement(`SELECT ${ITEM_COLS} FROM items i WHERE i.id = ?`, [id]));
+	const rows = await sql.all(statement(`SELECT ${ITEM_COLS} ${ITEM_FROM} WHERE i.id = ?`, [id]));
 	const row = rows[0];
 	if (row === undefined) {
 		return null;
@@ -460,7 +500,12 @@ export class Imports {
 	}
 
 	/** `Imports::location()`: a location by name or path, created when allowed. */
-	private async location(v: string, create: boolean, made: string[], sim: Sim): Promise<number | null> {
+	private async location(
+		v: string,
+		create: boolean,
+		made: string[],
+		sim: Sim | null,
+	): Promise<number | null> {
 		const parts = v
 			.split(/\s*(?:›|>|\/)\s*/u)
 			.map((p) => cleanLine(p, 120))
@@ -481,6 +526,10 @@ export class Imports {
 			const r = await this.create("location", p, sim);
 			if (r.created) {
 				made.push(r.name);
+				// `:347-349`: a dry run only notes the parent, a real run writes it.
+				if (parent !== null && sim === null) {
+					await setParent(this.sql, r.id, parent);
+				}
 			}
 			parent = r.id;
 		}
@@ -508,7 +557,7 @@ export class Imports {
 		for (const [n, r] of rows.entries()) {
 			const held = { name: "" };
 			try {
-				const state = await this.row(r, col, create, tomorrow, knownTags, out, held, sim);
+				const state = await this.row(r, col, create, tomorrow, knownTags, out, held, sim, null);
 				out.rows.push({ line: n + 2, state, name: held.name, error: "" });
 			} catch (error) {
 				if (!(error instanceof UserError)) {
@@ -523,9 +572,16 @@ export class Imports {
 	}
 
 	/**
-	 * `Imports::row()`'s `$sim` branch: read one CSV row, find or (when allowed) create its location,
-	 * category and tags, and say what saving it would do — `new`, `update` or `same`. `$sim` null is
-	 * S5c's (the save and the loan); the dry run never takes it, and nothing here pretends to.
+	 * `Imports::row()` `:617-722`, whole: read one CSV row, find or (when allowed) create its
+	 * location, category and tags, and say what saving it would do — `new`, `update` or `same`.
+	 *
+	 * `sim` non-null is the dry run (`preview()`, and the probe pass `commitRows()` does before it
+	 * writes): stand-in ids below 0, the saved item kept in the ledger, nothing written.
+	 *
+	 * `sim` null is the real pass: `location()`/`create()` write the entry now (each its own unit,
+	 * which a retry finds again — `hostedLine()` `:549-578`), and the item's save and its loan are
+	 * LEFT in `later` for the caller's one batch. That is v3's `$defer` and `$later` closure, and it
+	 * is why the item, its tags, its history, its loan and the line's marker are one unit.
 	 */
 	private async row(
 		r: readonly string[],
@@ -535,7 +591,8 @@ export class Imports {
 		knownTags: Record<string, boolean>,
 		out: Run,
 		name: { name: string },
-		sim: Sim,
+		sim: Sim | null,
+		later: Later | null,
 	): Promise<string> {
 		const get = (k: string): string => {
 			const index = col[k];
@@ -547,7 +604,7 @@ export class Imports {
 			if (!/^[0-9]+$/.test(id)) {
 				throw new UserError("ID must be a number.", 422);
 			}
-			existing = sim.items.get(Number(id)) ?? (await itemRow(this.sql, Number(id)));
+			existing = sim?.items.get(Number(id)) ?? (await itemRow(this.sql, Number(id)));
 		}
 		const cleaned = cleanLine(get("name"), Number.MAX_SAFE_INTEGER);
 		name.name = cleaned;
@@ -634,27 +691,32 @@ export class Imports {
 			out.unchanged++;
 			return "same";
 		}
-		if (lend) {
-			checkLend(lentTo, due, todayIn(this.options.zone, this.options.now));
-		}
-		if (existing !== null) {
-			// A later row with this id sees the saved item.
-			const merged: Row = {
-				tags: inFields.tags.map((t) => ({ name: t })),
-				lent_to: lend ? lentTo : (existing.lent_to ?? null),
-				barcode: barcode(inFields.barcode),
-			};
-			for (const [k, v] of Object.entries(inFields)) {
-				if (!(k in merged)) {
-					merged[k] = v;
-				}
+		if (sim !== null) {
+			if (lend) {
+				checkLend(lentTo, due, todayIn(this.options.zone, this.options.now));
 			}
-			for (const [k, v] of Object.entries(existing)) {
-				if (!(k in merged)) {
-					merged[k] = v;
+			if (existing !== null) {
+				// A later row with this id sees the saved item.
+				const merged: Row = {
+					tags: inFields.tags.map((t) => ({ name: t })),
+					lent_to: lend ? lentTo : (existing.lent_to ?? null),
+					barcode: barcode(inFields.barcode),
+				};
+				for (const [k, v] of Object.entries(inFields)) {
+					if (!(k in merged)) {
+						merged[k] = v;
+					}
 				}
+				for (const [k, v] of Object.entries(existing)) {
+					if (!(k in merged)) {
+						merged[k] = v;
+					}
+				}
+				sim.items.set(int(existing.id), merged);
 			}
-			sim.items.set(int(existing.id), merged);
+		} else if (later !== null) {
+			// `$sim === null && $defer`: the save and the loan are the caller's unit, not ours.
+			later.item = { existing, input: inFields, lend, lentTo, due };
 		}
 		if (existing !== null) {
 			out.updated++;
@@ -665,8 +727,12 @@ export class Imports {
 	}
 
 	/** `Imports::find()`: the dry run's stand-in first, then the database's. */
-	private async find(kind: "location" | "category", name: string, sim: Sim): Promise<{ id: number } | null> {
-		const made = sim[kind][fold(cleanLine(name, 120))];
+	private async find(
+		kind: "location" | "category",
+		name: string,
+		sim: Sim | null,
+	): Promise<{ id: number } | null> {
+		const made = sim === null ? undefined : sim[kind][fold(cleanLine(name, 120))];
 		return made === undefined ? taxonomyFind(this.sql, kind, name) : { id: made };
 	}
 
@@ -674,11 +740,16 @@ export class Imports {
 	private async create(
 		kind: "location" | "category",
 		name: string,
-		sim: Sim,
+		sim: Sim | null,
 	): Promise<{ id: number; name: string; created: boolean }> {
 		const ex = await this.find(kind, name, sim);
 		if (ex !== null) {
 			return { id: ex.id, name, created: false };
+		}
+		// `$sim === null`: the real write, `TaxonomyRepository::create()` `:127-139` — the entry and
+		// the stored row with that key if another row already holds it.
+		if (sim === null) {
+			return taxonomyCreate(this.sql, kind, name, this.stamp());
 		}
 		const cleaned = cleanLine(name, 120);
 		sim.next -= 1;
@@ -696,11 +767,354 @@ export class Imports {
 		return known;
 	}
 
+	/**
+	 * `Imports::commit()` `:904-922`: the real import, after a preview. Null: another submit imported it
+	 * first (`done_before`).
+	 *
+	 * v3 has two bodies — a run-wide transaction on its own database, `commitRows()` line by line on
+	 * the hosted one — and v4 has ONE, the per-line one, on every backend (D497): `sql.batch()` is the
+	 * unit of work and there is no `begin()` to nest a savepoint in (`db/sql.ts:5-7`). The dry run
+	 * still comes first, exactly as `commitHosted()` `:932-946` does it, so a file with errors and no
+	 * `skip_errors` imports nothing and answers v3's sentence.
+	 *
+	 * **The divergence, where a reader meets it (D497):** on a self-hosted install a commit that fails
+	 * on line 5 leaves lines 1-4 imported — each with its marker — and a new commit resumes where it
+	 * stopped, where v3 rolled the whole run back. v3's own hosted driver had the same behaviour, and
+	 * the compensating-delete alternative cannot restore an updated row's previous values.
+	 */
+	async commit(imp: ImportRecord): Promise<Summary | null> {
+		if (imp.status === "done") {
+			throw new UserError("This file was imported already.", 409);
+		}
+		const pre = await this.preview(imp);
+		if (pre.done_before) {
+			return null;
+		}
+		if (pre.errors > 0 && !imp.options.skip_errors) {
+			throw rowErrors(pre.errors);
+		}
+		return this.commitRows(imp);
+	}
+
+	/**
+	 * `Imports::commitRows()` `:462-529`: one line at a time, each its own unit with its
+	 * `import_rows` marker, so a run that stopped resumes at the first unmarked line and no line is
+	 * imported twice.
+	 *
+	 * v3 has a second loop for the hosted database (`hostedLine()` `:549-578`) and a per-line
+	 * transaction here; v4 has the hosted shape on every backend (D497), so this is the only loop and
+	 * `hostedLine()` has no separate body to port. The marker is claimed by a GUARD, not by
+	 * `affectedRows()`: `changes` is `null` on the DO driver (D26), and the guard is the same decision
+	 * — the unit aborts when another run's marker is already there (`db/guard.ts`).
+	 */
+	async commitRows(imp: ImportRecord): Promise<Summary> {
+		const id = imp.id;
+		const status = (
+			await this.sql.all(statement("SELECT status, result FROM imports WHERE id = ?", [id]))
+		)[0];
+		if (status === undefined) {
+			throw new UserError("Import not found.", 404);
+		}
+		if (String(status.status) === "done") {
+			// An earlier attempt (or the page) imported it: its recorded result, with the markers'
+			// counts filling anything the row does not carry (`:464-470`).
+			const done = decode(status.result);
+			return {
+				...(await this.summary(id)),
+				...(done !== null && typeof done === "object" ? (done as Partial<Summary>) : {}),
+			};
+		}
+		const { rows } = await this.rows(imp);
+		const col = columns(imp.mapping);
+		const create = imp.options.create;
+		const knownTags = await this.knownTags();
+		const tomorrow = tomorrowIn(this.options.zone, this.options.now);
+		for (const [n, r] of rows.entries()) {
+			await this.line(id, n + 2, r, col, create, tomorrow, knownTags);
+		}
+		const sum = await this.summary(id);
+		if (sum.skipped > 0 && !imp.options.skip_errors) {
+			throw new UserError("Some rows have errors. Fix the file, or commit again with skip_errors.", 422);
+		}
+		await this.sql.batch([
+			statement(
+				"UPDATE imports SET status = 'done', finished_at = ?, result = ? WHERE id = ? AND status <> 'done'",
+				[this.stamp(), JSON.stringify(sum), id],
+			),
+		]);
+		await this.options.blobs.delete(key(id));
+		return sum;
+	}
+
+	/**
+	 * One line of `commitRows()` (`hostedLine()` `:549-578`, and `commitRows()`'s own loop): a dry run
+	 * of the row first, writing nothing, so the line's error is v3's sentence and nothing is created
+	 * for a row that would fail; then the real pass — locations and categories created now, the item
+	 * and its loan left for one batch — and that batch is the marker's claim, the item's save, its
+	 * tags, its history, its loan and the marker, all or nothing.
+	 */
+	private async line(
+		id: number,
+		line: number,
+		r: readonly string[],
+		col: Readonly<Record<string, number>>,
+		create: boolean,
+		tomorrow: string,
+		knownTags: Record<string, boolean>,
+	): Promise<void> {
+		const held = await this.sql.all(
+			statement("SELECT 1 FROM import_rows WHERE import_id = ? AND line = ? AND state <> 'error'", [
+				id,
+				line,
+			]),
+		);
+		if (held.length > 0) {
+			return;
+		}
+		const tags = { ...knownTags };
+		try {
+			// 1. the probe: what `row()` would answer for this line, writing nothing (`:552-560`).
+			const probe = blank();
+			const name = { name: "" };
+			const sim: Sim = { location: {}, category: {}, items: new Map(), next: 0 };
+			await this.row(r, col, create, tomorrow, knownTags, probe, name, sim, null);
+			// The probe's "made" tags are put back: what the line MAKES is the real pass's answer, and
+			// the marker records it (`hostedLine()` `:558`, `$knownTags = $tags`).
+			for (const k of Object.keys(knownTags)) {
+				delete knownTags[k];
+			}
+			Object.assign(knownTags, tags);
+			// 2. for real: the locations and categories created above stay; the item and its loan are
+			//    left for the batch.
+			const out = blank();
+			const later: Later = { item: null };
+			const state = await this.row(r, col, create, tomorrow, knownTags, out, name, null, later);
+			const made = JSON.stringify(unique(out.made));
+			const steps: Statement[] = [
+				// The marker first, and only when no run has it: 0 rows for v3's `affectedRows() !== 1`
+				// is this guard, and the unit is rolled back either way (`db/guard.ts`).
+				guard("EXISTS (SELECT 1 FROM import_rows WHERE import_id = ? AND line = ? AND state <> 'error')", [
+					id,
+					line,
+				]),
+				statement(
+					`INSERT INTO import_rows (import_id, line, state, made) VALUES (?, ?, ?, ?)
+					 ON CONFLICT (import_id, line) DO UPDATE SET state = excluded.state, made = excluded.made, error = ''
+					 WHERE import_rows.state = 'error'`,
+					[id, line, state, made],
+				),
+			];
+			const refs: Ref[] = later.item === null ? [] : await this.itemSteps(steps, later.item);
+			if (refs.length > 0) {
+				steps.push(dropRefs(refs));
+			}
+			try {
+				await runUnit(this.sql, steps);
+			} catch (error) {
+				if (error instanceof GuardFailed) {
+					// Another run imported this line between the read and the batch: it keeps its
+					// marker and this run writes nothing (`:565-568`).
+					return;
+				}
+				throw error;
+			}
+		} catch (error) {
+			// The row's tags were rolled back with it; a line another run imported keeps that run's
+			// marker (`errorLine()`'s `WHERE import_rows.state = 'error'` `:533-536`).
+			for (const k of Object.keys(knownTags)) {
+				delete knownTags[k];
+			}
+			Object.assign(knownTags, tags);
+			if (!(error instanceof UserError)) {
+				throw error;
+			}
+			await this.errorLine(id, line, error.message);
+		}
+	}
+
+	/**
+	 * `ItemRepository::saveRef()` + `Loans::lendIn()`, as steps of the line's batch: the item (its own
+	 * INSERT or UPDATE, tags, history) and, when the row lends, the loan and its `lent` entry.
+	 *
+	 * **Lending is not a v4 module yet** (the `/lent` page and `POST item/{id}/(lend|return)` are a later
+	 * slice), so the two statements the import needs are carried here, in `lendSteps()` below, rather
+	 * than pretending a repository exists. They are `Loans::lendIn()` `:77-82` → `queueLend()` `:102-106`
+	 * verbatim; when the Lending slice lands they move there and this call keeps its shape.
+	 *
+	 * v3 puts `$later($uow)` after the marker and both in one unit; v4 appends the same steps to the
+	 * same batch, and the refs they claim are dropped at its end. The item's id is not known while a
+	 * create's batch is being built, and the import never needs it — the loan points at the ref.
+	 */
+	private async itemSteps(into: Statement[], item: NonNullable<Later["item"]>): Promise<Ref[]> {
+		const refs: Ref[] = [];
+		const saved = await saveItem({
+			sql: this.sql,
+			existing: item.existing as never,
+			input: item.input as never,
+			removeImage: false,
+			now: this.stamp(),
+			history: new ActivityLogger(() => this.options.actor, this.stamp()),
+			// The change log's `created` row names the location and category it went into
+			// (`ItemRepository::saveRef()` `:172-180`), read before the batch as `:186-189` does.
+			names: await this.namesOf(item),
+			into: { steps: into, refs },
+		});
+		if (item.lend) {
+			this.lendSteps(
+				into,
+				saved.ref ?? saved.id,
+				String(item.input.name ?? ""),
+				item.existing === null ? null : (item.existing.lent_to as string | null),
+				item.lentTo,
+				item.due,
+			);
+		}
+		return refs;
+	}
+
+	/**
+	 * `Loans::queueLend()` `:102-106`, as steps: `lendIn()` `:77-82` is `checked()` (`:84-100`) and
+	 * then this. `checked()` has already run in the probe pass (`checkLend()`), which is where a row's
+	 * refusal belongs; the lent date is `Calendar::today()`, because an import never posts one.
+	 *
+	 * An item created earlier in the same batch has no id yet, so both statements read it back from
+	 * the ref — which is why the caller's `dropRefs()` must be the batch's LAST statement.
+	 *
+	 * **A divergence, named:** v3 writes with `expect 1` and fails the unit when the item is not
+	 * there. v4's `changes` is `null` on the DO driver (D26), so the expectation has no subject;
+	 * the item either exists in this batch or the batch fails on its own guard.
+	 */
+	private lendSteps(
+		into: Statement[],
+		item: number | Ref,
+		name: string,
+		before: string | null,
+		to: string,
+		due: string | null,
+	): void {
+		const now = this.stamp();
+		const at = todayIn(this.options.zone, this.options.now);
+		const id = typeof item === "number" ? "?" : "(SELECT id FROM uow_refs WHERE ulid = ?)";
+		const owner = typeof item === "number" ? item : item.ulid;
+		into.push(
+			statement(`UPDATE items SET lent_to = ?, lent_at = ?, lent_due = ?, updated_at = ? WHERE id = ${id}`, [
+				to,
+				at,
+				due,
+				now,
+				owner,
+			]),
+		);
+		const details: Record<string, unknown> = { to, at };
+		if (due !== null) {
+			details.due = due;
+		}
+		if (before !== null) {
+			details.before = before;
+		}
+		into.push(
+			statement(
+				`INSERT INTO activity (item_id, item_name, action, details, created_at, actor) VALUES (${id},?,?,?,?,?)`,
+				[owner, name, "lent", JSON.stringify(details), now, this.options.actor],
+			),
+		);
+	}
+
+	/** The location and category names the history row prints, read before the batch. */
+	private async namesOf(item: NonNullable<Later["item"]>): Promise<{ location: string; category: string }> {
+		const id = item.input as { location_id?: number | null; category_id?: number | null };
+		const name = async (kind: "location" | "category", value: number | null | undefined): Promise<string> =>
+			value === null || value === undefined ? "" : ((await taxonomyGet(this.sql, kind, value))?.name ?? "");
+		return {
+			location: await name("location", id.location_id),
+			category: await name("category", id.category_id),
+		};
+	}
+
+	/** `Imports::errorLine()` `:532-536`: a line's error, keeping another run's marker. */
+	private async errorLine(id: number, line: number, error: string): Promise<void> {
+		await this.sql.batch([
+			statement(
+				`INSERT INTO import_rows (import_id, line, state, error) VALUES (?, ?, 'error', ?)
+				 ON CONFLICT (import_id, line) DO UPDATE SET error = excluded.error WHERE import_rows.state = 'error'`,
+				[id, line, error],
+			),
+		]);
+	}
+
+	/** `Imports::summary()` `:585-600`: what the markers say the run did. */
+	private async summary(id: number): Promise<Summary> {
+		const n: Record<string, number> = { new: 0, update: 0, same: 0, error: 0 };
+		const made: Made = { location: [], category: [], tag: [] };
+		for (const m of await this.sql.all(
+			statement("SELECT state, made FROM import_rows WHERE import_id = ? ORDER BY line", [id]),
+		)) {
+			const state = String(m.state);
+			n[state] = (n[state] ?? 0) + 1;
+			const one = decode(m.made);
+			if (one !== null && typeof one === "object") {
+				for (const k of ["location", "category", "tag"] as const) {
+					const list = (one as Record<string, unknown>)[k];
+					if (Array.isArray(list)) {
+						for (const v of list) {
+							made[k].push(String(v));
+						}
+					}
+				}
+			}
+		}
+		return {
+			created: n.new ?? 0,
+			updated: n.update ?? 0,
+			unchanged: n.same ?? 0,
+			skipped: n.error ?? 0,
+			made: unique(made),
+		};
+	}
+
 	/** `gmdate('Y-m-d H:i:s', …)` at an instant: the stored form (§4 rule 9). */
 	private stamp(at: Date = this.options.now): string {
 		return at.toISOString().slice(0, 19).replace("T", " ");
 	}
 }
+
+/** `Imports::rowErrors()` `:948-951`, word for word: the sentence a commit with errors answers. */
+export const rowErrors = (n: number): UserError =>
+	new UserError(
+		`${n} ${n === 1 ? "row has" : "rows have"} errors. Fix the file, or tick “Skip rows with errors”.`,
+		422,
+	);
+
+/** `Imports::summaryText()` `:954-974`: the one sentence a finished import is announced with. */
+export const summaryText = (summary: Readonly<Record<string, unknown>>): string => {
+	const num = (value: unknown): number =>
+		typeof value === "number" ? value : typeof value === "string" ? Number.parseInt(value, 10) || 0 : 0;
+	const parts: string[] = [];
+	parts.push(`${num(summary.created ?? 0)} added`);
+	parts.push(`${num(summary.updated ?? 0)} updated`);
+	if (num(summary.unchanged ?? 0) !== 0) {
+		parts.push(`${num(summary.unchanged ?? 0)} unchanged`);
+	}
+	if (num(summary.skipped ?? 0) !== 0) {
+		parts.push(`${num(summary.skipped ?? 0)} skipped`);
+	}
+	const made = (summary.made ?? {}) as Record<string, unknown>;
+	const count = (list: unknown): number => (Array.isArray(list) ? list.length : 0);
+	const counts: ReadonlyArray<readonly [string, number]> = [
+		["location", count(made.location)],
+		["category", count(made.category)],
+		["tag", count(made.tag)],
+	];
+	for (const [k, n] of counts) {
+		if (n === 0) {
+			continue;
+		}
+		parts.push(
+			`${n} new ${k === "category" ? (n === 1 ? "category" : "categories") : `${k}${n === 1 ? "" : "s"}`}`,
+		);
+	}
+	return parts.join(" · ");
+};
 
 /** The form/query fields `mapping()` reads. */
 export interface MappingPost {

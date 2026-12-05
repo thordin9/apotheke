@@ -126,11 +126,17 @@ export const carriedCookies = (cookies: ReadonlyMap<string, string>): readonly s
 
 /** PHP's `setcookie()` date form: `D, d-M-Y H:i:s \G\M\T`, in UTC. */
 export const httpDate = (at: number): string => {
+	// `CookieInterface::EXPIRES_FORMAT` is `'D, d M Y H:i:s T'` — CI4's own, and v3's answers carry
+	// it: `apothekesid=…; expires=Mon, 04 Jan 2027 22:47:55 GMT; Max-Age=2592000; …`. This wrote an
+	// RFC 850 date (`Wed 15-Jul-2026 09:00:00 GMT`) until S5c-1's web capture compared a whole
+	// `Set-Cookie` line: every earlier fixture normalised `expires=<date>` wholesale, so the FORMAT
+	// was never compared (D487's rule — a fixture that declares an exclusion owns nothing outside
+	// it). The day and month names are `D`/`M`, which are fixed-width and locale-independent here.
 	const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 	const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 	const d = new Date(at * 1000);
 	const pad = (n: number): string => String(n).padStart(2, "0");
-	return `${days[d.getUTCDay()]} ${pad(d.getUTCDate())}-${months[d.getUTCMonth()]}-${d.getUTCFullYear()} ${pad(
+	return `${days[d.getUTCDay()]}, ${pad(d.getUTCDate())} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()} ${pad(
 		d.getUTCHours(),
 	)}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} GMT`;
 };

@@ -99,6 +99,16 @@ export interface SaveOptions {
 	 * `uow_refs` after its batch, which is why v3's undo never creates an item either.
 	 */
 	readonly compose?: Statement[];
+	/**
+	 * A batch the caller is already building, for a CREATE as well as an update: the steps are appended
+	 * and nothing is flushed. `compose` above is the update-only shorthand `UndoApply::put()` uses; this
+	 * one is the import's (`Imports::hostedLine()` `:549-578`, one unit per CSV line), which needs the
+	 * create's steps in ITS batch because the line's marker must be there with them.
+	 *
+	 * The refs the create claimed are handed back in `refs` and must be dropped by the caller as the
+	 * LAST statement of its batch — after every statement that reads them back, the loan included.
+	 */
+	readonly into?: { readonly steps: Statement[]; readonly refs: Ref[] };
 }
 
 /** `hosted()` `:299-302`: this repository is writing to the hosted database (the D1 driver). */
@@ -146,8 +156,11 @@ export const saveInputOf = (item: ItemFull): SaveInput => ({
 
 /** What a save answers: the item's id, and the ids of any entry the same batch created. */
 export interface SaveResult {
+	/** `0` when the save was composed into a caller's batch: a create's id is not known until it runs. */
 	readonly id: number;
 	readonly entries: Readonly<{ location: number | null; category: number | null }>;
+	/** The ref a composed create's item answers to, for statements later in the same batch. */
+	readonly ref?: Ref;
 }
 
 /**
@@ -271,6 +284,13 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 			action: "created",
 			details,
 		});
+		if (options.into !== undefined) {
+			// The caller's batch: no readback (it answers no rows), the refs left for its last
+			// statement, and no id until it runs.
+			options.into.steps.push(...steps);
+			options.into.refs.push(...refs);
+			return { id: 0, entries: { location: null, category: null }, ref: itemRef };
+		}
 		// The refs outlive the batch by one read: a batch answers no rows, and the controller needs
 		// the item's id and the entries' ids. They are dropped straight after (one statement, one row
 		// each) — nothing else reads `uow_refs`.
@@ -402,6 +422,10 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 	}
 	if (options.compose !== undefined) {
 		options.compose.push(...steps);
+		return { id, entries: { location: null, category: null } };
+	}
+	if (options.into !== undefined) {
+		options.into.steps.push(...steps);
 		return { id, entries: { location: null, category: null } };
 	}
 	try {
