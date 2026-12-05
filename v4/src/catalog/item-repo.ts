@@ -7,6 +7,11 @@
 // first). The write half of the repository (`save()` `:127`, `saveRef()` `:141-255`, `delete()`
 // `:312-348`) is S2.2e-3/e-4 and is not here.
 //
+// The DELETE half (`delete()` `:312-348`) is S2.2e-4's, with the file removal it owns (`ImageStore::delete()`
+// `:236-243`, `deleteAttachmentFile()` `:351-358`): v4 writes no photos yet (D436), but it SERVES them
+// (`media/serve.ts`), so a delete that keeps a file and one that removes it are distinguishable
+// through `/media/full/<name>` — which is how the capture and the spec see `$keepFiles`.
+//
 // `get()`'s per-request cache (`ReadCache::remember('items.get.<id>', [items, item_tags, tags,
 // locations, categories])`, `:70-74`) has no equivalent in v4: there is no read cache in this runtime
 // (`catalog/list-page.ts:13`, `settings-write.ts:15`), so `getItem()` is one read per call. On THIS
@@ -18,7 +23,10 @@
 // `category`, `notes`, `serial` and `barcode` are `''` when the column is NULL, and `tags` is the
 // naturally sorted pair list from `TagRepository::forItem()`.
 
+import type { ActivityLogger } from "../activity/logger";
+import { GuardFailed, guard, runUnit } from "../db/guard";
 import { type Sql, statement } from "../db/sql";
+import type { Blobs } from "../platform/blobs";
 import { forItem } from "../taxonomy/tags";
 
 /** `ItemRepository::COLS` `:33`. */
@@ -136,4 +144,97 @@ export const itemAttachments = async (sql: Sql, itemId: number): Promise<ItemAtt
 		size: Number(row.size),
 		file: String(row.file),
 	}));
+};
+
+/** `ImageStore::validName()` (`ImageStore.php:41-44`): 32 lower-case hex and `.jpg` — nothing else is served. */
+const STORED_IMAGE = /^[a-f0-9]{32}\.jpg$/;
+
+/** `deleteAttachmentFile()` `:351-358`: only a stored attachment name. */
+const STORED_ATTACHMENT = /^[a-f0-9]{32}\.(pdf|jpg|png|webp)$/;
+
+/** What `deleteItem()` needs, read before its unit (v3 reads them inside; D430's rule). */
+export interface DeleteItemOptions {
+	readonly sql: Sql;
+	/** The item as `get()` shaped it — `location` and `quantity` go into the history row. */
+	readonly item: ItemFull;
+	readonly history: ActivityLogger;
+	/**
+	 * `$keepFiles`: an undo token owns the files, so they stay on disk. v3 removes them only when
+	 * this is false AND the delete actually happened.
+	 */
+	readonly keepFiles: boolean;
+	/** The store the served copies live in; absent means there is none to remove from. */
+	readonly blobs?: Blobs | undefined;
+}
+
+/**
+ * `ItemRepository::delete()` `:312-348`: one guarded unit — the re-read, the history row, the item
+ * (its rows cascade) and the unused tags — and `false`, with nothing written, when the item is
+ * already gone (L-1667's concurrent delete). The file removal follows the unit and only when the
+ * delete happened and `!keepFiles`, exactly as v3 has it.
+ *
+ * v3's in-unit `SELECT 1 FROM items` is a read BEFORE the batch here, and `guard()` is the atomic
+ * half: a delete that lost the race aborts the unit and answers `false` (D430).
+ */
+export const deleteItem = async (options: DeleteItemOptions): Promise<boolean> => {
+	const { sql, item, history, keepFiles, blobs } = options;
+	const id = item.id;
+	const files = (await itemPhotos(sql, id)).map((photo) => photo.file);
+	const attachments = (await itemAttachments(sql, id)).map((file) => file.file);
+	const present = await sql.all(statement("SELECT 1 AS ok FROM items WHERE id = ?", [id]));
+	if (present.length === 0) {
+		return false;
+	}
+	// `array_filter(['location' => …, 'quantity' => …], fn ($v) => $v !== '')` — in that order, and a
+	// quantity of 0 stays (0 !== '' is true under PHP's strict comparison).
+	const details: Record<string, unknown> = {};
+	if (item.location !== "") {
+		details.location = item.location;
+	}
+	details.quantity = item.quantity;
+	const steps = [guard("NOT EXISTS (SELECT 1 FROM items WHERE id = ?)", [id])];
+	history.queue(steps, { itemId: id, itemName: item.name, action: "deleted", details });
+	steps.push(
+		statement("DELETE FROM items WHERE id = ?", [id]),
+		statement("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM item_tags)"),
+	);
+	try {
+		await runUnit(sql, steps);
+	} catch (error) {
+		if (error instanceof GuardFailed) {
+			return false;
+		}
+		throw error;
+	}
+	if (!keepFiles && blobs !== undefined) {
+		// `array_unique(array_merge($files, [$item['image']]))`: the photos first, then the cover.
+		const seen = new Set<string>();
+		for (const file of [...files, item.image ?? ""]) {
+			if (file === "" || seen.has(file)) {
+				continue;
+			}
+			seen.add(file);
+			await deleteStoredImage(blobs, file);
+		}
+		for (const file of attachments) {
+			await deleteStoredAttachment(blobs, file);
+		}
+	}
+	return true;
+};
+
+/** `ImageStore::delete()` `:236-243`: the served copy and the thumbnail. No originals store in v4 (D436). */
+const deleteStoredImage = async (blobs: Blobs, name: string): Promise<void> => {
+	if (!STORED_IMAGE.test(name)) {
+		return;
+	}
+	await blobs.delete(`images/${name}`);
+	await blobs.delete(`thumbs/${name}`);
+};
+
+/** `deleteAttachmentFile()` `:351-358`: `files/<name>`, and only for a stored name. */
+const deleteStoredAttachment = async (blobs: Blobs, file: string): Promise<void> => {
+	if (STORED_ATTACHMENT.test(file)) {
+		await blobs.delete(`files/${file}`);
+	}
 };

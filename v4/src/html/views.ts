@@ -59,7 +59,7 @@ export const loginPage = (settings: PageSettings, view: LoginView): string => {
 		"  </form>\n" +
 		`  ${pending}  ${register}  ${guest}</main>\n`;
 
-	return head + body + pageEnd();
+	return head + body + pageEnd(settings);
 };
 
 /** `Accounts::PASSWORD_MIN`; the two password fields' `minlength`. */
@@ -97,7 +97,7 @@ export const claimPage = (settings: PageSettings, view: ClaimView): string => {
 		"  </form>\n" +
 		"</main>\n";
 
-	return head + body + pageEnd();
+	return head + body + pageEnd(settings);
 };
 
 /** `Layout\ErrorPage::html()`: the message on the app's own page, which never starts a session. */
@@ -108,5 +108,5 @@ export const errorPage = (settings: PageSettings, message: string): string => {
 		`  <div class="empty">${icon("box")}<p>${e(message)}</p><a class="btn btn-primary" href="/">Back to catalog</a></div>\n` +
 		"</main>\n";
 
-	return head + body + pageEnd();
+	return head + body + pageEnd(settings);
 };

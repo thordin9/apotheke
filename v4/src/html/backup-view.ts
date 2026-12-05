@@ -258,5 +258,5 @@ export const backupPage = (settings: PageSettings, view: BackupView): string => 
 	if (view.toast !== null) {
 		out += `<div class="toast" role="status">${e(view.toast)}</div>`;
 	}
-	return out + pageEnd();
+	return out + pageEnd(settings);
 };

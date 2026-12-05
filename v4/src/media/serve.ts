@@ -198,4 +198,5 @@ export const mediaServe = (ctx: Ctx): Promise<Response> => serveMedia(ctx, media
  * The store the two media rows read. `ctx.config.mediaBlobs` is a spec's seam (`RouterConfig`), the
  * same shape `appClock` takes for a pinned date; production leaves it unset and reads the R2 binding.
  */
-const mediaStore = (ctx: Ctx): Blobs => ctx.config.mediaBlobs ?? new R2Blobs(env.BLOBS, INSTALLATION_ID);
+export const mediaStore = (ctx: Ctx): Blobs =>
+	ctx.config.mediaBlobs ?? new R2Blobs(env.BLOBS, INSTALLATION_ID);

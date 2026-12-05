@@ -56,10 +56,13 @@ import { KINDS, all as taxonomyAll, get as taxonomyGet } from "../taxonomy/repo"
 import { inUse } from "../taxonomy/tags";
 import { UndoTokens } from "../undo/tokens";
 
-/** `str()`: a posted field as legacy's `(string)` cast reads it; a list reads as `"Array"`. */
-const str = (post: FormPost, name: string): string => {
+/**
+ * `str()`: a posted field as legacy's `(string)` cast reads it; a list reads as `"Array"`. A field
+ * posted with bracket syntax IS a list to PHP even when it carries one value (D464).
+ */
+export const str = (post: FormPost, name: string): string => {
 	const all = post.all(name);
-	return all.length > 1 ? "Array" : (all[0] ?? "");
+	return all.length > 1 || post.bracketed().includes(name) ? "Array" : (all[0] ?? "");
 };
 
 /** The same for a field that may be absent: `null` when the form did not send it at all. */
@@ -71,10 +74,13 @@ const orNull = (post: FormPost, name: string): string | null => {
 	return all.length > 1 ? "Array" : (all[0] ?? "");
 };
 
-/** `(int)$post[…]`: an array is 1 when it has members, 0 when it is empty. */
-const intPost = (post: FormPost, name: string): number => {
+/**
+ * `(int)$post[…]`: an array is 1 when it has members, 0 when it is empty — and `id[]=5` is a
+ * one-member array to PHP, which is what makes `POST /save` need `edit` there (D464).
+ */
+export const intPost = (post: FormPost, name: string): number => {
 	const all = post.all(name);
-	if (all.length > 1) {
+	if (all.length > 1 || post.bracketed().includes(name)) {
 		return 1;
 	}
 	const parsed = Number.parseInt(all[0] ?? "", 10);
@@ -85,7 +91,7 @@ const intPost = (post: FormPost, name: string): number => {
 const sent = (post: FormPost, name: string): boolean => post.all(name).length > 0;
 
 /** `WantsJson::check()` `:10-14`. */
-const wantsJson = (ctx: Ctx): boolean =>
+export const wantsJson = (ctx: Ctx): boolean =>
 	ctx.request.headers.get("X-Requested-With") === "fetch" ||
 	(ctx.request.headers.get("Accept") ?? "").includes("application/json");
 
@@ -111,17 +117,17 @@ const phpTrim = (text: string): string => {
 const cut = (text: string, max: number): string => [...text].slice(0, max).join("");
 
 /** The exception handler's page for a thrown `UserError` (v3's `Handler::render()`). */
-const refusedPage = (ctx: Ctx, status: number, message: string): Response =>
+export const refusedPage = (ctx: Ctx, status: number, message: string): Response =>
 	html(errorPage(shellFor(ctx), message), status, { "Cache-Control": REDIRECT_CACHE_CONTROL });
 
 /** The same refusal for a client that wants JSON: `{ok:false,error}`, no-store. */
-const refusedJson = (status: number, message: string): Response =>
+export const refusedJson = (status: number, message: string): Response =>
 	new Response(JSON.stringify({ ok: false, error: message }), {
 		status,
 		headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 	});
 
-const refused = (ctx: Ctx, status: number, message: string): Response =>
+export const refused = (ctx: Ctx, status: number, message: string): Response =>
 	wantsJson(ctx) ? refusedJson(status, message) : refusedPage(ctx, status, message);
 
 /** `(new DateTimeImmutable($today))->modify('+1 day')`: the day after, for `purchaseDate()`. */

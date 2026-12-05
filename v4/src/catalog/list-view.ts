@@ -671,7 +671,7 @@ export class ListView {
 		if (toast !== null) {
 			body += `<div class="toast" role="status">${e(toast)}</div>`;
 		}
-		return head + body + pageEnd();
+		return head + body + pageEnd(this.shell);
 	}
 
 	/** `page()` `:491-611`: the list page. */
@@ -828,7 +828,7 @@ export class ListView {
 		if (args.toast !== null) {
 			body += `<div class="toast" role="status">${e(args.toast)}</div>`;
 		}
-		return head + body + pageEnd();
+		return head + body + pageEnd(this.shell);
 	}
 }
 

@@ -43,6 +43,7 @@ import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
 import { itemSave } from "../catalog/item-save-page";
+import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
@@ -56,6 +57,7 @@ import { apiJobShow } from "../jobs/api";
 import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
 import type { Blobs } from "../platform/blobs";
+import { clockFrom } from "../platform/clock";
 import { SessionRequest } from "../session/request";
 import {
 	manageAct,
@@ -64,6 +66,7 @@ import {
 	manageIndex,
 	manageNotFound,
 } from "../taxonomy/manage-page";
+import { UndoTokens } from "../undo/tokens";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
 import { emptyFormPost, formBody } from "./form";
@@ -269,8 +272,12 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::edit/$1", itemEdit],
 	// P2 S2.2e-3, D460: the save — `routes.generated.ts:183` (`create`, not `edit`: v3's own table,
 	// and `RoutePermission::need()`'s `/save` rule picks `edit` when the form posts an id).
-	// `:184` (`delete`) and `:185` (`undo`) stay 501 until `e-4`.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::save", itemSave],
+	// P2 S2.2e-4, D473: delete and undo — `routes.generated.ts:184` (`delete`) and `:185` (`edit`).
+	// The last two rows of the item surface; every photo and attachment POST stays 501 until the
+	// codec (D436).
+	["\\Apotheke\\Catalog\\Controllers\\ItemController::delete/$1", itemDelete],
+	["\\Apotheke\\Catalog\\Controllers\\ItemController::undoAction", itemUndo],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],
@@ -370,6 +377,15 @@ export const routeRequest = async (
 		}
 	}
 
+	// `Page::undoBar()`'s data (D470): the shell prints it on every page, and resolving it is a read, so
+	// it happens here — once per request, and only when the query carries `?undo=`. v3's layout closure
+	// reads `$_GET['undo']` lazily, so a request without the parameter never reads `undo_tokens`.
+	const undoParam = url.searchParams.get("undo");
+	if (undoParam !== null && undoParam !== "") {
+		const stamp = clockFrom(config.appClock).stamp();
+		ctx.undoBar = await new UndoTokens(ctx.session.sql, 0, stamp).bar(undoParam);
+	}
+
 	// `sessioncsrf` and `formfields` are decisions a filter must take, and a filter cannot await: the
 	// body is parsed here, once, for the unsafe requests whose chain reads it — the token, and the
 	// fields a write sent as lists (a list where a value belongs is a 422, not a value).
@@ -442,6 +458,7 @@ export const createContext = (request: Request, config: RouterConfig, session?: 
 		files: new Map<string, File>(),
 		trace: [],
 		deferred: new Set<string>(),
+		undoBar: null,
 	};
 };
 

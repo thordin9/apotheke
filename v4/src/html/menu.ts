@@ -15,8 +15,8 @@
 // what PHP printed for a viewer and for an admin. A permission read the wrong way round shows up as a
 // missing or extra link, byte for byte.
 //
-// What is *not* here: `undoBar()` (a page with an undo token is P2) and the `consentDomain` the
-// consent notice would carry (no configured cookie domain in phase 1).
+// What is *not* here: `consentDomain` (the domain the consent notice would carry — there is no
+// configured cookie domain in phase 1). `undoBar()` is `page.ts`'s, ported with S2.2e-4 (D470).
 
 import { ALL } from "../auth/permissions";
 import { e } from "./escape";

@@ -520,7 +520,7 @@ export class ItemView {
 				"  </div>\n</div>\n",
 		);
 
-		return head + out.join("") + pageEnd();
+		return head + out.join("") + pageEnd(this.shell);
 	}
 	/**
 	 * `form()` `:205-317`: the add form (`it === null`) or the edit form.
@@ -638,7 +638,7 @@ export class ItemView {
 				(toast === null ? "" : `<div class="toast" role="status">${e(toast)}</div>`),
 		);
 
-		return head + out.join("") + ItemView.scanDialog() + pageEnd();
+		return head + out.join("") + ItemView.scanDialog() + pageEnd(this.shell);
 	}
 
 	/**

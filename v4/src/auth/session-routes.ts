@@ -101,6 +101,7 @@ export const pageSettings = (ctx: Ctx) => ({
 	...ctx.config.page,
 	csrf: ctx.session.csrf,
 	consent: ctx.session.consent,
+	undoBar: ctx.undoBar,
 	requestUri: `${new URL(ctx.request.url).pathname}${new URL(ctx.request.url).search}`,
 });
 

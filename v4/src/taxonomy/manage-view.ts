@@ -121,7 +121,7 @@ export class ManageView {
 		if (toast !== null) {
 			body += `<div class="toast" role="status">${e(toast)}</div>`;
 		}
-		return head + body + pageEnd();
+		return head + body + pageEnd(this.shell);
 	}
 
 	/** `confirmDelete()` `:122-166`: what the delete does to the entry's items and sub-locations. */
@@ -159,7 +159,7 @@ export class ManageView {
 		body += `">Cancel</a>\n        <button class="btn btn-danger-solid">`;
 		body += icon("trash");
 		body += " Delete</button>\n      </div>\n    </div>\n  </form>\n</main>\n";
-		return head + body + pageEnd();
+		return head + body + pageEnd(this.shell);
 	}
 
 	/** `tabs()` `:168-177`: the two Manage tabs, the current one marked. */

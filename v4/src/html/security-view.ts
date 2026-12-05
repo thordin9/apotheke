@@ -488,5 +488,5 @@ export const securityPage = (
 	}
 
 	const tail = toast !== null ? `<div class="toast" role="status">${e(toast)}</div>` : "";
-	return head + body + "\n" + tail + pageEnd();
+	return head + body + "\n" + tail + pageEnd(settings);
 };

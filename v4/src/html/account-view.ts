@@ -77,5 +77,5 @@ export const accountPage = (
 		"  </section>\n" +
 		"</main>\n";
 
-	return head + body + tail + pageEnd();
+	return head + body + tail + pageEnd(settings);
 };

@@ -34,6 +34,7 @@ import { CONSENT_CODE, CONSENT_MESSAGE, CONSENT_STATUS, consentNeeded } from "..
 import { CSRF_MESSAGE, CSRF_STATUS, csrfApplies, csrfPasses } from "../session/csrf";
 import type { SessionRequest } from "../session/request";
 import type { Identity } from "../session/store";
+import type { UndoBar } from "../undo/tokens";
 import { FORM_FIELDS_STATUS, type FormPost, invalidListField, listFieldMessage } from "./form";
 import { apiHeaders, html, isApi, PAGE_HEADERS, problem } from "./problem";
 import type { RouteRow } from "./route-table";
@@ -112,6 +113,12 @@ export interface Ctx {
 	readonly trace: string[];
 	/** Filters that declared themselves deferred on this request. */
 	readonly deferred: Set<string>;
+	/**
+	 * `Page::undoBar()`'s data for this request's `?undo=` token, or `null`. Resolved once, before the
+	 * chain, and only when the query carries the parameter — v3's layout closure reads
+	 * `$_GET['undo']` lazily, so a request without it never reads `undo_tokens` either.
+	 */
+	undoBar: UndoBar | null;
 }
 
 export interface Filter {
@@ -621,7 +628,8 @@ const routeNeed = (ctx: Ctx): string | null => {
 		return need;
 	}
 	const all = ctx.post.all("id");
-	const id = all.length > 1 ? 1 : Number.parseInt(all[0] ?? "", 10);
+	// `id[]=5` is a one-member array to PHP, so `(int)` reads 1 and an existing item is edited (D464).
+	const id = all.length > 1 || ctx.post.bracketed().includes("id") ? 1 : Number.parseInt(all[0] ?? "", 10);
 	return (Number.isNaN(id) ? 0 : id) > 0 ? "edit" : "create";
 };
 

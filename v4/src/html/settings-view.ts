@@ -500,7 +500,7 @@ export const settingsSectionPage = (
 	if (view.toast !== null) {
 		out += `<div class="toast" role="status">${e(view.toast)}</div>`;
 	}
-	return out + pageEnd();
+	return out + pageEnd(settings);
 };
 
 /**
@@ -538,5 +538,5 @@ export const settingsHomePage = (settings: PageSettings, viewer: MenuViewer | nu
 	// `:42-43`, with the last iteration's four spaces in front of `</nav>`.
 	out += "  </nav>\n";
 	out += "</main>\n";
-	return out + pageEnd();
+	return out + pageEnd(settings);
 };

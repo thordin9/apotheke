@@ -6,9 +6,9 @@
 // `activity/log.ts` and `activity/view.ts` (ActivityLog/ActivityView) and `catalog/item-view.ts`.
 //
 // The two rows are `routes.generated.ts:50` (GET `item/([0-9]+)`) and `:126` (HEAD), `permission:
-// "view"`, `filters: 0`. The other seven item rows — the forms (`:49`/`:51`/`:125`/`:127`), save
-// (`:183`), delete (`:184`) and undo (`:185`) — stay 501, and so do the photo and attachment POSTs
-// until S2.2g's decoder (D436).
+// "view"`, `filters: 0`. The item surface's other rows landed after this one — the forms (`:49`/`:51`
+// /`:125`/`:127`, S2.2e-2), save (`:183`, S2.2e-3) and delete/undo (`:184`/`:185`, S2.2e-4) — while
+// every photo and attachment POST stays 501 until S2.2g's decoder (D436).
 //
 // `show()`'s three decisions, in v3's order:
 //

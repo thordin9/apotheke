@@ -1,12 +1,16 @@
 // Citations (D168/D172): every `modules/` path below is read at `5d65939e^`, the last commit before
 // the PHP app was retired.
 //
-// Undo tokens, the create half (plan §5 S2.2e-3, D460): `modules/Undo/UndoTokens.php`, 333 lines —
-// `enabled()` `:48-51`, `snapshot()` `:59-96`, `files()` `:104-120`, `create()` `:129-139`,
-// `newToken()` `:141-144`, `row()` `:154-167` and `prune()` `:232-256` with `pruneBatch()` `:265-287`.
-// The consuming half — `get()`, `left()`, `consume()`, `holds()`, `bar()`, `release()` — belongs to
-// `e-4`, which is the slice that applies a token; porting a reader with no caller could not be
-// tested against anything.
+// Undo tokens (plan §5 S2.2e-3, D460 and S2.2e-4, D473): `modules/Undo/UndoTokens.php`, 333 lines —
+// the create half `enabled()` `:48-51`, `snapshot()` `:59-96`, `files()` `:104-120`, `create()`
+// `:129-139`, `newToken()` `:141-144`, `row()` `:154-167` and `prune()` `:232-256` (`pruneBatch()`
+// `:265-287`), and the consuming half `get()` `:194-201`, `left()` `:204-207`, `consume()`
+// `:210-213`, `holds()` `:216-223` and `bar()` `:294-300`, which `e-4` added with the slice that
+// applies a token.
+//
+// `release()` `:302-315` — the file a pruned token kept, removed unless a row still references it —
+// is NOT ported as such: v4 writes no files (D436), so there is nothing to release; the delete path's
+// file removal is `catalog/item-repo.ts`'s and it names the same reason.
 //
 // An edit's redirect carries `?undo=<token>` (`ItemController::save()` `:243-250`), and the token only
 // exists when the save actually CHANGED something: v3 snapshots the item before the save, snapshots it
@@ -34,6 +38,13 @@ export interface Snapshot {
 	readonly tags: string[];
 	readonly photos: Row[];
 	readonly attachments: Row[];
+}
+
+/** What the shell's undo bar prints (`Page::undoBar()` `:146-158`). */
+export interface UndoBar {
+	readonly label: string;
+	readonly left: number;
+	readonly token: string;
 }
 
 export class UndoTokens {
@@ -203,5 +214,56 @@ export class UndoTokens {
 			expired.map((token) => statement("DELETE FROM undo_tokens WHERE token = ?", [String(token.token)])),
 		);
 		return expired.length;
+	}
+
+	/** `get()` `:194-201`: a live token, or `null` — a name that is not 32 lower-case hex never reads. */
+	async get(token: string): Promise<Row | null> {
+		if (!/^[a-f0-9]{32}$/.test(token)) {
+			return null;
+		}
+		const rows = await this.sql.all(
+			statement("SELECT * FROM undo_tokens WHERE token = ? AND expires_at > ?", [token, this.stamp]),
+		);
+		return rows[0] ?? null;
+	}
+
+	/** `left()` `:204-207`: the seconds a token has left, never negative. */
+	left(row: Row): number {
+		const expires = Date.parse(`${String(row.expires_at).replace(" ", "T")}Z`);
+		const now = Date.parse(`${this.stamp.replace(" ", "T")}Z`);
+		return Math.max(0, Math.floor((expires - now) / 1000));
+	}
+
+	/** `consume()` `:210-213`: remove a used token. */
+	async consume(token: string): Promise<void> {
+		await this.sql.batch([statement("DELETE FROM undo_tokens WHERE token = ?", [token])]);
+	}
+
+	/**
+	 * `holds()` `:216-223`: whether a pending token still needs this file — the `LIKE` over `files` and
+	 * `payload`, and `false` when the table cannot be read (v3 catches around the query).
+	 */
+	async holds(file: string): Promise<boolean> {
+		try {
+			const rows = await this.sql.all(
+				statement("SELECT COUNT(*) AS n FROM undo_tokens WHERE files LIKE ? OR payload LIKE ?", [
+					`%${file}%`,
+					`%${file}%`,
+				]),
+			);
+			return Number(rows[0]?.n ?? 0) > 0;
+		} catch {
+			return false;
+		}
+	}
+
+	/** `bar()` `:294-300`: the bar's data for a token from the URL, or `null`. */
+	async bar(token: unknown): Promise<UndoBar | null> {
+		const name = typeof token === "string" ? token : "";
+		const row = name === "" ? null : await this.get(name);
+		if (row === null) {
+			return null;
+		}
+		return { label: String(row.label), left: this.left(row), token: name };
 	}
 }

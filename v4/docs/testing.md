@@ -31,8 +31,10 @@ Specs that carry it today: `test/readiness.spec.ts` (double `prepareInstallation
 `test/http/api-session.spec.ts` (eleven bcrypt verifies plus two sign-ins), `test/http/probes.spec.ts`
 (a request per route in the table), `test/http/saved-filters.spec.ts` (S2.2c: each case replays a PREFIX
 of a 25-request capture, and each replayed request may be a fresh installation — the heaviest case,
-five replays, timed out at 5093 ms on run 47451628288's unit job against the 5000 ms default). Add yours
-here with the rest when you join the class.
+five replays, timed out at 5093 ms on run 47451628288's unit job against the 5000 ms default) and
+`test/http/undo.spec.ts` (S2.2e-4: eleven cases, most of them replaying 30+ requests of a 35-answer
+capture, each against a fresh installation — the same class as the filters spec, and the same reason).
+Add yours here with the rest when you join the class.
 
 The line is a measurement, not a rule of thumb: the numbers above are from the runner itself, and the
 other specs that boot an installation were measured in the same run and stay on the default because they

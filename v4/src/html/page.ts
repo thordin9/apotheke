@@ -16,7 +16,9 @@
 // generated from.
 
 import { assetUrl } from "../assets/bundle";
+import type { UndoBar } from "../undo/tokens";
 import { e } from "./escape";
+import { icon } from "./icons";
 import { md5 } from "./md5";
 
 /** `Config\Consent::CURRENT`. */
@@ -45,6 +47,12 @@ export interface PageSettings {
 	 * (`html/menu.ts`'s `bodyClasses()`). Absent on pages v3 renders without a resolved user.
 	 */
 	readonly bodyClasses?: string;
+	/**
+	 * `Page::undoBar()` `:146-158`: the bar for this request's `?undo=` token, when that token is
+	 * live. Resolved once per request (`http/router.ts`) because it is a database read, and printed
+	 * by `pageEnd()` on EVERY page — v3's `Page::end()` `:140-143` appends it in the shell (D470).
+	 */
+	readonly undoBar?: UndoBar | null;
 }
 
 /** `SettingsSchema::ACCENT_DEFAULT`. */
@@ -152,8 +160,26 @@ export const pageStart = (settings: PageSettings, title: string, bodyClass = "")
 	);
 };
 
-/** `Page::end()`: no undo bar in phase 1, so just the end of the document. */
-export const pageEnd = (): string => "\n</body>\n</html>\n";
+/**
+ * `Page::end()` `:140-143`: the undo bar for this request's live `?undo=` token, then the end of the
+ * document. The bar is the SHELL's, so every page that ends through here prints it (D470).
+ */
+export const pageEnd = (settings?: Pick<PageSettings, "undoBar" | "csrf">): string =>
+	undoBar(settings?.undoBar, settings?.csrf ?? "") + "\n</body>\n</html>\n";
+
+/** `Page::undoBar()` `:146-158`, byte for byte: `''` when the request carries no live token. */
+export const undoBar = (bar: UndoBar | null | undefined, csrf: string): string => {
+	if (bar === null || bar === undefined) {
+		return "";
+	}
+	return (
+		`<div class="undo-bar" id="undo-bar" role="status" data-left="${bar.left}">` +
+		`<span class="undo-label">${e(bar.label)}</span>` +
+		`<form method="post" action="/undo"><input type="hidden" name="csrf" value="${e(csrf)}"><input type="hidden" name="token" value="${e(bar.token)}">` +
+		`<button class="btn undo-btn" id="undo-btn">${icon("undo")} Undo</button></form>` +
+		`<button type="button" class="btn btn-ghost undo-x" id="undo-x" aria-label="Dismiss">${icon("x")}</button></div>`
+	);
+};
 
 /** `substr(md5($accent), 0, 8)`: the `/theme.css` cache key, byte for byte what PHP computes. */
 const accentVersion = (accent: string): string => md5(accent).slice(0, 8);

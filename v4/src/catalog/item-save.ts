@@ -92,6 +92,13 @@ export interface SaveOptions {
 	readonly photos?: readonly ItemPhoto[];
 	/** The location and category names the change log prints, read before the batch. */
 	readonly names?: Readonly<{ location: string; category: string }>;
+	/**
+	 * The unit this save joins instead of opening its own (`UndoApply::put()`'s `$uow`): the UPDATE
+	 * path appends its steps here and answers without running them, so a restore and the token's
+	 * delete are ONE batch. Only the update path can be composed — a create answers ids from
+	 * `uow_refs` after its batch, which is why v3's undo never creates an item either.
+	 */
+	readonly compose?: Statement[];
 }
 
 /** `hosted()` `:299-302`: this repository is writing to the hosted database (the D1 driver). */
@@ -392,6 +399,10 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 			);
 		});
 		steps.push(statement("UPDATE items SET image = ? WHERE id = ?", [rest[0]?.file ?? null, id]));
+	}
+	if (options.compose !== undefined) {
+		options.compose.push(...steps);
+		return { id, entries: { location: null, category: null } };
 	}
 	try {
 		await runUnit(sql, steps);

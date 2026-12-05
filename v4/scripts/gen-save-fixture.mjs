@@ -41,10 +41,26 @@ const readHeaders = (text) => {
 	return Object.fromEntries(Object.keys(wanted).sort().map((name) => [name, wanted[name]]));
 };
 
+/**
+ * A repeated source entry is a printed count that is not the number of files checked (D467), so the
+ * checker refuses one: 37 entries over 36 distinct files was this script's own answer until then.
+ */
+const refuseDuplicates = (sources) => {
+	const seen = new Set();
+	for (const file of sources) {
+		if (seen.has(file)) {
+			console.error(`${file}: listed twice in SOURCES — a count must be the count checked (D467)`);
+			process.exit(1);
+		}
+		seen.add(file);
+	}
+};
+
 const mode = process.argv[2];
 
 if (mode === "check") {
 	const [, , , out, root, ...sources] = process.argv;
+	refuseDuplicates(sources);
 	const fixture = JSON.parse(readFileSync(out, "utf8"));
 	let bad = 0;
 	for (const file of sources) {
@@ -80,6 +96,7 @@ if (out === undefined) {
 	console.error("usage: gen-save-fixture.mjs write <cap-dir> <out.json> <repo-root> <php> <version> <sources…>");
 	process.exit(2);
 }
+refuseDuplicates(sources);
 
 const tokens = ["csrf-admin.txt", "csrf-viewer.txt", "csrf-maker.txt", "csrf-steward.txt"]
 	.map((name) => join(cap, name))

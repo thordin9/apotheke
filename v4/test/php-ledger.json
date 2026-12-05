@@ -357,9 +357,9 @@
    "path": "tests/Modules/Catalog/ItemDeleteControllerTest.php",
    "methods": 3,
    "dataProviders": 3,
-   "state": "scheduled",
-   "target": "P3",
-   "note": "item delete is a catalog write, not phase 2",
+   "state": "ported",
+   "target": "v4/test/http/undo.spec.ts",
+   "note": "the delete with its undo token, UndoApply putting the rows back, and the 410 for a used token (D473); ported early from a P3 target, which is scheduling and not a lock (D471)",
    "kind": "retired"
   },
   {
@@ -2304,6 +2304,10 @@
   {
    "path": "v4/scripts/save-fixture-state.php",
    "reason": "Capture side, never in CI: fills item 1's every field and its three photos, and writes the `maker` (`view` + `create`) and `steward` (`view` + `create` + `edit`) roles, whose accounts prove that POST /save is `create` for a new item and `edit` for an existing one, and that a move needs `move`, before gen-save-fixture.sh starts the server (S2.2e-3)."
+  },
+  {
+   "path": "v4/scripts/undo-fixture-state.php",
+   "reason": "Capture side, never in CI: writes the photos, the attachment and the SERVED copies behind them (mtime 0, so the ETag is the one MemoryBlobs reports), two roles (`maker` view+create, `undoer` view+edit) whose accounts prove the delete's 403 and the undo's 403 are the filter's, and two tokens whose `back` is and is not a path, before gen-undo-fixture.sh starts the server (S2.2e-4)."
   }
  ]
 }

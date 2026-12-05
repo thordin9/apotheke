@@ -34,7 +34,6 @@ SOURCES=(
   "modules/Catalog/Items/ItemRepository.php"
   "modules/Catalog/Items/ItemInput.php"
   "modules/Catalog/Items/PhotoRepository.php"
-  "modules/Catalog/Items/ItemInput.php"
   "modules/Catalog/Views/ItemView.php"
   "modules/Catalog/Views/ListView.php"
   "modules/Catalog/Calendar.php"
