@@ -60,7 +60,7 @@ const wantsJson = (ctx: Ctx): boolean =>
 	(ctx.request.headers.get("Accept") ?? "").includes("application/json");
 
 /** The request's cookie, as PHP reads `$_COOKIE[COOKIE]`; `null` when the request carries none. */
-const deviceCookie = (ctx: Ctx): string | null => {
+export const deviceCookie = (ctx: Ctx): string | null => {
 	const header = ctx.request.headers.get("Cookie");
 	if (header === null) {
 		return null;

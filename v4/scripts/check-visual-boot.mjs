@@ -316,9 +316,9 @@ async function main(argv) {
 			return;
 		}
 		console.log(
-			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver sqlite); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /filters 501 route.not_implemented (${missing}); no php process started.`,
+			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver sqlite); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 501 route.not_implemented (${missing}); no php process started.`,
 		);
-		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /filters -> ${missing}`);
+		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /labels -> ${missing}`);
 	} finally {
 		server?.stop();
 		// A stop that leaves workerd on the port is the failure this waits for.

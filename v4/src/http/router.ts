@@ -40,6 +40,7 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
+import { itemShow } from "../catalog/item-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
@@ -255,6 +256,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// "Recently viewed" strip is the same class's `items()` (`catalog/list-page.ts`).
 	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::star/$1", favouriteStar],
 	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::clearRecent", favouriteClearRecent],
+	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
+	// `routes.generated.ts:50` and `:126`. The seven other item rows (the forms, save, delete, undo)
+	// stay 501, and so do the photo and attachment POSTs until the decoder (D436).
+	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
 	["\\Apotheke\\Backup\\Controllers\\BackupController::index", backupPageHandler],

@@ -2292,6 +2292,10 @@
   {
    "path": "v4/scripts/favourites-fixture-state.php",
    "reason": "D36a capture side: writes the `nobody` role and its account (no built-in role lacks `view`, so recent/clear's 403 is unreachable otherwise) and dumps the recent_views rows v3's item pages recorded, run by hand from gen-favourites-fixture.sh, never in CI"
+  },
+  {
+   "path": "v4/scripts/item-fixture-state.php",
+   "reason": "Capture side, never in CI: writes the item fixture's photos, attachments and activity rows into v3's own database before gen-item-fixture.sh starts the server (S2.2e-1)."
   }
  ]
 }

@@ -24,7 +24,6 @@ import { listed } from "../auth/roles";
 import { pageSettings } from "../auth/session-routes";
 import { brandStore } from "../brand/web";
 import { viewerOf } from "../control-panel/sections";
-import type { SettingValue } from "../db/settings-schema";
 import { statement } from "../db/sql";
 import { COOKIE, Favourites } from "../favourites/favourites";
 import { bodyClasses } from "../html/menu";
@@ -40,6 +39,7 @@ import { all as taxonomyAll } from "../taxonomy/repo";
 import { Calendar } from "./calendar";
 import { active, activeCount, type Filters, from, savedQuery, sort as sortOf } from "./filters";
 import { ItemList } from "./item-list";
+import { listSettings } from "./list-settings";
 import { ListView, type RecentItem, type SavedFilter, type TagCount } from "./list-view";
 import { SearchIndex } from "./search-index";
 import { Stats } from "./stats";
@@ -78,22 +78,6 @@ const settingsFor = async (ctx: Ctx): Promise<Settings> => {
 		actor: ctx.actor,
 		brand: brandStore(),
 	});
-};
-
-/** The settings the list's bytes depend on, in the shape `CatalogController::view()` `:78-81` builds. */
-const listSettings = (values: Readonly<Record<string, SettingValue>>) => {
-	const text = (key: string): string => {
-		const v = values[key];
-		return v === null || v === undefined ? "" : String(v);
-	};
-	return {
-		defaultSort: text("default_sort"),
-		listView: text("list_view"),
-		currency: text("currency"),
-		currencyPosition: text("currency_position"),
-		moneyFormat: text("money_format"),
-		appName: text("app_name"),
-	};
 };
 
 /** The request's `stats_open` cookie, as PHP reads `$_COOKIE` (`ListController.php:70`). */
