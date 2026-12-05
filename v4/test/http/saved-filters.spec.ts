@@ -57,6 +57,7 @@ import { sessionEpoch } from "../../src/session/epoch";
 import { openSession } from "../../src/session/request";
 import { writeSession } from "../../src/session/store";
 import fixture from "../fixtures/php-filters.json";
+import { SLOW_TEST_MS } from "../helpers/deadline";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
 
 const NOW = 1_764_000_000;
@@ -440,187 +441,245 @@ beforeEach(() => {
 });
 
 describe("the saved filters page", () => {
-	it("answers v3's bytes with no saved filters, and HEAD answers the same headers", async () => {
-		const page = await replayThrough("filtersEmpty");
-		check("filtersEmpty", page.last);
-		expect(page.last.text).toContain("No saved filters yet.");
-		expect(page.last.text).not.toContain("route.not_implemented");
+	it(
+		"answers v3's bytes with no saved filters, and HEAD answers the same headers",
+		async () => {
+			const page = await replayThrough("filtersEmpty");
+			check("filtersEmpty", page.last);
+			expect(page.last.text).toContain("No saved filters yet.");
+			expect(page.last.text).not.toContain("route.not_implemented");
 
-		const head = await replayThrough("filtersHead");
-		check("filtersHead", head.last);
-		expect(head.last.text).toBe("");
-		// Every header the GET sent, the HEAD sent too (the body is the only difference) — except
-		// `Pragma` and the 1981 `Expires`, which v4 has never emitted on any page (D361).
-		for (const [name, value] of Object.entries(ANSWERS.filtersEmpty?.headers ?? {})) {
-			if (name === "pragma" || name === "expires") {
-				continue;
+			const head = await replayThrough("filtersHead");
+			check("filtersHead", head.last);
+			expect(head.last.text).toBe("");
+			// Every header the GET sent, the HEAD sent too (the body is the only difference) — except
+			// `Pragma` and the 1981 `Expires`, which v4 has never emitted on any page (D361).
+			for (const [name, value] of Object.entries(ANSWERS.filtersEmpty?.headers ?? {})) {
+				if (name === "pragma" || name === "expires") {
+					continue;
+				}
+				expect(head.last.headers.get(name), `HEAD ${name}`).toBe(value);
 			}
-			expect(head.last.headers.get(name), `HEAD ${name}`).toBe(value);
-		}
-	});
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("checks the name before the query, and the query before the limit", async () => {
-		const noName = await replayThrough("createNoName");
-		check("createNoName", noName.last);
-		expect(noName.last.text).toContain("Give the filter a name.");
+	it(
+		"checks the name before the query, and the query before the limit",
+		async () => {
+			const noName = await replayThrough("createNoName");
+			check("createNoName", noName.last);
+			expect(noName.last.text).toContain("Give the filter a name.");
 
-		const json = await replayThrough("createNoNameJson");
-		check("createNoNameJson", json.last);
-		expect(JSON.parse(json.last.text)).toEqual({ ok: false, error: "Give the filter a name." });
+			const json = await replayThrough("createNoNameJson");
+			check("createNoNameJson", json.last);
+			expect(JSON.parse(json.last.text)).toEqual({ ok: false, error: "Give the filter a name." });
 
-		const noQuery = await replayThrough("createNoQuery");
-		check("createNoQuery", noQuery.last);
-		expect(noQuery.last.text).toContain("Choose a search, filter or sort first – there is nothing to save.");
-	});
+			const noQuery = await replayThrough("createNoQuery");
+			check("createNoQuery", noQuery.last);
+			expect(noQuery.last.text).toContain(
+				"Choose a search, filter or sort first – there is nothing to save.",
+			);
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("redirects with the normalised query and the new id", async () => {
-		const played = await replayThrough("createOk");
-		check("createOk", played.last);
-		expect(played.last.headers.get("location")).toBe("/?q=garage&sort=value&filter_saved=1");
-	});
+	it(
+		"redirects with the normalised query and the new id",
+		async () => {
+			const played = await replayThrough("createOk");
+			check("createOk", played.last);
+			expect(played.last.headers.get("location")).toBe("/?q=garage&sort=value&filter_saved=1");
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("answers the fetch arm with the id and the chips", async () => {
-		const played = await replayThrough("createOkJson");
-		check("createOkJson", played.last);
-		const body = JSON.parse(played.last.text) as { ok: boolean; id: number; html: string };
-		expect(body.ok).toBe(true);
-		expect(body.id).toBe(2);
-		expect(body.html).toContain("Winter shelf");
-		expect(body.html).toContain('class="achip sfchip is-on"');
-	});
+	it(
+		"answers the fetch arm with the id and the chips",
+		async () => {
+			const played = await replayThrough("createOkJson");
+			check("createOkJson", played.last);
+			const body = JSON.parse(played.last.text) as { ok: boolean; id: number; html: string };
+			expect(body.ok).toBe(true);
+			expect(body.id).toBe(2);
+			expect(body.html).toContain("Winter shelf");
+			expect(body.html).toContain('class="achip sfchip is-on"');
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("refuses a duplicate by folded name, on the page and as JSON", async () => {
-		const page = await replayThrough("duplicatePage");
-		check("duplicatePage", page.last);
-		expect(page.last.text).toContain("A saved filter called “Garage things” already exists.");
+	it(
+		"refuses a duplicate by folded name, on the page and as JSON",
+		async () => {
+			const page = await replayThrough("duplicatePage");
+			check("duplicatePage", page.last);
+			expect(page.last.text).toContain("A saved filter called “Garage things” already exists.");
 
-		const json = await replayThrough("duplicateJson");
-		check("duplicateJson", json.last);
-		expect(JSON.parse(json.last.text)).toEqual({
-			ok: false,
-			error: "A saved filter called “Garage things” already exists.",
-		});
-	});
+			const json = await replayThrough("duplicateJson");
+			check("duplicateJson", json.last);
+			expect(JSON.parse(json.last.text)).toEqual({
+				ok: false,
+				error: "A saved filter called “Garage things” already exists.",
+			});
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("trims the name to 60 characters", async () => {
-		const played = await replayThrough("createTrimmed");
-		check("createTrimmed", played.last);
-		expect(played.last.headers.get("location")).toBe("/?cat=2&filter_saved=3");
-		const rows = await allSaved(played.sql);
-		const third = rows.find((row) => row.id === 3);
-		expect(third?.name).toBe("x".repeat(60));
-	});
+	it(
+		"trims the name to 60 characters",
+		async () => {
+			const played = await replayThrough("createTrimmed");
+			check("createTrimmed", played.last);
+			expect(played.last.headers.get("location")).toBe("/?cat=2&filter_saved=3");
+			const rows = await allSaved(played.sql);
+			const third = rows.find((row) => row.id === 3);
+			expect(third?.name).toBe("x".repeat(60));
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("lists three in sort_key order, each with its description", async () => {
-		const played = await replayThrough("filtersThree");
-		check("filtersThree", played.last);
-		// The description `describe()` builds, read out of the page itself.
-		expect(played.last.text).toContain("“garage” · sorted by Value (highest first)");
-		expect(played.last.text).toContain("Garage" /* the location path */);
-		const order = [...played.last.text.matchAll(/<li class="loc" id="sf-(\d+)"/g)].map((m) => Number(m[1]));
-		expect(order).toEqual([1, 2, 3]);
-	});
+	it(
+		"lists three in sort_key order, each with its description",
+		async () => {
+			const played = await replayThrough("filtersThree");
+			check("filtersThree", played.last);
+			// The description `describe()` builds, read out of the page itself.
+			expect(played.last.text).toContain("“garage” · sorted by Value (highest first)");
+			expect(played.last.text).toContain("Garage" /* the location path */);
+			const order = [...played.last.text.matchAll(/<li class="loc" id="sf-(\d+)"/g)].map((m) => Number(m[1]));
+			expect(order).toEqual([1, 2, 3]);
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("lets a filter keep its own name and renames another to 303", async () => {
-		const self = await replayThrough("renameSelf");
-		check("renameSelf", self.last);
-		expect(self.last.headers.get("location")).toBe("/filters?done=renamed");
+	it(
+		"lets a filter keep its own name and renames another to 303",
+		async () => {
+			const self = await replayThrough("renameSelf");
+			check("renameSelf", self.last);
+			expect(self.last.headers.get("location")).toBe("/filters?done=renamed");
 
-		const renamed = await replayThrough("renameOk");
-		check("renameOk", renamed.last);
-		const rows = await allSaved(renamed.sql);
-		expect(rows.find((row) => row.id === 1)?.name).toBe("Garage gear");
+			const renamed = await replayThrough("renameOk");
+			check("renameOk", renamed.last);
+			const rows = await allSaved(renamed.sql);
+			expect(rows.find((row) => row.id === 1)?.name).toBe("Garage gear");
 
-		const toast = await replayThrough("filtersRenamed");
-		check("filtersRenamed", toast.last);
-		expect(toast.last.text).toContain("Filter renamed");
-	});
+			const toast = await replayThrough("filtersRenamed");
+			check("filtersRenamed", toast.last);
+			expect(toast.last.text).toContain("Filter renamed");
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("answers a rename onto another's name with the PAGE at 409", async () => {
-		const played = await replayThrough("renameDuplicate");
-		check("renameDuplicate", played.last);
-		expect(played.last.text).toContain("A saved filter called “Garage gear” already exists.");
-		// The page's own markup, not the exception handler's: the error line sits in the filters page.
-		expect(played.last.text).toContain('id="sflist"');
-		expect(played.last.text).toContain('<div class="err" role="alert">');
-	});
+	it(
+		"answers a rename onto another's name with the PAGE at 409",
+		async () => {
+			const played = await replayThrough("renameDuplicate");
+			check("renameDuplicate", played.last);
+			expect(played.last.text).toContain("A saved filter called “Garage gear” already exists.");
+			// The page's own markup, not the exception handler's: the error line sits in the filters page.
+			expect(played.last.text).toContain('id="sflist"');
+			expect(played.last.text).toContain('<div class="err" role="alert">');
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("deletes, toasts, and answers a missing filter with the exception handler's 404", async () => {
-		const deleted = await replayThrough("deleteOk");
-		check("deleteOk", deleted.last);
-		expect(deleted.last.headers.get("location")).toBe("/filters?done=deleted");
-		expect(await allSaved(deleted.sql)).toHaveLength(2);
+	it(
+		"deletes, toasts, and answers a missing filter with the exception handler's 404",
+		async () => {
+			const deleted = await replayThrough("deleteOk");
+			check("deleteOk", deleted.last);
+			expect(deleted.last.headers.get("location")).toBe("/filters?done=deleted");
+			expect(await allSaved(deleted.sql)).toHaveLength(2);
 
-		const toast = await replayThrough("filtersDeleted");
-		check("filtersDeleted", toast.last);
-		expect(toast.last.text).toContain("Filter deleted");
+			const toast = await replayThrough("filtersDeleted");
+			check("filtersDeleted", toast.last);
+			expect(toast.last.text).toContain("Filter deleted");
 
-		const missing = await replayThrough("actNotFound");
-		check("actNotFound", missing.last);
-		expect(missing.last.text).toContain("Saved filter not found.");
-		expect(missing.last.text).not.toContain('id="sflist"');
-	});
+			const missing = await replayThrough("actNotFound");
+			check("actNotFound", missing.last);
+			expect(missing.last.text).toContain("Saved filter not found.");
+			expect(missing.last.text).not.toContain('id="sflist"');
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("names the limit it was given", async () => {
-		const played = await replayThrough("limitJson");
-		check("limitJson", played.last);
-		expect(JSON.parse(played.last.text)).toEqual({
-			ok: false,
-			error: "You can keep up to 2 saved filters. Delete one first.",
-		});
-	});
+	it(
+		"names the limit it was given",
+		async () => {
+			const played = await replayThrough("limitJson");
+			check("limitJson", played.last);
+			expect(JSON.parse(played.last.text)).toEqual({
+				ok: false,
+				error: "You can keep up to 2 saved filters. Delete one first.",
+			});
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("answers 419 before the token on both POSTs", async () => {
-		// The page, the sentence and the status are v3's. The `Cache-Control` is NOT compared here:
-		// v4's every refusal answers exactly `no-store` where v3 sent CI4's `no-store, max-age=0,
-		// no-cache`, which `test/http/refusal-cache.spec.ts` pins on purpose (D136). Named, not
-		// absorbed — the body and the type are still byte-equal.
-		for (const state of ["createNoCsrf", "renameNoCsrf"]) {
-			const answer = ANSWERS[state];
-			if (answer === undefined) {
-				throw new Error(`no ${state} answer`);
+	it(
+		"answers 419 before the token on both POSTs",
+		async () => {
+			// The page, the sentence and the status are v3's. The `Cache-Control` is NOT compared here:
+			// v4's every refusal answers exactly `no-store` where v3 sent CI4's `no-store, max-age=0,
+			// no-cache`, which `test/http/refusal-cache.spec.ts` pins on purpose (D136). Named, not
+			// absorbed — the body and the type are still byte-equal.
+			for (const state of ["createNoCsrf", "renameNoCsrf"]) {
+				const answer = ANSWERS[state];
+				if (answer === undefined) {
+					throw new Error(`no ${state} answer`);
+				}
+				const routed = (await replayThrough(state)).last;
+				expect(routed.status, `${state} status`).toBe(answer.status);
+				expect(routed.headers.get("content-type"), `${state} content-type`).toBe(answer.contentType);
+				expect(routed.headers.get("cache-control")).toBe("no-store");
+				same(routed.text, expected(state), state);
 			}
-			const routed = (await replayThrough(state)).last;
-			expect(routed.status, `${state} status`).toBe(answer.status);
-			expect(routed.headers.get("content-type"), `${state} content-type`).toBe(answer.contentType);
-			expect(routed.headers.get("cache-control")).toBe("no-store");
-			same(routed.text, expected(state), state);
-		}
-	});
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("lets a viewer read and refuses its POST at 403", async () => {
-		const read = await replayThrough("filtersViewer");
-		console.log(
-			"VIEWER META",
-			read.last.text.slice(
-				read.last.text.indexOf('<meta name="csrf"'),
-				read.last.text.indexOf('<meta name="csrf"') + 80,
-			),
-		);
-		console.log("VIEWER COOKIE", read.viewerCookie.slice(0, 40));
-		check("filtersViewer", read.last);
-		const refused = await replayThrough("createViewer");
-		check("createViewer", refused.last);
-		expect(refused.last.text).toContain("it needs the “Edit” permission");
-	});
+	it(
+		"lets a viewer read and refuses its POST at 403",
+		async () => {
+			const read = await replayThrough("filtersViewer");
+			console.log(
+				"VIEWER META",
+				read.last.text.slice(
+					read.last.text.indexOf('<meta name="csrf"'),
+					read.last.text.indexOf('<meta name="csrf"') + 80,
+				),
+			);
+			console.log("VIEWER COOKIE", read.viewerCookie.slice(0, 40));
+			check("filtersViewer", read.last);
+			const refused = await replayThrough("createViewer");
+			check("createViewer", refused.last);
+			expect(refused.last.text).toContain("it needs the “Edit” permission");
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("sends a signed-out visitor to /login, on the page and on the POST alike", async () => {
-		// v3's `PermissionCheck::SIGN_IN` has one answer for both verbs — 303 to `/login`, no body —
-		// so the POST is not a 403 (that is the signed-in viewer's answer below). Both requests carry
-		// the consent cookie: without it v3's consent filter refuses the POST first, and the capture
-		// would be of a different filter.
-		for (const state of ["filtersSignedOut", "createSignedOut"]) {
-			const answer = ANSWERS[state];
-			if (answer === undefined) {
-				throw new Error(`no ${state} answer`);
+	it(
+		"sends a signed-out visitor to /login, on the page and on the POST alike",
+		async () => {
+			// v3's `PermissionCheck::SIGN_IN` has one answer for both verbs — 303 to `/login`, no body —
+			// so the POST is not a 403 (that is the signed-in viewer's answer below). Both requests carry
+			// the consent cookie: without it v3's consent filter refuses the POST first, and the capture
+			// would be of a different filter.
+			for (const state of ["filtersSignedOut", "createSignedOut"]) {
+				const answer = ANSWERS[state];
+				if (answer === undefined) {
+					throw new Error(`no ${state} answer`);
+				}
+				expect(answer.status, `${state} is v3's answer`).toBe(303);
+				const routed = (await replayThrough(state)).last;
+				check(state, routed);
+				expect(routed.headers.get("location"), state).toBe("/login");
+				expect(routed.text).toBe("");
 			}
-			expect(answer.status, `${state} is v3's answer`).toBe(303);
-			const routed = (await replayThrough(state)).last;
-			check(state, routed);
-			expect(routed.headers.get("location"), state).toBe("/login");
-			expect(routed.text).toBe("");
-		}
-	});
+		},
+		SLOW_TEST_MS,
+	);
 });
 
 describe("the repository", () => {
@@ -629,45 +688,70 @@ describe("the repository", () => {
 		sql = fresh();
 		await runMigrations(sql);
 		await sql.batch([{ sql: "DELETE FROM saved_filters" }]);
-	});
+	}, SLOW_TEST_MS);
 
-	it("orders by sort_key, not by id", async () => {
-		await createSaved(sql, { name: "Box 10", query: "q=box", max: 50, now: "2026-06-15 09:00:00" });
-		await createSaved(sql, { name: "Box 2", query: "q=box", max: 50, now: "2026-06-15 09:00:00" });
-		const rows = await allSaved(sql);
-		expect(rows.map((row) => row.name)).toEqual(["Box 2", "Box 10"]);
-		// A rename moves the row: `natKey()` is recomputed, not kept from the insert.
-		await sql.batch([
-			{
-				sql: "UPDATE saved_filters SET name = 'Aaa', name_key = 'aaa', sort_key = 'aaa' WHERE id = ?",
-				params: [rows[1]?.id],
-			},
-		]);
-		expect((await allSaved(sql)).map((row) => row.name)).toEqual(["Aaa", "Box 2"]);
-	});
+	it(
+		"orders by sort_key, not by id",
+		async () => {
+			await createSaved(sql, { name: "Box 10", query: "q=box", max: 50, now: "2026-06-15 09:00:00" });
+			await createSaved(sql, { name: "Box 2", query: "q=box", max: 50, now: "2026-06-15 09:00:00" });
+			const rows = await allSaved(sql);
+			expect(rows.map((row) => row.name)).toEqual(["Box 2", "Box 10"]);
+			// A rename moves the row: `natKey()` is recomputed, not kept from the insert.
+			await sql.batch([
+				{
+					sql: "UPDATE saved_filters SET name = 'Aaa', name_key = 'aaa', sort_key = 'aaa' WHERE id = ?",
+					params: [rows[1]?.id],
+				},
+			]);
+			expect((await allSaved(sql)).map((row) => row.name)).toEqual(["Aaa", "Box 2"]);
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("refuses a duplicate by fold and keeps the first one's spelling", async () => {
-		await createSaved(sql, { name: "Drill", query: "q=drill", max: 50, now: "2026-06-15 09:00:00" });
-		await expect(
-			createSaved(sql, { name: "drill", query: "q=drill", max: 50, now: "2026-06-15 09:00:00" }),
-		).rejects.toThrow("A saved filter called “Drill” already exists.");
-	});
+	it(
+		"refuses a duplicate by fold and keeps the first one's spelling",
+		async () => {
+			await createSaved(sql, { name: "Drill", query: "q=drill", max: 50, now: "2026-06-15 09:00:00" });
+			await expect(
+				createSaved(sql, { name: "drill", query: "q=drill", max: 50, now: "2026-06-15 09:00:00" }),
+			).rejects.toThrow("A saved filter called “Drill” already exists.");
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("writes nothing when the limit refuses, and answers the limit's sentence", async () => {
-		await createSaved(sql, { name: "One", query: "q=one", max: 1, now: "2026-06-15 09:00:00" });
-		await expect(
-			createSaved(sql, { name: "Two", query: "q=two", max: 1, now: "2026-06-15 09:00:00" }),
-		).rejects.toThrow("You can keep up to 1 saved filters. Delete one first.");
-		expect(await allSaved(sql)).toHaveLength(1);
-	});
+	it(
+		"writes nothing when the limit refuses, and answers the limit's sentence",
+		async () => {
+			await createSaved(sql, { name: "One", query: "q=one", max: 1, now: "2026-06-15 09:00:00" });
+			await expect(
+				createSaved(sql, { name: "Two", query: "q=two", max: 1, now: "2026-06-15 09:00:00" }),
+			).rejects.toThrow("You can keep up to 1 saved filters. Delete one first.");
+			expect(await allSaved(sql)).toHaveLength(1);
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("answers 404 for a rename or a delete of a row that is not there", async () => {
-		await expect(removeSaved(sql, 99)).rejects.toThrow("Saved filter not found.");
-	});
+	it(
+		"answers 404 for a rename or a delete of a row that is not there",
+		async () => {
+			await expect(removeSaved(sql, 99)).rejects.toThrow("Saved filter not found.");
+		},
+		SLOW_TEST_MS,
+	);
 
-	it("clears a whole row by id and leaves the rest", async () => {
-		const id = await createSaved(sql, { name: "Gone", query: "q=gone", max: 50, now: "2026-06-15 09:00:00" });
-		await removeSaved(sql, id);
-		expect(await allSaved(sql)).toEqual([]);
-	});
+	it(
+		"clears a whole row by id and leaves the rest",
+		async () => {
+			const id = await createSaved(sql, {
+				name: "Gone",
+				query: "q=gone",
+				max: 50,
+				now: "2026-06-15 09:00:00",
+			});
+			await removeSaved(sql, id);
+			expect(await allSaved(sql)).toEqual([]);
+		},
+		SLOW_TEST_MS,
+	);
 });

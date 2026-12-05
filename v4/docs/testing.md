@@ -29,7 +29,10 @@ it("…", async () => {
 Specs that carry it today: `test/readiness.spec.ts` (double `prepareInstallation`), `test/seed-parity.spec.ts`
 (install on the emulated D1 binding), `test/html/account.spec.ts`, `test/session/signin.spec.ts` and
 `test/http/api-session.spec.ts` (eleven bcrypt verifies plus two sign-ins), `test/http/probes.spec.ts`
-(a request per route in the table). Add yours here with the rest when you join the class.
+(a request per route in the table), `test/http/saved-filters.spec.ts` (S2.2c: each case replays a PREFIX
+of a 25-request capture, and each replayed request may be a fresh installation — the heaviest case,
+five replays, timed out at 5093 ms on run 47451628288's unit job against the 5000 ms default). Add yours
+here with the rest when you join the class.
 
 The line is a measurement, not a rule of thumb: the numbers above are from the runner itself, and the
 other specs that boot an installation were measured in the same run and stay on the default because they
