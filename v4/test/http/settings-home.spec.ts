@@ -56,6 +56,10 @@ const CLOCK = "2026-01-02T10:00:00Z";
 interface CapturedPage {
 	readonly contentType: string;
 	readonly cacheControl: string;
+	// `php-html.json` records every page's two session-limiter headers (D361); the settings pages
+	// carry both, which is what the assertions below now compare (S1.9).
+	readonly pragma?: string;
+	readonly expires?: string;
 	readonly body: string;
 }
 
@@ -237,10 +241,11 @@ describe("the settings index", () => {
 		expect(out.text).toBe(expected);
 		expect(out.headers.get("content-type")).toBe(PAGE.contentType);
 		expect(out.headers.get("cache-control")).toBe("no-store");
-		// `page(..., true)`: the one `Cache-Control` v3 sends on this page, and no invented
-		// `Pragma`/`Expires` — those are on the three settings captures that measured them (D338).
-		expect(out.headers.get("pragma")).toBeNull();
-		expect(out.headers.get("expires")).toBeNull();
+		// D361's divergence, paid at S1.9: the capture has `Pragma` and the 1981 `Expires` on this
+		// page (D338's "three settings captures" count was wrong — thirteen pages carry them), and
+		// the router's `sessionLimiter()` answers with them now.
+		expect(out.headers.get("pragma")).toBe(PAGES.settingsHome?.pragma);
+		expect(out.headers.get("expires")).toBe(PAGES.settingsHome?.expires);
 	});
 
 	it("answers HEAD /settings with the GET's headers and no body", async () => {

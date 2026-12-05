@@ -20,6 +20,7 @@ import type { UndoBar } from "../undo/tokens";
 import { e } from "./escape";
 import { icon } from "./icons";
 import { md5 } from "./md5";
+import { safeBack } from "./theme";
 
 /** `Config\Consent::CURRENT`. */
 const CONSENT_VERSION = "v1";
@@ -57,25 +58,6 @@ export interface PageSettings {
 
 /** `SettingsSchema::ACCENT_DEFAULT`. */
 const ACCENT_DEFAULT = "#5b3b8e";
-
-/**
- * `Theme::safeBack()`: `#^/(?![/\\])[^\s\x00-\x1F\x7F]*$#D` — a same-site, path-absolute target
- * and nothing else (`//host` and `/\host` are other sites). Written as a loop rather than the
- * character class so the control characters stay readable.
- */
-export const safeBack = (back: string): string => {
-	if (!back.startsWith("/") || back.startsWith("//") || back.startsWith("/\\")) {
-		return "/";
-	}
-	for (const ch of back) {
-		const code = ch.codePointAt(0) ?? 0;
-		// PCRE's \s in the C locale: space, \t, \n, \v, \f, \r; plus the DEL and C0 controls.
-		if (code <= 0x20 || code === 0x7f) {
-			return "/";
-		}
-	}
-	return back;
-};
 
 /** Legacy `brand_logo()`. */
 export const brandLogo = (size: number): string =>

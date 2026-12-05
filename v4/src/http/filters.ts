@@ -676,12 +676,17 @@ const sessioncsrf: Filter = {
 		if (wantsJson(ctx.request)) {
 			return refusalJson(CSRF_STATUS, "Your session expired.");
 		}
+		// CI4's session cache limiter is what a refusal inherits: `no-store, max-age=0, no-cache`, the
+		// same triple `ERROR_PAGE_CACHE` carries for the permission refusals. v4 answered a bare
+		// `no-store` here until S1.9 and the divergence was named (D136/D431); the theme capture put
+		// the triple beside a 419 and it is closed now rather than restated.
 		return html(
 			errorPage(
 				{ ...ctx.config.page, csrf: ctx.session.csrf, consent: ctx.session.consent, requestUri: ctx.path },
 				CSRF_MESSAGE,
 			),
 			CSRF_STATUS,
+			ERROR_PAGE_CACHE,
 		);
 	},
 };
@@ -706,12 +711,15 @@ const formfields: Filter = {
 		if (wantsJson(ctx.request)) {
 			return refusalJson(FORM_FIELDS_STATUS, message);
 		}
+		// The same triple as the 419: this refusal happens after the session's limiter ran, and the
+		// capture (`php-theme.json:themeArray`) is the answer that says so.
 		return html(
 			errorPage(
 				{ ...ctx.config.page, csrf: ctx.session.csrf, consent: ctx.session.consent, requestUri: ctx.path },
 				message,
 			),
 			FORM_FIELDS_STATUS,
+			ERROR_PAGE_CACHE,
 		);
 	},
 };

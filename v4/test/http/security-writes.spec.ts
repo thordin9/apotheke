@@ -594,13 +594,14 @@ describe("the security section's write side", () => {
 			for (const state of ["secViewer", "saveViewer", "resetViewer", "pwViewer"]) {
 				check(state, answerOf(state, pass));
 			}
-			// The 419 is D136's divergence, restated at D431: v4 answers `no-store` alone where v3 sends
-			// CI4's triple. The status and the sentence are v3's; only the caching line differs, and it
-			// is named here rather than compared.
+			// D136's divergence, closed at S1.9: v3 answers a 419 with CI4's triple because the
+			// session's cache limiter ran, and v4 does now too (the theme capture's `themeNoCsrf`).
 			for (const state of ["saveNoCsrf", "resetNoCsrf", "pwNoCsrf"]) {
 				const played = answerOf(state, pass);
 				expect(played.last.status, `${state} status`).toBe(ANSWERS[state]?.status);
-				expect(played.last.headers.get("cache-control"), `${state} cache-control`).toBe("no-store");
+				expect(played.last.headers.get("cache-control"), `${state} cache-control`).toBe(
+					"no-store, max-age=0, no-cache",
+				);
 				expect(played.last.text, `${state} body`).toBe(expected(state, played.tokens));
 			}
 			const anon = answerOf("secAnon", pass);
@@ -642,7 +643,9 @@ describe("the security section's write side", () => {
 				if (state.endsWith("NoCsrf")) {
 					// D136/D431: the status and the sentence are v3's; the caching line is v4's.
 					expect(last.status, `${state} status`).toBe(ANSWERS[state]?.status);
-					expect(last.headers.get("cache-control"), `${state} cache-control`).toBe("no-store");
+					expect(last.headers.get("cache-control"), `${state} cache-control`).toBe(
+						"no-store, max-age=0, no-cache",
+					);
 					expect(last.text, `${state} body`).toBe(expected(state, tokens));
 					continue;
 				}

@@ -55,6 +55,7 @@ import { favouriteClearRecent, favouriteStar } from "../favourites/controller";
 import type { PageSettings } from "../html/page";
 import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
 import { apiJobShow } from "../jobs/api";
+import { themeSave } from "../layout/theme-route";
 import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
 import type { Blobs } from "../platform/blobs";
@@ -182,6 +183,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// byte for byte, which is what v3's `ApiController::openapi()` does.
 	["\\Apotheke\\Core\\Controllers\\ApiController::openapi", openapi],
 	["\\Apotheke\\Core\\Controllers\\ConsentController::accept", consentHandler],
+	// P1 S1.9, D489: `POST /theme` (`view`) — the menu's Auto / Light / Dark, D475's last orphan.
+	// The form is on every page (`html/menu.ts`), and the cookie it sets is what makes the NEXT
+	// document render in that theme before first paint.
+	["\\Apotheke\\Layout\\Controllers\\ThemeController::save", themeSave],
 	["\\Apotheke\\Auth\\Controllers\\SignInController::login", signInHandler],
 	["\\Apotheke\\Auth\\Controllers\\SignInController::logout", logoutHandler],
 	["\\Apotheke\\Auth\\Controllers\\ClaimController::claim", claimHandler],
@@ -324,6 +329,37 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Auth\\Controllers\\Api\\UsersController::policy", apiSecurity],
 ]);
 
+/**
+ * CI4's session cache limiter, which is not a filter and runs on every answer: `Pragma: no-cache`
+ * and `Expires: Thu, 19 Nov 1981 08:52:00 GMT` ride with any request that HAS a session — loaded,
+ * or started because something minted the token — and with nothing else.
+ *
+ * That is measured, not assumed (S1.9): across v3's ten captures every session-carrying answer has
+ * both, `php-theme.json:signedOutNotFound` (a visitor with consent who never touched a session) has
+ * neither, `signedOutLogin` (the same visitor, a page that mints a token) has both, and the
+ * bodiless `303 /login` refusals of a session-less request have neither. v4 sent them nowhere until
+ * S1.9, and `themeAuto`'s header set is what found it.
+ *
+ * It is applied here rather than in `index.ts` because CI4 runs it for the refusal path too, which
+ * a global after filter would skip, and because `REQUIRED_AFTER` is a copy of PHP's list that
+ * `chain.spec.ts` compares with the fixture — a v4-only name in it would misstate the chain.
+ *
+ * A handler that set the two itself (`redirectTo()`, `/media`, `POST /theme`) gets the same values
+ * again; `Headers.set` keeps one.
+ */
+const sessionLimiter = (ctx: Ctx, response: Response): Response => {
+	if (!ctx.session.loaded) {
+		return response;
+	}
+	if (response.headers.get("pragma") === "no-cache" && response.headers.get("expires") !== null) {
+		return response;
+	}
+	const headers = new Headers(response.headers);
+	headers.set("Pragma", "no-cache");
+	headers.set("Expires", "Thu, 19 Nov 1981 08:52:00 GMT");
+	return new Response(response.body, { status: response.status, headers });
+};
+
 const runAfter = (ctx: Ctx, response: Response, names: readonly string[]): Response => {
 	let out = response;
 	for (const name of names) {
@@ -334,8 +370,16 @@ const runAfter = (ctx: Ctx, response: Response, names: readonly string[]): Respo
 		ctx.trace.push(`after:${name}`);
 		out = filter.after?.(ctx, out) ?? out;
 	}
-	return out;
+	return sessionLimiter(ctx, out);
 };
+
+/**
+ * Whether a route's handler is ported (S1.9, D490): `docs/router.md` makes claims of the form "this
+ * route still answers 501", and `test/docs/router-doc.spec.ts` resolves each one against this map so
+ * a sentence cannot outlive the 501 it describes. Exported rather than re-listed: a second copy of
+ * the handler names would be the thing that drifts.
+ */
+export const isHandlerRegistered = (name: string): boolean => HANDLERS.has(name);
 
 /** Everything one request produced: the answer, the filters that ran, and the ones that deferred. */
 export interface RoutedResponse {

@@ -15,11 +15,13 @@
 // `Theme::pref()`'s decision (`modules/Layout/Theme.php:19-22`, called from `Page::theme()`,
 // `Page.php:57-60`): a valid `theme` cookie wins, else `theme_default`. The client writes the cookie
 // (`public/assets/app.js`) and the server reads it here, which is what `theme.js:2` has always
-// assumed; writing it is `POST /theme`, and that handler stays P2 (D152).
+// assumed; writing it is `POST /theme`, which S1.9 ported (`html/theme.ts`), and the two functions
+// are now one module's: `themePref()` here, `themeValid()` for what may be written.
 
 import { decodeSetting, type SettingValue } from "./db/settings-schema";
 import type { Sql } from "./db/sql";
 import type { PageSettings } from "./html/page";
+import { themePref } from "./html/theme";
 import type { AppConfig } from "./platform/config";
 
 /** The shell's values plus the two decisions the login view asks for. */
@@ -90,20 +92,6 @@ const cookieValue = (header: string | null, name: string): string | null => {
 		found = part.slice(at + 1).trim();
 	}
 	return found;
-};
-
-/** `Theme::THEMES` (`Theme.php:14`): the three values a stored preference or a cookie may hold. */
-const THEMES: readonly string[] = ["auto", "light", "dark"];
-
-/**
- * `Theme::pref()`: the cookie when it is one of the three, compared exactly (v3's strict `in_array`),
- * else the setting — which v4 clamps to the same three where v3 returned a bad default verbatim. A
- * `theme_default` row is written through `Theme::valid()`, so only a hand-edited row can tell the two
- * apart; that delta is in the ledger's `LayoutTest` row.
- */
-const themePref = (cookie: string | null, fallback: string): string => {
-	if (cookie !== null && THEMES.includes(cookie)) return cookie;
-	return THEMES.includes(fallback) ? fallback : "auto";
 };
 
 /** One query for every settings row, then PHP's decisions over the decoded values. */

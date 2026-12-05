@@ -21,7 +21,8 @@
 import { ALL } from "../auth/permissions";
 import { e } from "./escape";
 import { icon } from "./icons";
-import { type PageSettings, safeBack } from "./page";
+import type { PageSettings } from "./page";
+import { safeBack } from "./theme";
 
 /** What the menu needs of the request's user: v3's `current_user()` plus the checks it makes of it. */
 export interface MenuViewer {

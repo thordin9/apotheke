@@ -161,6 +161,12 @@ export const problem = (
  * The single `no-store` is what `ConsentFilter::after()` adds to a response that carries none — no
  * consent cookie, no session — and a refusal answered from a before filter carries the header set
  * itself, because the globals after filters do not run for it (`RouteMethodFilter::notAllowed()`).
+ *
+ * NOT here: PHP's `Pragma: no-cache` and the 1981 `Expires`. They are the session cache limiter's,
+ * and they follow the SESSION, not the render — measured at S1.9 across all ten fixtures: a page for
+ * a visitor with no session (`php-theme.json:signedOutNotFound`) carries neither, the same page for
+ * a visitor whose request mints a token carries both. `index.ts` adds them where it appends the
+ * session's cookie lines, which is where CI4's session service does it.
  */
 export const html = (body: string, status = 200, extra: Readonly<Record<string, string>> = {}): Response =>
 	new Response(body, {

@@ -198,13 +198,12 @@ then:
   renders `SecurityView::page()` for a role with `users`, and `POST /settings/users…` creates, changes,
   approves, renames and deletes accounts. A refusal re-renders *that page* with v3's message and v3's
   status (409 last admin, 422 a taken name, 403 the admin-only guards, 404 an unknown action) rather
-  than an error page of ours — the page is the answer, as it is in v3. Two parts of the document are
-  not there yet: the header (`Page::simpleHeader()` and the menu behind it) is ported since S1.5, and
-  `/account` renders it, but this page's own fixture was captured with the bar stubbed out, so the
-  section still renders without it — a known gap to close when that page is next touched; and the
-  section's settings form (`POST /settings/security`,
-  `/settings/security/reset`, `/settings/password`) still answers 501, which is what the generated
-  table says it does.
+  than an error page of ours — the page is the answer, as it is in v3. The whole page answers since
+  S1.8: its header (S1.8 closed the gap S1.3 inherited from a fixture that had stubbed the bar out)
+  and the section's own settings form and password form — `POST /settings/security`,
+  `/settings/security/reset`, `/settings/password` — which had been dead forms posting into a 501
+  (D474). Both the 422 that re-renders the section and the plain 303 that saves it are v3's answers;
+  the three paragraphs under "The security section's write side" below say what each arm carries.
 - **The roles editor answers too (S1.3, increment 2b).** `POST /settings/roles`,
   `/settings/roles/{key}` and `/settings/roles/{key}/delete` create a role from its `perms[]` list,
   save a role's name and permissions, and delete a custom role into the one its accounts move to.
@@ -244,6 +243,7 @@ then:
 | `html/golden.spec.ts` | `/login`, the 404 and the 405 are byte-identical to the PHP app's own output, headers included |
 | `html/assets.spec.ts` | every bundled asset is served with the SHA-256 the bundle recorded from `public/assets/`, the documented content types and cache headers, and a miss is uncacheable |
 | `html/unported.spec.ts` | every page route that does not need a session still answers 501 `route.not_implemented` — as a list from the table, so one that silently starts answering 200 fails |
+| `docs/router-doc.spec.ts` | every present-tense claim in THIS document that a route is not ported is resolved through the route table to its handler and fails when the handler exists (D490); the three claims it cannot resolve mechanically are named with their reasons, and a document that loses them fails |
 
 ## The page answers (S1.1)
 
@@ -290,8 +290,11 @@ The menu, the header and the toast are
 ported since S1.5 (`menu.ts`), and the page shell prints the default accent's markup and the consent
 notice a first visit gets. The `theme` cookie is read since S1.7 (D152): `readPageData` resolves
 `Theme::pref()` over the request's cookies and falls back to the `theme_default` setting, so a visitor
-who has picked a theme gets it back on the next request, before first paint. What is not ported is the
-**write**: `POST /theme` (`ThemeController::save`) is P2 and still answers 501.
+who has picked a theme gets it back on the next request, before first paint. The **write** answers
+since S1.9: `POST /theme` (`ThemeController::save`) sets the cookie unconditionally and answers
+`{ok, theme}` to a fetch or a 303 through `Theme::safeBack()`, with `Theme::cookie()`'s line exactly
+as legacy `setcookie()` wrote it — 400 days, `path=/`, `SameSite=Lax`, and neither `Secure` nor
+`HttpOnly`, because `theme.js` reads it.
 
 ## The branding surface (D200)
 

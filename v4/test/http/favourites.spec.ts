@@ -636,7 +636,7 @@ describe("the refusals", () => {
 				const routed = (await replayThrough(state)).last;
 				expect(routed.status, `${state} status`).toBe(answer.status);
 				expect(routed.headers.get("content-type"), `${state} content-type`).toBe(answer.contentType);
-				expect(routed.headers.get("cache-control")).toBe("no-store");
+				expect(routed.headers.get("cache-control")).toBe("no-store, max-age=0, no-cache");
 				same(routed.text, expected(state), state);
 			}
 		},

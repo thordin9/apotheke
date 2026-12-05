@@ -9,8 +9,11 @@
 //
 //   - the 419 keeps both v3 shapes — the error page for a page, `{"ok":false,"error":"Your session
 //     expired."}` for a client that wants JSON — and every refusal answers exactly `no-store` on the
-//     JSON shape, which is narrower than v3's page spelling (plan §5, S1.5's named narrowing: see
-//     `ERROR_PAGE_CACHE`, which the 404 page below still sends);
+//     JSON shape, which is narrower than v3's page spelling. The PAGE half used to answer a bare
+//     `no-store` too, and S1.5 named that narrowing (D136); S1.9 closed it instead of restating it:
+//     v3's session cache limiter puts `no-store, max-age=0, no-cache` on every answer whose request
+//     had a session, and `php-theme.json:themeNoCsrf` is the capture that says so for a 419 on a
+//     route with no body of its own;
 //   - the 403 (`sameorigin`) and the 413 (`posttoolarge`) render the app's error page on a page path
 //     and legacy JSON for a fetch, as `SameOriginFilter::before()` and `PostTooLargeFilter::before()`
 //     do; problem+json is `/api`'s shape, and the 413 keeps it there. Until D136 both answered
@@ -62,7 +65,8 @@ describe("a refusal is never cached (RefusalCacheControlTest)", () => {
 		const page = run("sessioncsrf", "/theme", { method: "POST" });
 		expect(page.status).toBe(419);
 		expect(page.headers.get("content-type")).toBe("text/html; charset=UTF-8");
-		expect(page.headers.get("cache-control")).toBe("no-store");
+		// The limiter's triple, as v3 sends it on every session-carrying answer (S1.9, D136 closed).
+		expect(page.headers.get("cache-control")).toBe("no-store, max-age=0, no-cache");
 		expect(await page.text()).toContain(CSRF_MESSAGE);
 
 		const json = run("sessioncsrf", "/theme", { method: "POST", headers: JSON_WANTED });

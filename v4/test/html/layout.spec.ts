@@ -22,7 +22,8 @@ import { ALL } from "../../src/auth/permissions";
 import { icon } from "../../src/html/icons";
 import { md5 } from "../../src/html/md5";
 import { bodyClasses, type MenuViewer, menu } from "../../src/html/menu";
-import { type PageSettings, safeBack } from "../../src/html/page";
+import type { PageSettings } from "../../src/html/page";
+import { safeBack } from "../../src/html/theme";
 import { errorPage } from "../../src/html/views";
 
 /** A viewer as `menu()` and `bodyClasses()` take it: v3's account plus the permission check. */

@@ -361,8 +361,9 @@ describe("the items section", () => {
 		expect(out.headers.get("content-type")).toBe(PAGES.settingsItems?.contentType);
 		expect(out.headers.get("cache-control")).toBe("no-store");
 		// The divergence D361 names, asserted as this Worker's answer rather than as v3's.
+		// D361's divergence, paid at S1.9 (the router's `sessionLimiter()`).
 		expect(PAGES.settingsItems?.pragma).toBe("no-cache");
-		expect(out.headers.get("pragma")).toBeNull();
+		expect(out.headers.get("pragma")).toBe(PAGES.settingsItems?.pragma);
 	});
 
 	it("answers HEAD /settings/items with the GET's headers and no body", async () => {

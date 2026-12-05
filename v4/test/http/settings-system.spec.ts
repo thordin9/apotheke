@@ -420,8 +420,9 @@ describe("the system section", () => {
 		expect(headers.get("content-type")).toBe(PAGES.settingsSystem?.contentType);
 		expect(headers.get("cache-control")).toBe("no-store");
 		// D361: the capture records v3's `Pragma`/`Expires`, this Worker sends neither.
+		// D361's divergence, paid at S1.9 (the router's `sessionLimiter()`).
 		expect(PAGES.settingsSystem?.pragma).toBe("no-cache");
-		expect(headers.get("pragma")).toBeNull();
+		expect(headers.get("pragma")).toBe(PAGES.settingsSystem?.pragma);
 	});
 
 	it("answers HEAD /settings/system with the GET's headers and no body", async () => {

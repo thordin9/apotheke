@@ -428,16 +428,17 @@ describe("GET / — the list page against v3's captured bytes", () => {
 		}
 	});
 
-	it("sends v4's own cache headers, and not v3's session ones (D361)", async () => {
+	it("sends the session cache limiter's two headers, as the capture records them (D361, paid)", async () => {
 		const answer = ANSWERS.listDefault as CapturedAnswer;
 		const routed = await send(sql, "/", { cookie });
 		expect(routed.headers.get("cache-control")).toBe("no-store");
-		// v3's session limiter also sent these two; v4's `html()` has never sent them on any page, and
-		// the capture records them rather than the port inventing them.
+		// D361 recorded this as a divergence — v4's `html()` sent neither `Pragma` nor the 1981
+		// `Expires` while the capture had both — and ruled that the fix was the session-carrying pages
+		// getting `session.cache_limiter`'s two lines, "not a global emission". S1.9 paid it in the
+		// router (`sessionLimiter()`), and this now compares instead of pinning the gap.
 		expect(answer.pragma).toBe("no-cache");
-		expect(answer.expires).toBeDefined();
-		expect(routed.headers.get("pragma")).toBeNull();
-		expect(routed.headers.get("expires")).toBeNull();
+		expect(routed.headers.get("pragma")).toBe(answer.pragma);
+		expect(routed.headers.get("expires")).toBe(answer.expires);
 	});
 });
 

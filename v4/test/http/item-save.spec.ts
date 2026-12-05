@@ -793,13 +793,13 @@ describe("the refusals", () => {
 	it(
 		"answers 419 without the token, 403 to a role without create, and 303 to /login",
 		async () => {
-			// The page, the sentence and the status are v3's. `Cache-Control` is NOT compared: every
-			// CSRF refusal answers exactly `no-store` where v3 sent CI4's triple, which
-			// `test/http/refusal-cache.spec.ts` pins on purpose (D136). Named, not absorbed.
+			// The page, the sentence and the status are v3's, and since S1.9 so is the caching line:
+			// a CSRF refusal is answered after the session's cache limiter, so it carries CI4's triple
+			// rather than the bare `no-store` D136 named and S1.9 closed.
 			const noToken = await replayThrough("saveNoCsrf");
 			expect(noToken.last.status).toBe(419);
 			expect(noToken.last.headers.get("content-type")).toBe(ANSWERS.saveNoCsrf?.contentType);
-			expect(noToken.last.headers.get("cache-control")).toBe("no-store");
+			expect(noToken.last.headers.get("cache-control")).toBe("no-store, max-age=0, no-cache");
 			same(noToken.last.text, expected("saveNoCsrf"), "saveNoCsrf");
 
 			const viewer = await replayThrough("saveViewer");

@@ -427,13 +427,13 @@ const expected = (state: string): string => {
 
 /**
  * The 419 both POSTs answer without the token carries v3's CI4 `Cache-Control` set, where v4's CSRF
- * refusal answers exactly `no-store` — the divergence `test/http/refusal-cache.spec.ts` pins on
- * purpose (D136). Named here rather than absorbed: the status, the type and the bytes are still
- * compared; only that header is the known difference, and it is asserted to be `no-store`. The
- * permission filter's 403 is NOT one of these — that arm sends the same set v3 sends, which is why
- * `createViewer` is checked in full.
+ * refusal carried a bare `no-store` — the divergence D136 named and `test/http/refusal-cache.spec.ts`
+ * pinned. S1.9 closed it rather than restating it: a 419 is answered after the session's cache
+ * limiter, so v3's triple (`no-store, max-age=0, no-cache`) is what it carries, and the capture's
+ * own `cacheControl` is compared for every state including these two. The permission filter's 403
+ * was never one of these — that arm sends the same set v3 sends, which is why `createViewer` is
+ * checked in full.
  */
-const REFUSAL_CACHE = new Set(["createNoCsrf", "deleteNoCsrf"]);
 
 /** The status, the content type, the cache control and the bytes of one captured answer. */
 const check = (state: string, routed: Routed): void => {
@@ -443,9 +443,7 @@ const check = (state: string, routed: Routed): void => {
 	}
 	expect(routed.status, `${state} status`).toBe(answer.status);
 	expect(routed.headers.get("content-type"), `${state} content-type`).toBe(answer.contentType);
-	expect(routed.headers.get("cache-control"), `${state} cache-control`).toBe(
-		REFUSAL_CACHE.has(state) ? "no-store" : answer.cacheControl,
-	);
+	expect(routed.headers.get("cache-control"), `${state} cache-control`).toBe(answer.cacheControl);
 	same(routed.text, expected(state), state);
 };
 

@@ -308,11 +308,11 @@ describe("the appearance section", () => {
 		expect(out.text).toBe(expected("settingsAppearance"));
 		expect(out.headers.get("content-type")).toBe(PAGES.settingsAppearance?.contentType);
 		expect(out.headers.get("cache-control")).toBe("no-store");
-		// The divergence D361 names, asserted as this Worker's answer rather than as v3's: the capture
-		// records `Pragma: no-cache` and the 1981 `Expires` on this page, v4's `html()` sends neither,
-		// and the body comparison above is unaffected.
+		// D361's divergence, paid at S1.9: the capture records `Pragma: no-cache` and the 1981
+		// `Expires` on this page, and the router's `sessionLimiter()` now sends them, so this
+		// compares rather than pinning the gap.
 		expect(PAGES.settingsAppearance?.pragma).toBe("no-cache");
-		expect(out.headers.get("pragma")).toBeNull();
+		expect(out.headers.get("pragma")).toBe(PAGES.settingsAppearance?.pragma);
 	});
 
 	it("answers HEAD /settings/appearance with the GET's headers and no body", async () => {
