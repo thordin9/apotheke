@@ -2312,6 +2312,10 @@
   {
    "path": "v4/scripts/undo-fixture-state.php",
    "reason": "Capture side, never in CI: writes the photos, the attachment and the SERVED copies behind them (mtime 0, so the ETag is the one MemoryBlobs reports), two roles (`maker` view+create, `undoer` view+edit) whose accounts prove the delete's 403 and the undo's 403 are the filter's, and two tokens whose `back` is and is not a path, before gen-undo-fixture.sh starts the server (S2.2e-4)."
+  },
+  {
+   "path": "v4/scripts/import-web-fixture-state.php",
+   "reason": "Capture side, never in CI: turns guest browsing on and the Guest role's Import permission with it (and back) around the two guest answers, and dumps the eight tables the import sequence leaves, before gen-import-web-fixture.sh stops the server (S5c-1). It is a capture-side script like the other `*-fixture-state.php` files, not app code."
   }
  ]
 }
