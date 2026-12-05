@@ -4,7 +4,7 @@
 // 403, after `AdminGuard::signInOff()` `:37-42`). Both are checked here, and the capture's own
 // `pwGuestWrong` is the proof that the route-level answers are the permission filter's.
 //
-// v3 at `785fc514`: `modules/Auth/SignInSwitch.php` `:24-39`.
+// v3's `modules/Auth/SignInSwitch.php` `:24-39`, read at `5d65939e^` (D168/D172).
 
 import { describe, expect, it } from "vitest";
 import { switchOff, switchOn } from "../../src/auth/sign-in-switch";
