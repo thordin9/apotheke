@@ -10,6 +10,13 @@ going red, and small enough that a real N+1 cannot hide under it. A per-row read
 adds 12: measured, `GET /` goes `37 → 49` and the case fails. That is the plant the case is proved
 against (D179), not a hypothetical.
 
+## What a statement costs in milliseconds
+
+This page stops at the count. The other half of §5's performance sentence — what those statements cost
+in wall time, against PHP on the same data — is measured by `scripts/p95-harness.mjs` and recorded with
+its environment in `docs/performance.md`; the two pages read together: the budget says 37 statements,
+and the harness says what 37 statements come to.
+
 ## What is measured, and how
 
 Through `test/helpers/statement-count.ts`, a test-side wrapper around `Sql` — the one seam every

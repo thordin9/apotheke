@@ -146,8 +146,8 @@ the self-test.
 `5d65939e` removed 231 `.php` files carrying 1,435 `public function test*` methods and 388
 `#[DataProvider]` attributes — counted with the pattern `check-php-ledger.mjs`'s `providerCountsAt()`
 uses, because a narrower `#\[DataProvider` misses the nine fully-qualified spellings. Fourteen `.php`
-still live under `tests/` (13 v3 tools, plus `tests/visual/ci4-fixtures.php`), and nine under `v4/` are
-the only PHP the line keeps on purpose. `test/php-ledger.json` names all of them, so "no PHP in the v4
+still live under `tests/` (13 v3 tools, plus `tests/visual/ci4-fixtures.php`), and ten under `v4/` are
+the only PHP the line keeps on purpose — P7.5's capture-side `p95-fixture-state.php` is the newest. `test/php-ledger.json` names all of them, so "no PHP in the v4
 branch" is checkable rather than a claim.
 
 | rows | means | the check enforces |

@@ -27,7 +27,8 @@
     "citations:check": "node scripts/check-retired-citations.mjs",
     "flip:check": "node scripts/check-visual-flip.mjs",
     "visual-boot:check": "node scripts/check-visual-boot.mjs",
-    "cores:check": "node scripts/check-core-dumps.mjs"
+    "cores:check": "node scripts/check-core-dumps.mjs",
+    "perf:p95": "node scripts/p95-harness.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

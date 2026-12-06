@@ -2320,6 +2320,10 @@
   {
    "path": "v4/scripts/import-job-fixture-state.php",
    "reason": "D508 capture side: dumps the tables the import job leaves behind, `jobs` included, run by hand by gen-import-job-fixture.sh and never in CI"
+  },
+  {
+   "path": "v4/scripts/p95-fixture-state.php",
+   "reason": "D556 capture side, never in CI: writes P7.5's one seeded catalogue (200 items, a five-location tree, six categories, four tags) into whichever SQLite file it is given - v3's catalog.sqlite and v4's Durable Object database - so both sides render from one dataset. Run by hand by scripts/p95-harness.mjs, which is merge evidence and not a gate."
   }
  ]
 }
