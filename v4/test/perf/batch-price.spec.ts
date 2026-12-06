@@ -48,17 +48,6 @@ const GROUP_SIZES = [3, 17, 30] as const;
 const WARMUP = 20;
 const TIMED = 200;
 
-/**
- * workerd caps an isolate at 10,000 active timers, and the rqlite driver arms one per request
- * (`AbortSignal.timeout` in `src/db/rqlite.ts:298`), which the platform cannot clear early — it lives
- * until its 5 s deadline. Measured here: the rqlite job's first run died with `QuotaExceededError ...
- * max active timeouts: 10000` partway through, because two adjacent cells issue 7,400 and 6,000
- * requests inside one 5 s window. The pause is only needed where a driver arms a timer per call, but
- * it is applied on every driver so this instrument has one code path; it sits between cells, never
- * inside a timed sample.
- */
-const PACING = { budget: 8_000, pauseMs: 5_600 } as const;
-
 interface Timed {
 	readonly shape: "separate" | "batch";
 	readonly n: number;
@@ -149,7 +138,6 @@ describe("what a batch costs, per driver", () => {
 				async () => {
 					const counted = countingSql(sql);
 					const rows: Timed[] = [];
-					let issued = 0;
 
 					// Ordered by size, `separate` before `batch` at each, so a cell is measured beside the
 					// cells it will be compared with rather than after the 12-second n=37 run: the first
@@ -170,14 +158,6 @@ describe("what a batch costs, per driver", () => {
 						);
 
 					for (const [n, shape] of cells) {
-						const cost = TIMED * (shape === "batch" ? 1 : n);
-						if (issued + cost > PACING.budget) {
-							// Let the timers armed by the previous cells reach their deadline before
-							// arming another cell's worth: the quota counts a timer until it fires.
-							await new Promise((resolve) => setTimeout(resolve, PACING.pauseMs));
-							issued = 0;
-						}
-						issued += cost;
 						// A batch's cell is the MINIMUM of three runs of the same 200 iterations: its latency is
 						// small enough that one run's noise is a third of it (sqlite's batch of 30 read 3.190 ms
 						// in one run and 6.405 ms in another on this machine, a storage-binding pause, not a
@@ -186,7 +166,6 @@ describe("what a batch costs, per driver", () => {
 						let timed = await timeShape(counted, shape, n);
 						if (shape === "batch") {
 							for (let again = 0; again < 2; again += 1) {
-								issued += cost;
 								const repeat = await timeShape(counted, shape, n);
 								if (repeat.totalMs < timed.totalMs) timed = repeat;
 							}
