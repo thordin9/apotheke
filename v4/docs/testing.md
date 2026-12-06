@@ -38,8 +38,10 @@ and `test/schema-parity.spec.ts` (D494: one case runs two full PHP replays plus 
 `seed-parity.spec.ts` carries it for — and on run 47570162060's own bytes that case took 13,651 ms in
 attempt 1, where it timed out at the 5,000 ms default, and 4,089 ms in attempt 2; in the failing
 attempt the same file read 4,980 ms on sqlite and 5,697 ms on rqlite, within a second of the default
-on a healthy runner) and `test/perf/statement-budget.spec.ts` (P7.1, D534: a fresh installation — the
-36-migration chain plus the seed — per driver, and three drivers in one case; 1.3 s per case here).
+on a healthy runner) `test/perf/statement-budget.spec.ts` (P7.1, D534: a fresh installation — the
+36-migration chain plus the seed — per driver, and three drivers in one case; 1.3 s per case here) and
+`test/perf/headroom.spec.ts` (P7.5-a, D559: the same fresh installation and seed per driver, one case
+each — 1.3 s on sqlite and 0.6 s on d1 here; its four instrument cases touch no database).
 Add yours here with the rest when you join the class.
 
 The line is a measurement, not a rule of thumb: the numbers above are from the runner itself, and the

@@ -129,6 +129,103 @@ and the list renders 147 KB of HTML where the detail item renders 11 KB. The res
 attributed here; anyone who needs that split should measure a page whose statement count is held fixed
 and whose body is not.
 
+## The headroom: what a cache or a batching layer could win (P7.5-a)
+
+D559 left one question open: the ratio says the cost tracks the statement count, but v3's D1 driver
+answered the same page in **36 statements in 12 round trips**, so the mechanism behind that gap was
+not established. This section measures the ceilings of the two candidate mechanisms on the two pages
+that set the claim. It is a **measurement only**: no cache, no batching layer, nothing under `src`.
+
+`test/perf/headroom.spec.ts` runs each request through the same wrapper P7.1's budget uses
+(`test/helpers/statement-count.ts`), which now also records what it saw — every statement's SQL text
+and parameters in issue order, how many texts repeat one already issued in the **same** request, and
+how many statements already ride inside a `batch()`:
+
+| request | statements | calls | distinct | repeats (text) | repeats (same params) | already batched (statements / calls) |
+|---|---|---|---|---|---|---|
+| `GET /` | 37 | 37 | 30 | 7 | 7 | 0 / 0 |
+| `GET /item/{id}` | 24 | 21 | 17 | 7 | 7 | 4 / 1 |
+
+**Identical on rqlite, sqlite and d1**, measured in each driver's own job the way the budget's table
+is. The instrument has its own cases before it is trusted: a statement repeated later in the request
+counts as one duplicate (an adjacent-only comparison would say zero, and the case reds), a repeat
+inside one batch counts too, a batch's statements count as statements and the batch as one call, and
+`reset()` forgets the previous request.
+
+### What the seven repeats are
+
+All seven repeat the parameters too, so a request-scoped cache keyed on the prepared statement **and**
+its binds — v3's own `ReadCache` was — could answer every one of them. Per request:
+
+| read | times | where it comes from |
+|---|---|---|
+| `SELECT name, value FROM settings` | 2 | `src/settings.ts:105` (`readPageData`, before the session) and `src/branding.ts:48-49` (`settingsValues`) |
+| `SELECT data, expires_at FROM sessions WHERE id = ? AND expires_at > ?` | 4 | `src/session/store.ts:97-99` (`loadSession`) — the sign-in bootstrap runs twice, and the row is read twice inside each pass |
+| `SELECT id, password_hash, session_epoch FROM users WHERE id = ?` | 2 | the same bootstrap |
+| `SELECT role, COUNT(*) AS n FROM users GROUP BY role` | 2 | `src/auth/roles.ts:58` |
+| `SELECT role_key, name, perms, builtin FROM roles ORDER BY builtin DESC, id` | 2 | `src/auth/roles.ts:63` |
+
+That is a **finding, not a fix**: 7 of the list's 37 statements are reads the request already made.
+Nothing here changes them.
+
+### The two ceilings, in statements and calls
+
+| mechanism | `GET /` | `GET /item/{id}` |
+|---|---|---|
+| duplicate-read cache | 7 statements and 7 calls → **30 / 30** | 7 statements and 7 calls → **17 / 14** |
+| batching layer | 36 calls → **1 call**, statements unchanged (37) | 19 calls → **2 calls** (the 4 already-batched statements stay one batch), statements unchanged (24) |
+
+The cache's 7 is an upper bound on purpose: a real cache must also invalidate on a write earlier in
+the request, so it can only remove less.
+
+### The arithmetic, at the figure this page already measured
+
+The per-statement cost is **0.8–1.5 ms** (`:118-119`, above) and is **not refitted** here. At `1.5×`
+the list is allowed **19.05 ms** and the detail **10.2 ms**; above v4's zero-statement floor
+(**4.8 ms**) that leaves **14.25 ms** and **5.4 ms** for statements — **9.5–17.8** statements for the
+list and **3.6–6.75** for the detail, which is the plan's "about four statements" and "ten to twelve",
+confirmed rather than assumed.
+
+| request | statements that fit | today | after the cache | ratio after | verdict |
+|---|---|---|---|---|---|
+| `GET /` | 9.5–17.8 | 37 | 30 → 57.8–62.7 ms | **4.6–4.9×** | still over |
+| `GET /item/{id}` | 3.6–6.75 | 24 | 17 → 31.8–36.7 ms | **4.7–5.4×** | still over |
+
+**So the answer is no: a duplicate-read cache cannot close the gap, and it is not close.** Its whole
+ceiling is 5.6–10.5 ms, where the list needs 49.25 ms removed and the detail's entire allowance above
+its floor is 5.4 ms — as much as the cache's *best* case. Removing every repeated read still leaves
+the detail at ~4.7–5.4× PHP. The gap is the per-statement cost, as measured, not a handful of
+repeated reads.
+
+Batching is the one mechanism whose ceiling is big enough in calls — 36 of 37 on the list, 19 of 21 on
+the detail — and it is the one this arithmetic **cannot** price: the 0.8–1.5 ms was measured with one
+statement per call, so it bundles statement execution with trip overhead, and only a batching
+prototype can separate them. v3's own numbers are evidence in its favour: on D1 it answered the list
+in 36 statements / 12 round trips, and on in-process SQLite in 36 statements / 36 calls at ~0.12 ms
+each. Whether a batching layer closes the gap is therefore open and testable; whether a cache closes
+it is settled — it does not.
+
+### D559's open question: v3's 36 statements in 12 round trips
+
+Settled from v3's code at `5d65939e^`. Three mechanisms together, none of them a request-scoped
+statement cache of the kind measured above:
+
+- **Explicit multi-read batching.** `modules/Core/Database/Writes.php:57` `rowsMany()` sends several
+  reads as one bridge call (`:62-63`), and its call sites are hand-placed: `modules/Catalog/ItemList.php:116-117`
+  ("The count and the page in one round trip on D1"), `modules/Catalog/Stats.php:56-60` (the rollup
+  counts, plus the location tree when the cache lacks it) and
+  `modules/Catalog/Items/ItemRepository.php:79-82` (the item row and its tags).
+- **A request-scoped read cache.** `modules/Core/Database/ReadCache.php:10-20`: each entry names the
+  tables it was read from and is dropped when the connection's `WriteClock` counts a write to one of
+  them — the same 7-reads-a-request ceiling this page measures, and v3 had it on D1 only.
+- **Write pairs.** `modules/Core/Database/D1/Connection.php:22-27`: outside a transaction a write is
+  one batch of *two* statements — the write, then `SELECT changes(), last_insert_rowid()` — which is
+  why v3's statement count on D1 ran ahead of its round trips.
+
+v4 has neither the batching nor the cache: every read is its own call, and `batch()` carries write
+units only. That is the 37 calls / 37 statements this page's table shows, and it is D538's trade
+stated as an inventory rather than as a ratio.
+
 ## If this is re-run
 
 Re-run the harness rather than quoting this page: a table is only true for the build and the machine

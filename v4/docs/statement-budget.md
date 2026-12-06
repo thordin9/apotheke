@@ -44,7 +44,7 @@ row: every query is a round trip there).
 
 Identical on all three drivers, which is the point of the `Sql` interface — a page never learns which
 backend it is on, so it cannot cost differently. That equality is **pinned**, not just observed:
-`test/perf/statement-budget.spec.ts:89-98` is this table as a constant and every cell is asserted
+`test/perf/statement-budget.spec.ts:52-61` is this table as a constant and every cell is asserted
 exactly (`toBe`) per driver, so a driver that stops agreeing reds naming the driver and the request,
 where the 42 ceiling alone would pass. The ceiling stays for the other direction — a page that grows
 on all three at once:
@@ -69,9 +69,11 @@ For scale, v3's own retired `RoundTripBudgetTest` allowed `GET /` **36** stateme
 **12** round trips on D1. The statement side is one more here, not one fewer: v3's count covered the
 same settings and session work, and v4's extra statement is the account count that decides
 `registrationOpen` (v3 asked it only on some paths). The round-trip side is much higher — 37 against
-12 — because v3's D1 connection served repeated reads from a response cache within one request and v4
-issues every read as its own statement, which is what "one interface, no per-driver paths" costs
-(§10). That cost is now a number, which is the whole point of this page.
+12 — because v3's D1 driver sent several reads as one bridge call where the call sites asked for it
+(`Writes::rowsMany()`) and kept a request-scoped read cache (`ReadCache`), and v4 has neither: every
+read is its own statement, which is what "one interface, no per-driver paths" costs (§10). That cost
+is a number, which is the whole point of this page; how much of it a cache or a batching layer could
+remove is measured, page by page, in `docs/performance.md` (P7.5-a).
 
 ## What is deliberately not counted, and why
 
