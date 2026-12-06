@@ -43,8 +43,11 @@ on a healthy runner) `test/perf/statement-budget.spec.ts` (P7.1, D534: a fresh i
 `test/perf/headroom.spec.ts` (P7.5-a, D559: the same fresh installation and seed per driver, one case
 each — 1.3 s on sqlite and 0.6 s on d1 here; its four instrument cases touch no database) and
 `test/perf/batch-price.spec.ts` (P7.5-b, D564: the same fresh installation and seed per driver,
-then 200 timed iterations of every shape and size — 30 s on sqlite and 23 s on d1 here, which is
-why it takes four deadlines; its three instrument cases touch no database).
+then 200 timed iterations of every shape and size — 86,296 ms in the unit job (run `47662628082`,
+job `146123425927`: sqlite and d1, the rqlite arm skipped) and 102,823 ms in the rqlite job
+(`146123425939`: all three drivers, nothing skipped, which is the whole point of the timer fix in
+`src/db/rqlite.ts`), which is why it takes six deadlines; its three instrument cases touch no
+database).
 Add yours here with the rest when you join the class.
 
 The line is a measurement, not a rule of thumb: the numbers above are from the runner itself, and the

@@ -231,13 +231,19 @@ stated as an inventory rather than as a ratio.
 P7.5-a left exactly one number missing: batching is the only mechanism whose ceiling is big enough in
 calls, and the arithmetic could not price it, because the per-statement cost above was measured with
 one statement per call — it bundles statement execution with trip overhead. This section prices it
-directly. It is a **measurement and a projection**: no batching layer, no cache, nothing under `src`.
+directly. It is a **measurement and a projection**: no batching layer, no cache, and nothing under
+`src` for the measurement — the only `src` change in P7.5-b's two slices is `P7.5-b-1`'s request
+timer (`src/db/rqlite.ts`, one `AbortController` cleared in `finally`), which removes a platform
+ceiling the sweep exposed and holds no batch.
 
-The environment, re-declared for this run (D549): Intel **Xeon E3-1270 v6**, 4 vCPU, 8,333,320,192 B
-RAM, **linux 6.12.118** (Debian 13 container), Node **v22.14.0** driving the suite and **22.23.4**
-inside workerd, workerd **1.20261117.1**, rqlited **v10.7.4** (SQLite 3.54.1) on loopback for the
-third driver, load `0.76 / 0.61 / 0.37` at the start. No PHP is involved: this section prices v4's
-calls only, and the projection is against the PHP p95s measured in the table above.
+The environment, re-declared for this run (D549): **run `47662628082`**, rqlite job
+**`146123425939`**, at commit `48a88668` — GitHub-hosted `ubuntu-latest`, Node **22.23.4** inside
+workerd **1.20261117.1** (wrangler **4.164.0**), rqlited **v10.7.4** on loopback for the third driver.
+The run does not print its CPU model, so the machine is named by its image and its software rather
+than by a CPU, and every number below is that job's own `BATCHPRICE` line rather than a
+re-measurement. No PHP is involved: this section prices v4's calls only, and the projection is
+against the PHP p95s measured further up — which were measured on the machine that ran the p95
+harness, so the projection compares two hosts and says so.
 
 `test/perf/batch-price.spec.ts` issues one real page read (`SELECT name, value FROM settings`) `n`
 times, on each driver, twice: as `n` calls, and as one `batch()` of `n`. 20 warm-up iterations, then
@@ -249,41 +255,47 @@ Sizes 1, 2, 4, 8, 16 and 37 are timed in **both** shapes; the group sizes 3, 17 
 the batch shape only, because the projection needs their batch price and the call curve is already
 established — timing them one call at a time as well would have been 50 of every 118 calls for no new
 information. A batch cell is the **minimum of three** runs of its 200 iterations (its latency is small
-enough that one run's noise is a third of it); a call cell is one run.
+enough that one run's noise is a third of it); a call cell is one run. This job is also the one that
+runs all **nine** assertions: the unit job skips the rqlite arm, so its grid carries sqlite and d1
+only (`9 tests | 2 skipped`, 86,296 ms there), and this one carries all three (`9 tests`, 102,823 ms,
+nothing skipped).
 
 ### The measurement
 
-Per statement, and per batch. `ms/call` is one `all()`; `ms/batch` is one `batch()` carrying `n`
-statements:
+Per statement, and per batch: `ms/call` is the per-statement cost of issuing `n` separate `all()`
+calls, `ms/batch` the per-statement cost inside one `batch()` carrying `n` statements.
 
-| n | sqlite ms/call | sqlite ms/batch | d1 ms/call | d1 ms/batch | rqlite ms/call | rqlite ms/batch |
+| n | sqlite call | sqlite batch | d1 call | d1 batch | rqlite call | rqlite batch |
 |---|---|---|---|---|---|---|
-| 1 | 1.955 | 1.905 | 1.530 | 1.250 | 0.680 | 1.685 |
-| 2 | 2.147 | 0.925 | 1.347 | 0.627 | 0.695 | 0.787 |
-| 3 | — | 0.650 | — | 0.527 | — | 0.535 |
-| 4 | 1.744 | 0.450 | 1.245 | 0.371 | 0.735 | 0.429 |
-| 8 | 1.689 | 0.234 | 1.235 | 0.225 | 0.704 | 0.221 |
-| 16 | 1.673 | 0.143 | 1.356 | 0.151 | 0.685 | 0.114 |
-| 17 | — | 0.302 | — | 0.142 | — | 0.114 |
-| 30 | — | 0.115 | — | 0.112 | — | 0.076 |
-| 37 | 1.676 | 0.117 | 1.303 | 0.107 | 0.683 | 0.066 |
+| 1 | 1.335 | 1.585 | 1.050 | 0.805 | 0.655 | 0.910 |
+| 2 | 1.235 | 0.623 | 1.015 | 0.560 | 0.647 | 0.460 |
+| 3 | — | 0.437 | — | 0.330 | — | 0.310 |
+| 4 | 1.299 | 0.328 | 0.941 | 0.250 | 0.651 | 0.236 |
+| 8 | 1.978 | 0.187 | 1.017 | 0.186 | 0.639 | 0.131 |
+| 16 | 1.726 | 0.098 | 1.029 | 0.140 | 0.654 | 0.067 |
+| 17 | — | 0.299 | — | 0.122 | — | 0.064 |
+| 30 | — | 0.147 | — | 0.102 | — | 0.041 |
+| 37 | 2.244 | 0.237 | 0.764 | 0.069 | 0.634 | 0.034 |
 
-A batch's own latency is the `ms/batch` cell times `n`: on d1 that is 1.485 ms for a batch of 4,
-3.365 ms for 30 and 3.945 ms for 37; on rqlite 1.715 / 2.285 / 2.450 ms. **The sqlite column is not
-stable across runs or machines** — see the note below the projection.
+A batch's own latency is the `ms/batch` cell times `n` — the group sizes the projection uses are
+4, 3, 30 and 17 — so on d1 that is **1.000 / 0.990 / 3.050 / 2.080 ms**, on rqlite **0.945 / 0.930 /
+1.220 / 1.095 ms**, and on the Durable Object **1.310 / 1.310 / 4.400 / 5.075 ms**. The Durable
+Object's column is the unstable one (see the note below the projection), and at `n = 37` the same run
+proves it: **8.785 ms** batched in this job against **3.940 ms** in the unit job, both from run
+`47662628082`.
 
-One statement costs 2.0 ms on sqlite at `n = 1`, and on d1 a batch of 37 costs **3.945 ms**, i.e.
-**0.107 ms a statement**, against **48.195 ms** for the same 37 statements issued one at a time.
-The floor under a batch is real and flat: one statement in a batch costs about the same as a lone call
-(1.250 against 1.530 ms on d1), and the batch's cost is nearly constant from 8 to 37 statements.
-The one-at-a-time figure here reads the ten settings rows, so it sits at the high end of the
-`0.8-1.5 ms` per statement the decomposition above measured across four pages - the same quantity,
-measured on one query rather than averaged over a page's mix.
+One statement costs 1.050 ms on d1 at `n = 1`, and a batch of 37 costs **2.565 ms**, i.e. **0.069 ms
+a statement**, against **28.285 ms** for the same 37 statements issued one at a time. The floor under
+a batch is real and flat: one statement in a batch costs about the same as a lone call (0.805 against
+1.050 ms on d1), and the batch's cost is nearly constant from 8 to 37 statements. The one-at-a-time
+figure here reads the ten settings rows, so it sits at the high end of the `0.8-1.5 ms` per statement
+the decomposition above measured across four pages — the same quantity, measured on one query rather
+than averaged over a page's mix.
 
 The three drivers rank as their transport does — rqlite's loopback HTTP is the cheapest per call
-(0.680 ms at `n = 1`), d1's emulated binding next (1.530 ms) and the Durable Object's RPC last
-(1.955 ms) — but **batching flattens them**: at 37 statements, 3.945 / 2.450 ms on the two stable
-drivers, against 48.195 / 25.275 ms one statement at a time.
+(0.655 ms at `n = 1`), d1's emulated binding next (1.050 ms) and the Durable Object's RPC last
+(1.335 ms) — but **batching flattens them**: at 37 statements, 2.565 / 1.255 ms on the two stable
+drivers, against 28.285 / 23.455 ms one statement at a time.
 
 ### The dependency-constrained grouping
 
@@ -311,56 +323,44 @@ Floor (**4.8 ms**, v4's zero-statement `/healthz` through `wrangler dev`) plus e
 measured batch latency, against PHP's `12.7` ms (list) and `6.8` ms (detail). **This is a projection,
 not a measurement**: it assumes the page's non-database work is the floor and that batches add on top
 of it, and it uses the sqlite floor for all three drivers because that is the only floor a page was
-measured with.
+measured with. Every batch latency in it is a `BATCHPRICE` cell from run `47662628082`, rqlite job
+`146123425939` — no number is carried over from an earlier machine.
 
 | request | driver | floor | groups (batch ms) | projected | PHP | ratio | 1.5× (19.05 / 10.2 ms) |
 |---|---|---|---|---|---|---|---|
-| `GET /` | sqlite (unstable) | 4.8 | 1.800 + 1.950 + 3.450 | **12.00 ms** | 12.7 | **0.94×** | inside |
-| `GET /` | d1 | 4.8 | 1.485 + 1.580 + 3.365 | **11.23 ms** | 12.7 | **0.88×** | inside |
-| `GET /` | rqlite | 4.8 | 1.715 + 1.605 + 2.285 | **10.41 ms** | 12.7 | **0.82×** | inside |
-| `GET /item/{id}` | sqlite (unstable) | 4.8 | 1.800 + 1.950 + 5.135 | **13.69 ms** | 6.8 | **2.01×** | **over** |
-| `GET /item/{id}` | d1 | 4.8 | 1.485 + 1.580 + 2.420 | **10.29 ms** | 6.8 | **1.51×** | at the line |
-| `GET /item/{id}` | rqlite | 4.8 | 1.715 + 1.605 + 1.940 | **10.06 ms** | 6.8 | **1.48×** | at the line |
+| `GET /` | sqlite (unstable) | 4.8 | 1.310 + 1.310 + 4.400 | **11.82 ms** | 12.7 | **0.93×** | inside |
+| `GET /` | d1 | 4.8 | 1.000 + 0.990 + 3.050 | **9.84 ms** | 12.7 | **0.77×** | inside |
+| `GET /` | rqlite | 4.8 | 0.945 + 0.930 + 1.220 | **7.90 ms** | 12.7 | **0.62×** | inside |
+| `GET /item/{id}` | sqlite (unstable) | 4.8 | 1.310 + 1.310 + 5.075 | **12.50 ms** | 6.8 | **1.84×** | **over** |
+| `GET /item/{id}` | d1 | 4.8 | 1.000 + 0.990 + 2.080 | **8.87 ms** | 6.8 | **1.30×** | inside |
+| `GET /item/{id}` | rqlite | 4.8 | 0.945 + 0.930 + 1.095 | **7.77 ms** | 6.8 | **1.14×** | inside |
 
-**The same case on the CI runner, and what it does to the verdict.** Run `47657875340`'s unit job
-`146108440957` and rqlite job `146108440854` printed the same grid on GitHub's runner, and every batch
-cell there is **cheaper** than on this box — a batch of 37: **2.685 ms** (d1) and **1.415 ms**
-(rqlite), against 3.945 and 2.450 here; a batch of 30: 3.500 and 1.260 ms, against 3.365 and 2.285.
-Re-running the same projection over the runner's own numbers:
-
-| request | driver | groups (batch ms, CI runner) | projected | PHP | ratio | 1.5× |
-|---|---|---|---|---|---|---|
-| `GET /` | d1 | 1.470 + 1.280 + 3.500 | **11.05 ms** | 12.7 | **0.87×** | inside |
-| `GET /` | rqlite | 1.000 + 0.985 + 1.260 | **8.05 ms** | 12.7 | **0.63×** | inside |
-| `GET /` | sqlite | 1.310 + 1.305 + 7.120 | **14.54 ms** | 12.7 | **1.14×** | inside |
-| `GET /item/{id}` | d1 | 1.470 + 1.280 + 2.265 | **9.82 ms** | 6.8 | **1.44×** | inside |
-| `GET /item/{id}` | rqlite | 1.000 + 0.985 + 1.185 | **7.97 ms** | 6.8 | **1.17×** | inside |
-| `GET /item/{id}` | sqlite | 1.310 + 1.305 + 4.205 | **11.62 ms** | 6.8 | **1.71×** | **over** |
-
-So the list lands inside 1.5× on every driver on both machines and by a wide margin (`0.63×` to
-`1.14×`), and the **detail is machine-dependent**: inside on the runner's d1 and rqlite (`1.44×`,
-`1.17×`), at the line on this box's d1 and rqlite (`1.51×`, `1.48×`), and over on the Durable Object
-on both (`1.71×`, `2.01×`).
-Across two machines and three drivers the detail lands between **1.17× and 1.71×** — a mechanism whose
-verdict is its environment, not its design. That is the honest answer to "does batching land inside
-1.5×?": **on a fast runner, for two of the three drivers, yes; on this box, no; and the Durable
-Object's own batched cost is too unstable to settle it either way.** Batching therefore **clearly**
-closes the list half of §5's claim and leaves the detail half decided by the host — which means the
-claim is **not demonstrated**: a projection that reads 1.17× on one machine and 1.71× on another
-cannot carry a 1.5× promise, and §5's claim is both pages. Nothing here is tuned: the sizes are the
-groups' sizes, the cost is the measured cost of those groups, and the threshold is the plan's.
+So the list lands inside 1.5× on every driver (`0.62×` to `0.93×`), and the **detail is
+driver-dependent**: inside on d1 and rqlite (`1.30×`, `1.14×`) and over on the Durable Object
+(`1.84×`) — whose batched cost is the unstable column (see below). The earlier runs of the same case
+agreed on exactly that shape and disagreed on the detail's absolute ratio: `1.17×`–`1.71×` across the
+runs up to `4e6c53d5`, `1.14×`–`1.84×` here. Across two machines and three drivers the detail has
+never landed inside 1.5× on all of them at once, which is the honest answer to "does batching land
+inside 1.5×?": **for the two stable drivers, yes, on a runner; for the Durable Object, no; and no
+single run puts every driver inside.** Batching therefore **clearly** closes the list half of §5's
+claim and leaves the detail half decided by the host and the driver — which means the claim is **not
+demonstrated**: a projection that reads 1.14× on one driver and 1.84× on another cannot carry a 1.5×
+promise, and §5's claim is both pages. Nothing here is tuned: the sizes are the groups' sizes, the
+cost is the measured cost of those groups, and the threshold is the plan's.
 
 **About the sqlite column.** The Durable Object's batched latency is not stable under sustained load:
 one run of 500 consecutive batches of 37 rose from 6.45 ms to 27.64 ms, and a batch of 17 read 2.55 ms
 back-to-back in one sample and 12.10 ms when paced with a 2 ms gap in another — its storage keeps
-working after the batch returns, so back-to-back batches queue and an idle one pays a wake-up. A batch
-of 37 read 4.320 ms here and 6.825 ms on the runner, which is why the sqlite rows are marked
-**unstable** rather than treated as a bound in either direction.
+working after the batch returns, so back-to-back batches queue and an idle one pays a wake-up. Run
+`47662628082` carries the cleanest evidence: a batch of 37 read **3.940 ms** in the unit job and
+**8.785 ms** in the rqlite job — the same commit, the same runner image, two jobs minutes apart, a
+factor of two — which is why the sqlite rows are marked **unstable** rather than treated as a bound
+in either direction.
 
 The detail is the hard half for a reason the numbers state: PHP answers it in 6.8 ms, and v4's own
 zero-statement floor is 4.8 ms, so 1.5× leaves 5.4 ms for *everything* the request does with the
-database — and the three dependency-constrained groups cost 4.9 to 5.8 ms on the two stable drivers
-on their own.
+database — and the three dependency-constrained groups cost **2.97 ms (rqlite) and 4.07 ms (d1)** on
+their own, against the Durable Object's **7.70 ms**.
 
 Two limits on the projection, stated rather than buried. `Sql.batch()` returns `StatementResult[]`
 (`changes`, `lastRowId`), not rows, so this prices the **trip** a rows-returning batch would need (v3's
@@ -373,6 +373,15 @@ cannot reach it (P7.5-a, by arithmetic), and batching closes the list and leaves
 the host it runs on (this section, by measurement plus projection). Performance is therefore a
 **post-merge project** with one mechanism refuted and one that would pay for the list only, and
 whether to build the layer is Stathis's call, not this slice's.
+
+**The timer ceiling P7.5-b found, and its fix.** The sweep's rqlite leg went red on the first run
+because `send()` armed an `AbortSignal.timeout()` per request — a workerd timer the platform holds
+until it fires — and 10,000 live timers exhaust the isolate's quota, on a healthy server. `P7.5-b-1`
+replaces it with one `AbortController` cleared in `finally`: at most one timer is live at a time, the
+abort is still classified as a lost answer (retryable for a read, never `beforeSend`), and the sweep
+runs unchanged — all nine of this file's assertions on all three drivers in the rqlite job, nothing
+skipped (`47662628082`). That is the production ceiling `10,000 ÷ 5 s` = 2,000 reads per second per
+isolate, removed; it was never a harness limit dressed up as one.
 
 ### A finding this measurement hit first
 
