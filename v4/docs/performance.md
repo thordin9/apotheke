@@ -269,8 +269,8 @@ statements:
 | 37 | 1.676 | 0.117 | 1.303 | 0.107 | 0.683 | 0.066 |
 
 A batch's own latency is the `ms/batch` cell times `n`: on d1 that is 1.485 ms for a batch of 4,
-3.365 ms for 30 and 3.945 ms for 37; on rqlite 1.715 / 2.285 / 2.450 ms. **The sqlite column is a lower
-bound and is not stable across runs** — see the note below the projection.
+3.365 ms for 30 and 3.945 ms for 37; on rqlite 1.715 / 2.285 / 2.450 ms. **The sqlite column is not
+stable across runs or machines** — see the note below the projection.
 
 One statement costs 2.0 ms on sqlite at `n = 1`, and on d1 a batch of 37 costs **3.945 ms**, i.e.
 **0.107 ms a statement**, against **48.195 ms** for the same 37 statements issued one at a time.
@@ -315,29 +315,47 @@ measured with.
 
 | request | driver | floor | groups (batch ms) | projected | PHP | ratio | 1.5× (19.05 / 10.2 ms) |
 |---|---|---|---|---|---|---|---|
-| `GET /` | sqlite (lower bound) | 4.8 | 1.800 + 1.950 + 3.450 | **12.00 ms** | 12.7 | **0.94×** | inside |
+| `GET /` | sqlite (unstable) | 4.8 | 1.800 + 1.950 + 3.450 | **12.00 ms** | 12.7 | **0.94×** | inside |
 | `GET /` | d1 | 4.8 | 1.485 + 1.580 + 3.365 | **11.23 ms** | 12.7 | **0.88×** | inside |
 | `GET /` | rqlite | 4.8 | 1.715 + 1.605 + 2.285 | **10.41 ms** | 12.7 | **0.82×** | inside |
-| `GET /item/{id}` | sqlite (lower bound) | 4.8 | 1.800 + 1.950 + 5.135 | **13.69 ms** | 6.8 | **2.01×** | **over** |
+| `GET /item/{id}` | sqlite (unstable) | 4.8 | 1.800 + 1.950 + 5.135 | **13.69 ms** | 6.8 | **2.01×** | **over** |
 | `GET /item/{id}` | d1 | 4.8 | 1.485 + 1.580 + 2.420 | **10.29 ms** | 6.8 | **1.51×** | at the line |
 | `GET /item/{id}` | rqlite | 4.8 | 1.715 + 1.605 + 1.940 | **10.06 ms** | 6.8 | **1.48×** | at the line |
 
-**The list lands inside 1.5× on every driver, and by a wide margin — 0.82× to 0.94×.** The detail
-does not: it lands **at** the line — 10.06 ms on rqlite (1.48×) and 10.29 ms on d1 (1.51×) against the
-10.2 ms allowance, a spread of a quarter of a millisecond either side, which is smaller than this
-measurement's own run-to-run noise. A previous full run of the same case read 10.58 and 10.61 ms for
-the same two drivers (1.56×). So batching is a mechanism that **clearly** closes the list half of §5's
-claim and puts the detail at the threshold without settling it — and §5's claim is both pages, so
-**the claim is not reached**: a mechanism that straddles the line cannot be said to close it. Nothing
-here is tuned: the sizes are the groups' sizes, the cost is the measured cost of those groups, and the
-threshold is the plan's.
+**The same case on the CI runner, and what it does to the verdict.** Run `47657875340`'s unit job
+`146108440957` and rqlite job `146108440854` printed the same grid on GitHub's runner, and every batch
+cell there is **cheaper** than on this box — a batch of 37: **2.685 ms** (d1) and **1.415 ms**
+(rqlite), against 3.945 and 2.450 here; a batch of 30: 3.500 and 1.260 ms, against 3.365 and 2.285.
+Re-running the same projection over the runner's own numbers:
+
+| request | driver | groups (batch ms, CI runner) | projected | PHP | ratio | 1.5× |
+|---|---|---|---|---|---|---|
+| `GET /` | d1 | 1.470 + 1.280 + 3.500 | **11.05 ms** | 12.7 | **0.87×** | inside |
+| `GET /` | rqlite | 1.000 + 0.985 + 1.260 | **8.05 ms** | 12.7 | **0.63×** | inside |
+| `GET /` | sqlite | 1.310 + 1.305 + 7.120 | **14.54 ms** | 12.7 | **1.14×** | inside |
+| `GET /item/{id}` | d1 | 1.470 + 1.280 + 2.265 | **9.82 ms** | 6.8 | **1.44×** | inside |
+| `GET /item/{id}` | rqlite | 1.000 + 0.985 + 1.185 | **7.97 ms** | 6.8 | **1.17×** | inside |
+| `GET /item/{id}` | sqlite | 1.310 + 1.305 + 4.205 | **11.62 ms** | 6.8 | **1.71×** | **over** |
+
+So the list lands inside 1.5× on every driver on both machines and by a wide margin (`0.63×` to
+`1.14×`), and the **detail is machine-dependent**: inside on the runner's d1 and rqlite (`1.44×`,
+`1.17×`), at the line on this box's d1 and rqlite (`1.51×`, `1.48×`), and over on the Durable Object
+on both (`1.71×`, `2.01×`).
+Across two machines and three drivers the detail lands between **1.17× and 1.71×** — a mechanism whose
+verdict is its environment, not its design. That is the honest answer to "does batching land inside
+1.5×?": **on a fast runner, for two of the three drivers, yes; on this box, no; and the Durable
+Object's own batched cost is too unstable to settle it either way.** Batching therefore **clearly**
+closes the list half of §5's claim and leaves the detail half decided by the host — which means the
+claim is **not demonstrated**: a projection that reads 1.17× on one machine and 1.71× on another
+cannot carry a 1.5× promise, and §5's claim is both pages. Nothing here is tuned: the sizes are the
+groups' sizes, the cost is the measured cost of those groups, and the threshold is the plan's.
 
 **About the sqlite column.** The Durable Object's batched latency is not stable under sustained load:
 one run of 500 consecutive batches of 37 rose from 6.45 ms to 27.64 ms, and a batch of 17 read 2.55 ms
 back-to-back in one sample and 12.10 ms when paced with a 2 ms gap in another — its storage keeps
-working after the batch returns, so back-to-back batches queue and an idle one pays a wake-up. Its
-cells here are the minimum of three runs on a freshly seeded installation, which makes them a **lower
-bound**; the d1 and rqlite drivers are stable and linear, and the verdict above rests on them.
+working after the batch returns, so back-to-back batches queue and an idle one pays a wake-up. A batch
+of 37 read 4.320 ms here and 6.825 ms on the runner, which is why the sqlite rows are marked
+**unstable** rather than treated as a bound in either direction.
 
 The detail is the hard half for a reason the numbers state: PHP answers it in 6.8 ms, and v4's own
 zero-statement floor is 4.8 ms, so 1.5× leaves 5.4 ms for *everything* the request does with the
@@ -351,8 +369,8 @@ the floor is one driver's, in one environment — the projection is evidence for
 operations figure.
 
 **What this settles.** Two mechanisms have now been priced against §5's claim: a duplicate-read cache
-cannot reach it (P7.5-a, by arithmetic), and batching closes the list and puts the detail at the line
-without settling it (this section, by measurement plus projection). Performance is therefore a
+cannot reach it (P7.5-a, by arithmetic), and batching closes the list and leaves the detail decided by
+the host it runs on (this section, by measurement plus projection). Performance is therefore a
 **post-merge project** with one mechanism refuted and one that would pay for the list only, and
 whether to build the layer is Stathis's call, not this slice's.
 
