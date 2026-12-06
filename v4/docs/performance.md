@@ -245,6 +245,12 @@ times, on each driver, twice: as `n` calls, and as one `batch()` of `n`. 20 warm
 the sample is exactly 200 iterations, so a timing that silently included the warm-up would red
 (`BATCHPRICE` lines in the job log carry the whole grid).
 
+Sizes 1, 2, 4, 8, 16 and 37 are timed in **both** shapes; the group sizes 3, 17 and 30 are timed in
+the batch shape only, because the projection needs their batch price and the call curve is already
+established — timing them one call at a time as well would have been 50 of every 118 calls for no new
+information. A batch cell is the **minimum of three** runs of its 200 iterations (its latency is small
+enough that one run's noise is a third of it); a call cell is one run.
+
 ### The measurement
 
 Per statement, and per batch. `ms/call` is one `all()`; `ms/batch` is one `batch()` carrying `n`
@@ -252,29 +258,32 @@ statements:
 
 | n | sqlite ms/call | sqlite ms/batch | d1 ms/call | d1 ms/batch | rqlite ms/call | rqlite ms/batch |
 |---|---|---|---|---|---|---|
-| 1 | 2.060 | 1.930 | 1.500 | 1.555 | 0.700 | 1.590 |
-| 2 | 1.942 | 0.868 | 1.550 | 0.728 | 0.660 | 0.873 |
-| 3 | 1.905 | 0.763 | 1.320 | 0.502 | 0.718 | 0.623 |
-| 4 | 1.806 | 0.436 | 1.279 | 0.444 | 0.689 | 0.434 |
-| 8 | 1.675 | 0.234 | 1.278 | 0.237 | 0.680 | 0.236 |
-| 16 | 1.691 | 0.152 | 1.273 | 0.150 | 0.703 | 0.125 |
-| 17 | 1.633 | 0.141 | 1.341 | 0.158 | 0.717 | 0.126 |
-| 30 | 1.649 | 0.119 | 1.229 | 0.116 | 0.740 | 0.073 |
-| 37 | 1.637 | 0.124 | 1.325 | 0.111 | 0.720 | 0.062 |
+| 1 | 1.955 | 1.905 | 1.530 | 1.250 | 0.680 | 1.685 |
+| 2 | 2.147 | 0.925 | 1.347 | 0.627 | 0.695 | 0.787 |
+| 3 | — | 0.650 | — | 0.527 | — | 0.535 |
+| 4 | 1.744 | 0.450 | 1.245 | 0.371 | 0.735 | 0.429 |
+| 8 | 1.689 | 0.234 | 1.235 | 0.225 | 0.704 | 0.221 |
+| 16 | 1.673 | 0.143 | 1.356 | 0.151 | 0.685 | 0.114 |
+| 17 | — | 0.302 | — | 0.142 | — | 0.114 |
+| 30 | — | 0.115 | — | 0.112 | — | 0.076 |
+| 37 | 1.676 | 0.117 | 1.303 | 0.107 | 0.683 | 0.066 |
 
-The `ms/batch` column is a whole batch's latency divided by its statements; the batch's own latency is
-that column times `n` — one statement costs 1.9 ms on sqlite, and a batch of 37 costs **4.575 ms**,
-i.e. **0.124 ms a statement**, against **60.555 ms** for the same 37 statements issued one at a time.
+A batch's own latency is the `ms/batch` cell times `n`: on d1 that is 1.485 ms for a batch of 4,
+3.365 ms for 30 and 3.945 ms for 37; on rqlite 1.715 / 2.285 / 2.450 ms. **The sqlite column is a lower
+bound and is not stable across runs** — see the note below the projection.
+
+One statement costs 2.0 ms on sqlite at `n = 1`, and on d1 a batch of 37 costs **3.945 ms**, i.e.
+**0.107 ms a statement**, against **48.195 ms** for the same 37 statements issued one at a time.
 The floor under a batch is real and flat: one statement in a batch costs about the same as a lone call
-(1.930 against 2.060 ms on sqlite), and the batch's cost is nearly constant from 8 to 37 statements.
+(1.250 against 1.530 ms on d1), and the batch's cost is nearly constant from 8 to 37 statements.
 The one-at-a-time figure here reads the ten settings rows, so it sits at the high end of the
 `0.8-1.5 ms` per statement the decomposition above measured across four pages - the same quantity,
 measured on one query rather than averaged over a page's mix.
 
 The three drivers rank as their transport does — rqlite's loopback HTTP is the cheapest per call
-(0.700 ms), the Durable Object's RPC the next (1.500 ms), and d1's emulated binding sits between
-(1.325–1.500 ms) — but **batching flattens them**: at 37 statements, 4.575 / 4.100 / 2.310 ms, all
-within 2× of each other where the one-at-a-time costs span 26.7 to 60.6 ms.
+(0.680 ms at `n = 1`), d1's emulated binding next (1.530 ms) and the Durable Object's RPC last
+(1.955 ms) — but **batching flattens them**: at 37 statements, 3.945 / 2.450 ms on the two stable
+drivers, against 48.195 / 25.275 ms one statement at a time.
 
 ### The dependency-constrained grouping
 
@@ -306,22 +315,34 @@ measured with.
 
 | request | driver | floor | groups (batch ms) | projected | PHP | ratio | 1.5× (19.05 / 10.2 ms) |
 |---|---|---|---|---|---|---|---|
-| `GET /` | sqlite | 4.8 | 1.745 + 2.290 + 3.575 | **12.41 ms** | 12.7 | **0.98×** | inside |
-| `GET /` | d1 | 4.8 | 1.775 + 1.505 + 3.465 | **11.55 ms** | 12.7 | **0.91×** | inside |
-| `GET /` | rqlite | 4.8 | 1.735 + 1.870 + 2.190 | **10.60 ms** | 12.7 | **0.83×** | inside |
-| `GET /item/{id}` | sqlite | 4.8 | 1.745 + 2.290 + 2.395 | **11.23 ms** | 6.8 | **1.65×** | **over** |
-| `GET /item/{id}` | d1 | 4.8 | 1.775 + 1.505 + 2.685 | **10.77 ms** | 6.8 | **1.58×** | **over** |
-| `GET /item/{id}` | rqlite | 4.8 | 1.735 + 1.870 + 2.140 | **10.55 ms** | 6.8 | **1.55×** | **over** |
+| `GET /` | sqlite (lower bound) | 4.8 | 1.800 + 1.950 + 3.450 | **12.00 ms** | 12.7 | **0.94×** | inside |
+| `GET /` | d1 | 4.8 | 1.485 + 1.580 + 3.365 | **11.23 ms** | 12.7 | **0.88×** | inside |
+| `GET /` | rqlite | 4.8 | 1.715 + 1.605 + 2.285 | **10.41 ms** | 12.7 | **0.82×** | inside |
+| `GET /item/{id}` | sqlite (lower bound) | 4.8 | 1.800 + 1.950 + 5.135 | **13.69 ms** | 6.8 | **2.01×** | **over** |
+| `GET /item/{id}` | d1 | 4.8 | 1.485 + 1.580 + 2.420 | **10.29 ms** | 6.8 | **1.51×** | at the line |
+| `GET /item/{id}` | rqlite | 4.8 | 1.715 + 1.605 + 1.940 | **10.06 ms** | 6.8 | **1.48×** | at the line |
 
-**The list lands inside 1.5× on every driver; the detail does not, by 0.35 to 1.03 ms.** So batching
-is a mechanism that would close the *list* half of §5's claim and miss the other half — and §5's claim
-is both pages, so **the claim still fails.** Nothing here is tuned to reach it: the sizes are the
-groups' sizes, the cost is the measured cost of those groups, and the threshold is the plan's.
+**The list lands inside 1.5× on every driver, and by a wide margin — 0.82× to 0.94×.** The detail
+does not: it lands **at** the line — 10.06 ms on rqlite (1.48×) and 10.29 ms on d1 (1.51×) against the
+10.2 ms allowance, a spread of a quarter of a millisecond either side, which is smaller than this
+measurement's own run-to-run noise. A previous full run of the same case read 10.58 and 10.61 ms for
+the same two drivers (1.56×). So batching is a mechanism that **clearly** closes the list half of §5's
+claim and puts the detail at the threshold without settling it — and §5's claim is both pages, so
+**the claim is not reached**: a mechanism that straddles the line cannot be said to close it. Nothing
+here is tuned: the sizes are the groups' sizes, the cost is the measured cost of those groups, and the
+threshold is the plan's.
+
+**About the sqlite column.** The Durable Object's batched latency is not stable under sustained load:
+one run of 500 consecutive batches of 37 rose from 6.45 ms to 27.64 ms, and a batch of 17 read 2.55 ms
+back-to-back in one sample and 12.10 ms when paced with a 2 ms gap in another — its storage keeps
+working after the batch returns, so back-to-back batches queue and an idle one pays a wake-up. Its
+cells here are the minimum of three runs on a freshly seeded installation, which makes them a **lower
+bound**; the d1 and rqlite drivers are stable and linear, and the verdict above rests on them.
 
 The detail is the hard half for a reason the numbers state: PHP answers it in 6.8 ms, and v4's own
 zero-statement floor is 4.8 ms, so 1.5× leaves 5.4 ms for *everything* the request does with the
-database — where its three dependency-constrained groups cost 6.4 ms at best. The room is smaller
-than the number of groups the trace forces.
+database — and the three dependency-constrained groups cost 4.9 to 5.8 ms on the two stable drivers
+on their own.
 
 Two limits on the projection, stated rather than buried. `Sql.batch()` returns `StatementResult[]`
 (`changes`, `lastRowId`), not rows, so this prices the **trip** a rows-returning batch would need (v3's
@@ -330,9 +351,29 @@ the floor is one driver's, in one environment — the projection is evidence for
 operations figure.
 
 **What this settles.** Two mechanisms have now been priced against §5's claim: a duplicate-read cache
-cannot reach it (P7.5-a, by arithmetic), and batching reaches the list and not the detail (this
-section, by measurement plus projection). Performance is therefore a **post-merge project** with two
-refuted mechanisms behind it, and whether to build the layer is Stathis's call, not this slice's.
+cannot reach it (P7.5-a, by arithmetic), and batching closes the list and puts the detail at the line
+without settling it (this section, by measurement plus projection). Performance is therefore a
+**post-merge project** with one mechanism refuted and one that would pay for the list only, and
+whether to build the layer is Stathis's call, not this slice's.
+
+### A finding this measurement hit first
+
+The rqlite job's first run of this slice (`47651062669`, job `146087029427`) died with
+`QuotaExceededError: You have exceeded the number of active timeouts you may set. max active timeouts:
+10000, current active timeouts: 10000, finished timeouts: 75`, from `RqliteSql.all` through
+`request` to the driver's own `sleep` (`src/db/rqlite.ts:213`). The cause is one line up the stack:
+every rqlite request arms `AbortSignal.timeout(this.timeoutMs)` (`src/db/rqlite.ts:298`, default
+**5,000 ms**), and that timer cannot be cleared early — it stays active until its deadline. workerd
+caps an isolate at **10,000 active timers**, so more than 10,000 rqlite statements inside one 5-second
+window fails the next request outright.
+
+That is a **finding, not a fix**: nothing under `src` is touched by this slice. It matters beyond the
+harness, because the list is 37 statements — roughly **270 rqlite requests in 5 seconds in one
+isolate** would reach the cap — and it should be priced as a defect in its own right (an
+`AbortController` whose timer is cleared in a `finally`, or a bounded number of in-flight signals,
+would do it). The measurement above simply paces itself: `PACING` in
+`test/perf/batch-price.spec.ts` waits out the deadline between cells when the next one would push the
+active count past 8,000, and the numbers are unaffected (the pause never falls inside a timed sample).
 
 ## If this is re-run
 
