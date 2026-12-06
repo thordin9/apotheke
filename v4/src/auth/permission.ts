@@ -25,7 +25,7 @@ import type { Sql } from "../db/sql";
 import type { Identity } from "../session/store";
 import { ALL, BACKUP_OR_RESTORE, clean, PUBLIC, ROLE_DEFAULTS, SELF, UNMAPPED } from "./permissions";
 import { listed, roleName } from "./roles";
-import { find } from "./users";
+import { find, findByName } from "./users";
 
 /** The account a request is made by, as the permission check sees it. */
 export interface Actor {
@@ -95,6 +95,37 @@ export const resolveActor = async (
 		guest: false,
 		username: user.username,
 		...forRole(user.role),
+	};
+};
+
+/**
+ * An account's actor, by name, for a caller with no session (plan §5 Phase 6 `S3f-a`): the queued
+ * restore's requester, read from the job row's `actor` when the job runs. The role is read **now**,
+ * not from whatever the request enqueued with, so an account demoted between enqueue and run answers
+ * the role it has — and an unknown name answers nothing. The check can therefore only narrow: the one
+ * caller (`restore-settings.ts`) asks whether the answer is an admin, and every other answer, like
+ * v3's CLI process with no session, leaves the sign-in section's keys alone (`SEC-M1`).
+ *
+ * The same fields `resolveActor()` builds for a session, and no `status` test — `resolveActor()` makes
+ * none either: an account is who the `users` row says it is.
+ */
+export const actorNamed = async (sql: Sql, name: string | null): Promise<Actor | null> => {
+	if (name === null || name === "") {
+		return null;
+	}
+	const user = await findByName(sql, name);
+	if (user === null) {
+		return null;
+	}
+	const roles = await listed(sql);
+	return {
+		id: user.id,
+		role: user.role,
+		anon: false,
+		guest: false,
+		username: user.username,
+		roleName: roleName(roles, user.role),
+		perms: roles.find((row) => row.key === user.role)?.perms ?? fallbackPerms(user.role),
 	};
 };
 

@@ -15,6 +15,7 @@
 // while something is still due.
 
 import { env } from "cloudflare:workers";
+import { actorNamed } from "../auth/permission";
 import { restore } from "../backup/restore-apply";
 import { settingsFor } from "../backup/restore-settings";
 import { effectiveChunk, RestoreUploads } from "../backup/restores";
@@ -123,10 +124,13 @@ export const confirmDeps = (wiring: Wiring): ConfirmDependencies => ({
 				known: KNOWN_VERSIONS,
 				columns: columnsOf(wiring.sql),
 				media: { data: wiring.blobs, originals: null },
-				// S3f: a worker has no session, so v3's `Services::settings()` answered nobody's
-				// `CurrentUser` here (`spark jobs:work` is a CLI process) — the actor is null, and the
-				// sign-in section's keys are ignored exactly as v3's job ignored them.
-				settings: settingsFor(wiring.sql, () => null),
+				// S3f-a: a worker has no session, but the job row names the account that asked
+				// (`restores-api.ts` enqueues `actorName(ctx)`), so the requester's authority is
+				// resolved here — when the job runs, against the role the account has now — rather
+				// than snapshotted at enqueue. v3's self-host had this authority by confirming inside
+				// the request; an unknown account, or one no longer an admin, is v3's silent branch
+				// and the sign-in section's keys stay (`settings/service.ts:342`).
+				settings: settingsFor(wiring.sql, () => actorNamed(wiring.sql, options.by)),
 			},
 			{
 				settings: options.settings,

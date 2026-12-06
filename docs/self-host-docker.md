@@ -164,7 +164,10 @@ restore, and the one created before it is back.
 Two limits worth knowing, both v3's own. A restore is **all or nothing by install**: it replaces every
 carried table, so a backup from a lightly used install is not a merge. And the settings half is
 performed by the account that asked — an editor, who may not change settings, takes v3's warning and
-keeps the install's settings, while an admin's restore writes the archive's.
+keeps the install's settings, while an admin's restore writes the archive's, **the security section
+included** (require sign-in, guest browsing, registrations, the session limits, trust the proxy). The
+account is read when the job runs, not when it was queued, so an account demoted in between restores
+as its new role.
 
 Keep the volume anyway (or the rqlite node-level backup below): a restore reads a ZIP this app wrote,
 so it is not a substitute for a copy of the data directory when the app itself will not start.

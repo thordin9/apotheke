@@ -22,8 +22,11 @@
 //     every directory it makes, so the capture leaves it out — it is a web server's marker, not a media
 //     object, and `Blobs` has no directory to put it in.
 //   * **`SETTINGS_NOT_PERMITTED`** is in v4's warnings and not in v3's: the CLI restore may restore the
-//     settings (`BackupCli::restore()` passes `$settings = true`), while v4's only branch is the one that
-//     may not. v3's same branch is pinned by `restore-apply.spec.ts`.
+//     settings (`BackupCli::restore()` passes `$settings = true`), so this capture took v3's other
+//     branch. v4 has both since `S3f`; this case pins the one that may not (`settings: false`), and the
+//     one that may is pinned by `restore-apply.spec.ts` with an admin's actor. Which actor a **queued**
+//     restore imports with — the CLI's nobody, or the requester the job row names — is `S3f-a`'s and is
+//     pinned by `test/jobs/restore-actor.spec.ts`.
 //
 // **The order of the warnings** is v3's — the photos' phase (`:441-447`), the attachments', the camera
 // files', then the settings sentence — with D276's one line where the photos finish, which is why it is

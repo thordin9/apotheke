@@ -60,7 +60,15 @@ const fixture = {
 		"that restore left in the target's data directory, with its sha256. The clock is pinned to the stored " +
 		"form (`2026-01-02 10:00:00`, `TZ=UTC`). `v3.photos` counts the photos that passed the JPEG check; a " +
 		"`thumbs/` entry in `inventory` is one v3 **drew** — D276 says this build does not, so `drawnByV3` " +
-		"names them and a case asserts they are absent instead.",
+		"names them and a case asserts they are absent instead. One divergence, listed rather than " +
+		"smoothed: the capture's restore is `php bin/restore.php --yes`, a CLI process with no " +
+		"session, so v3's `Services::settings()` answered nobody there and the seven sign-in keys " +
+		"`backup.json` carries (`auth_guest_disabled`, `auth_register_disabled`, " +
+		"`auth_register_role`, `auth_register_approval`, `session_days`, `session_idle_hours`, " +
+		"`trust_proxy`) stayed as the target had them — those rows are not an oracle for them. v4's " +
+		"queued restore imports them when the account the job row names is an admin when the job " +
+		"runs (`S3f-a`, D529), which is what v3's own self-host did by confirming inside the " +
+		"request; every other setting is compared as the archive carries it.",
 	sources: Object.fromEntries(sources.map((file) => [file, sha256(readFileSync(join(root, file)))])),
 	clock: "2026-01-02 10:00:00",
 	edits,
