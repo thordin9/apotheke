@@ -323,8 +323,9 @@ Floor (**4.8 ms**, v4's zero-statement `/healthz` through `wrangler dev`) plus e
 measured batch latency, against PHP's `12.7` ms (list) and `6.8` ms (detail). **This is a projection,
 not a measurement**: it assumes the page's non-database work is the floor and that batches add on top
 of it, and it uses the sqlite floor for all three drivers because that is the only floor a page was
-measured with. Every batch latency in it is a `BATCHPRICE` cell from run `47662628082`, rqlite job
-`146123425939` — no number is carried over from an earlier machine.
+measured with. Every batch latency in the first grid is a `BATCHPRICE` cell from run `47662628082`,
+rqlite job `146123425939`, and every cell of the second is the same line in run `47665920614`, rqlite
+job `146133777841` — no number is carried over from an earlier machine.
 
 | request | driver | floor | groups (batch ms) | projected | PHP | ratio | 1.5× (19.05 / 10.2 ms) |
 |---|---|---|---|---|---|---|---|
@@ -335,18 +336,45 @@ measured with. Every batch latency in it is a `BATCHPRICE` cell from run `476626
 | `GET /item/{id}` | d1 | 4.8 | 1.000 + 0.990 + 2.080 | **8.87 ms** | 6.8 | **1.30×** | inside |
 | `GET /item/{id}` | rqlite | 4.8 | 0.945 + 0.930 + 1.095 | **7.77 ms** | 6.8 | **1.14×** | inside |
 
-So the list lands inside 1.5× on every driver (`0.62×` to `0.93×`), and the **detail is
-driver-dependent**: inside on d1 and rqlite (`1.30×`, `1.14×`) and over on the Durable Object
-(`1.84×`) — whose batched cost is the unstable column (see below). The earlier runs of the same case
-agreed on exactly that shape and disagreed on the detail's absolute ratio: `1.17×`–`1.71×` across the
-runs up to `4e6c53d5`, `1.14×`–`1.84×` here. Across two machines and three drivers the detail has
-never landed inside 1.5× on all of them at once, which is the honest answer to "does batching land
-inside 1.5×?": **for the two stable drivers, yes, on a runner; for the Durable Object, no; and no
-single run puts every driver inside.** Batching therefore **clearly** closes the list half of §5's
-claim and leaves the detail half decided by the host and the driver — which means the claim is **not
-demonstrated**: a projection that reads 1.14× on one driver and 1.84× on another cannot carry a 1.5×
-promise, and §5's claim is both pages. Nothing here is tuned: the sizes are the groups' sizes, the
-cost is the measured cost of those groups, and the threshold is the plan's.
+**A second grid, from the run that signs this work off.** Run `47665920614`, rqlite job
+`146133777841`, at head `ebdea675` — GitHub-hosted `ubuntu-latest`, Node **22.23.4**, the same
+workerd and the same database code as `48a88668` (the commits between the two heads touch
+documentation only) — prints the same `BATCHPRICE` lines and the same groups, `[4,3,30]` and
+`[4,3,17]` with `calls=3` and `forced-singletons=0` on every driver. Re-projected the same way, at
+the same `4.8` ms floor and against the same PHP p95s:
+
+| request | driver | floor | groups (batch ms) | projected | PHP | ratio | 1.5× (19.05 / 10.2 ms) |
+|---|---|---|---|---|---|---|---|
+| `GET /` | sqlite (unstable) | 4.8 | 0.930 + 0.975 + 2.460 | **9.17 ms** | 12.7 | **0.72×** | inside |
+| `GET /` | d1 | 4.8 | 1.225 + 1.180 + 2.650 | **9.86 ms** | 12.7 | **0.78×** | inside |
+| `GET /` | rqlite | 4.8 | 1.020 + 0.930 + 1.370 | **8.12 ms** | 12.7 | **0.64×** | inside |
+| `GET /item/{id}` | sqlite (unstable) | 4.8 | 0.930 + 0.975 + 1.910 | **8.62 ms** | 6.8 | **1.27×** | inside |
+| `GET /item/{id}` | d1 | 4.8 | 1.225 + 1.180 + 1.845 | **9.05 ms** | 6.8 | **1.33×** | inside |
+| `GET /item/{id}` | rqlite | 4.8 | 1.020 + 0.930 + 1.220 | **7.97 ms** | 6.8 | **1.17×** | inside |
+
+**The two grids agree on the list and disagree on the detail by exactly one cell** — the Durable
+Object's batch of 17, which reads **5.075 ms** in run `47662628082` and **1.910 ms** in run
+`47665920614`. That cell is the unstable column documented below, not a different code path, so
+neither grid is swapped for the other and neither is averaged with it: both stand here, each labelled
+with its run and its host (D574), and the verdict below is stated as the band they span rather than as
+the better grid's word.
+
+So the list lands inside 1.5× on every driver in **both** grids (`0.62×`–`0.93×` and
+`0.64×`–`0.78×`), and the **detail is where the grids part**: inside on all three drivers in the
+sign-off grid (`1.17×`–`1.33×`) and over on the Durable Object in the first (`1.84×`), whose batched
+cost is the unstable column (see below). Quoted as a band by both ends — the `1.14×` and the `1.84×`
+— the detail spans **`1.14×`–`1.84×`** across these two runs, and the end that decides is the
+`1.84×`: a 1.5× promise cannot rest on a cell that reads 5.075 ms in one run and 1.910 ms in the next
+against the same code. The earlier runs read `1.17×`–`1.71×` (up to `4e6c53d5`); adding these two
+grids keeps the band `1.14×`–`1.84×` and does not narrow it. So the honest answer to "does batching
+land inside 1.5×?" is: **yes for the two stable drivers on either host, and for the Durable Object
+only when its unstable cell happens to be cheap.** One grid reads every driver inside, the other
+reads the Object at `1.84×`, and nothing in these numbers chooses between them. Batching therefore
+**clearly** closes the list half of §5's claim and leaves the detail half decided by the host, the
+driver and the sample — which means the claim is **not demonstrated**: a projection that reads
+`1.27×` for the Durable Object in one run and `1.84×` for the same driver in another cannot carry a
+1.5× promise, and §5's claim is both pages. Nothing here is tuned: the sizes are the groups' sizes,
+the cost is the measured cost of those groups, and the threshold is the plan's.
 
 **About the sqlite column.** The Durable Object's batched latency is not stable under sustained load:
 one run of 500 consecutive batches of 37 rose from 6.45 ms to 27.64 ms, and a batch of 17 read 2.55 ms
@@ -378,7 +406,7 @@ whether to build the layer is Stathis's call, not this slice's.
 because `send()` armed an `AbortSignal.timeout()` per request — a workerd timer the platform held
 until it fires — and 10,000 live timers exhausted the isolate's quota, on a healthy server. `P7.5-b-1`
 removed it: one `AbortController`, cleared in `finally`. The record and the runs that prove it are
-below; the projection on this page was taken without any pacing.
+below.
 
 ### The finding this measurement hit first
 
@@ -401,8 +429,7 @@ timer is live at a time. The abort is still classified as a lost answer — retr
 `beforeSend` — and a never-settling `fetch` still aborts at `timeoutMs` and retries to `RqliteError`.
 The sweep then ran unchanged, with nothing skipped: run `47665920614`, rqlite job `146133777841`,
 steps 7, 8 and 9 green with all nine of `batch-price.spec.ts`'s assertions, and run `47662628082` on
-the fix commit with the same nine on the same job. The timer is gone from the path, so nothing in this
-file paces itself any more; the numbers on this page were taken without pacing.
+the fix commit with the same nine on the same job. The timer is gone from the path.
 
 ## If this is re-run
 
