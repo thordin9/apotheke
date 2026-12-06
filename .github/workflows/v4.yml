@@ -292,8 +292,15 @@ jobs:
             | ($g0 | length) == 11
               and ($g0 | map(.status) | unique) == ["passed"]
               and .numFailedTests == 0
-              and ([.testResults[] | select((.name | test("rqlite-live")) | not)
+              and ([.testResults[] | select((.name | test("rqlite-live|statement-budget")) | not)
                     | .assertionResults[] | select(.status != "passed")] | length) == 0
+              # `test/perf/statement-budget.spec.ts` (P7.1) measures `sqlite` and `d1` here and its
+              # third driver, `rqlite`, is skipped where there is no node — one named skip, counted
+              # exactly, so a file that stops being collected still fails this step.
+              and ([.testResults[] | select(.name | test("statement-budget")) | .assertionResults[]] as $p
+                    | ($p | length) == 3
+                      and ($p | map(select(.status == "passed")) | length) == 2
+                      and ($p | map(select(.status == "skipped")) | length) == 1)
           ' test.json
           jq -r '"tests=\(.numTotalTests) failed=\(.numFailedTests) pending=\(.numPendingTests)"' test.json
 
@@ -409,8 +416,14 @@ jobs:
           # still counts it as pending, and reading the aggregate instead of the assertion is how a
           # skip check passes against a spec that never ran.
           jq -e '
-            ([.testResults[] | select((.name | test("rqlite-live")) | not)
+            ([.testResults[] | select((.name | test("rqlite-live|statement-budget")) | not)
                 | .assertionResults[] | select(.status != "passed")] | length) == 0
+              # One named skip beyond `rqlite-live`: the budget spec's `rqlite` driver, which has no
+              # node here. Counted exactly, so a file that stops being collected still fails.
+              and ([.testResults[] | select(.name | test("statement-budget")) | .assertionResults[]] as $p
+                    | ($p | length) == 3
+                      and ($p | map(select(.status == "passed")) | length) == 2
+                      and ($p | map(select(.status == "skipped")) | length) == 1)
               and ([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]] | length) == 6
               and ([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]]
                     | map(.status) | unique) == ["skipped"]
