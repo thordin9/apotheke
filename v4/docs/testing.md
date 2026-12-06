@@ -143,11 +143,12 @@ the self-test.
 
 ## Every PHP path in this line is accounted for (D37, revision 43)
 
-`5d65939e` removed 231 `.php` files carrying 1,435 `public function test*` methods and 379
-`#[DataProvider]` attributes. Fourteen `.php` still live under `tests/` (13 v3 tools, plus
-`tests/visual/ci4-fixtures.php`), and nine under `v4/` are the only PHP the line keeps on purpose.
-`test/php-ledger.json` names all of them, so "no PHP in the v4 branch" is checkable rather than a
-claim.
+`5d65939e` removed 231 `.php` files carrying 1,435 `public function test*` methods and 388
+`#[DataProvider]` attributes — counted with the pattern `check-php-ledger.mjs`'s `providerCountsAt()`
+uses, because a narrower `#\[DataProvider` misses the nine fully-qualified spellings. Fourteen `.php`
+still live under `tests/` (13 v3 tools, plus `tests/visual/ci4-fixtures.php`), and nine under `v4/` are
+the only PHP the line keeps on purpose. `test/php-ledger.json` names all of them, so "no PHP in the v4
+branch" is checkable rather than a claim.
 
 | rows | means | the check enforces |
 | --- | --- | --- |
@@ -168,8 +169,9 @@ by hand, never in CI, and `fixtures:capture` refuses under `CI`.
 ledgers, each with exactly one rule broken — so a validator that stops catching a missing row, a duplicate,
 a dangling `ported` target, an unknown kind, an undefined slice, or an unaccounted `.php` fails there
 instead of passing quietly.
-It also refuses a ledger whose retired totals do not add up to the recorded 1,435 / 379, which catches an
-edit that drops a row without anyone noticing.
+It also refuses a ledger whose retired totals do not add up to the recorded 1,435 / 388 — `METHODS` and
+`DATA_PROVIDERS` in `check-php-ledger.mjs`, which is what pins them — which catches an edit that drops
+a row without anyone noticing.
 
 When git history is present it reconciles the retired rows against `git show --name-status 5d65939e` in
 both directions — no row for a path that commit did not delete, no deleted path without a row — and
