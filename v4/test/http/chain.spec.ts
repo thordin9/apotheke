@@ -63,11 +63,11 @@ describe("the filter chain a request runs", () => {
 	it("runs the globals when the permission check passes, and reaches the handler", async () => {
 		const routed = await routeRequest(request("/login"), CONFIG);
 		expect(routed.trace).toEqual([...REQUIRED, "formfields", ...AFTER]);
-		// `/login` renders since S1.1; `/register` is the same chain without a handler.
+		// `/login` renders since S1.1. `/register`, its neighbour on the same chain, answered 501
+		// here until P7.4 ported it; the arm that answers 501 for a route whose controller is not
+		// ported is `router.spec.ts`'s now (a permission-gated route with sign-in off), because no
+		// `none`-permission page route is left unported.
 		expect(routed.response.status).toBe(200);
-		const unported = await routeRequest(request("/register"), CONFIG);
-		expect(unported.trace).toEqual([...REQUIRED, "formfields", ...AFTER]);
-		expect(unported.response.status).toBe(501);
 	});
 
 	it("runs the globals-minus-except list, then apicsrf last, on an /api route", async () => {

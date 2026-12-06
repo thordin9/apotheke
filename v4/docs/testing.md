@@ -74,7 +74,7 @@ it was for S5c-1.
 
 ## Where the oracles come from (D36)
 
-The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Thirty-four generators make
+The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Thirty-five generators make
 them — the set is `package.json`'s `fixtures:check`, compared with `fixtures-capture.sh` by
 `scripts/check-capture-list.mjs` so the two lists cannot drift (D296, D345), and the older list this
 paragraph used to carry had drifted to "eleven" — including:

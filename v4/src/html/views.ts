@@ -100,6 +100,52 @@ export const claimPage = (settings: PageSettings, view: ClaimView): string => {
 	return head + body + pageEnd(settings);
 };
 
+export interface RegisterView {
+	/** What the last attempt answered, or null. */
+	readonly error: string | null;
+	/** What the form keeps in the user-name field after a failed attempt. */
+	readonly username: string;
+	/** `auth_register_approval`: the hint's second sentence. */
+	readonly approval: boolean;
+	/** `RoleRepository::name(auth_register_role)`, with its `ucfirst()` fallback. */
+	readonly roleName: string;
+}
+
+/**
+ * `AuthViews::register()`: the registration page (plan §5 Phase 7 P7.4). Ported line for line, with
+ * the same `?>`-swallows-a-newline artifact the login and claim views carry: the error block and the
+ * first field are on one output line, so an absent error leaves eight spaces before the label.
+ *
+ * `roleName` is `AuthViews`' own value, computed by the caller: the *configured* role's display name,
+ * which is not necessarily the role a new account gets — `Accounts::registerRole()` falls back to
+ * `viewer` when the configured key is unknown, and the hint still prints the configured one.
+ */
+export const registerPage = (settings: PageSettings, view: RegisterView): string => {
+	const head = pageStart(settings, "Create an account", "page-login page-register");
+	const error =
+		view.error === null ? "" : `<div class="err" role="alert" id="reg-err">${e(view.error)}</div>`;
+	const hint = view.approval
+		? `New accounts get the role <b>${e(view.roleName)}</b> and can sign in once an admin has approved them.`
+		: `New accounts get the role <b>${e(view.roleName)}</b>.`;
+
+	const body =
+		'<main class="wrap narrow login">\n' +
+		`  <div class="brand brand-lg">${brandLogo(56)}<span>${e(settings.appName)}</span></div>\n` +
+		'  <h1 class="tagline">Create an account</h1>\n' +
+		'  <form method="post" action="/register" class="itemform" id="reg-form">\n' +
+		`    <input type="hidden" name="csrf" value="${e(settings.csrf)}">\n` +
+		`    ${error}    <label class="field"><span>User name <em>letters, digits, . _ @ -</em></span><input type="text" name="username" id="reg-user" value="${e(view.username)}" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="${USERNAME_MAX}" required></label>\n` +
+		`    <label class="field"><span>Password <em>at least ${PASSWORD_MIN} characters</em></span><input type="password" name="new" id="reg-pw" autocomplete="new-password" minlength="${PASSWORD_MIN}" required></label>\n` +
+		`    <label class="field"><span>Repeat password</span><input type="password" name="confirm" id="reg-confirm" autocomplete="new-password" minlength="${PASSWORD_MIN}" required></label>\n` +
+		`    <p class="hint" id="reg-hint">${hint}</p>\n` +
+		'    <button class="btn btn-primary btn-wide" id="reg-go">Create account</button>\n' +
+		"  </form>\n" +
+		'  <p class="login-alt"><a class="btn btn-wide" href="/login" id="reg-login">I have an account – sign in</a></p>\n' +
+		"</main>\n";
+
+	return head + body + pageEnd(settings);
+};
+
 /** `Layout\ErrorPage::html()`: the message on the app's own page, which never starts a session. */
 export const errorPage = (settings: PageSettings, message: string): string => {
 	const head = pageStart(settings, "Error", "");

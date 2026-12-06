@@ -35,6 +35,8 @@ const unported = ROUTES.filter(
 		// `/health` is the alias that goes through the chain.
 		route.name !== "health" &&
 		route.name !== "upload/check" &&
+		// `/register` answers since P7.4 (D548) — the page and its POST.
+		route.name !== "register" &&
 		(route.permission === "none" || route.permission === "public"),
 );
 
@@ -46,13 +48,12 @@ const sample = (pattern: string): string =>
 		.join("/")}`;
 
 describe("the unported page routes", () => {
-	it("is exactly the one route no slice has ported", () => {
-		// Guards against the assertion below going vacuous if the filter above stops matching, and
-		// pins the count rather than a bound: D200 ported five of the nine rows this filter matched
-		// (the branding paths), S6b.3 the backup check, and P7.3 `/health` and `/upload/check`, so
-		// exactly one is left — `/register`, which P7.4 ports.
-		expect(unported.length).toBe(1);
-		expect(unported.map((route) => route.name)).toContain("register");
+	it("is empty: every page route that needs no session answers", () => {
+		// The filter above still runs over the generated table, so this is a claim about the whole
+		// list rather than a deleted test: D200 ported five of the nine rows it matched (the branding
+		// paths), S6b.3 the backup check, P7.3 `/health` and `/upload/check`, and P7.4 `/register`.
+		// A route added to `Routes.php` without a handler arrives here and fails the count below.
+		expect(unported.map((route) => `${route.name} (${route.path})`)).toEqual([]);
 	});
 
 	it("answer 501 route.not_implemented, not 200 and not an exception", async () => {

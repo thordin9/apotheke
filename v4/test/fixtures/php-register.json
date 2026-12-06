@@ -1,0 +1,235 @@
+{
+	"generatedBy": "v4/scripts/gen-register-fixture.sh",
+	"php": "8.4.4",
+	"note": "v3's `/register` page and every answer its POST has (modules/Auth/Controllers/SignInController.php:50-83, registerPage :120-133), captured over HTTP from a migrated and seeded SQLite install, with every asset's mtime pinned to 0 so the `?v=` keys are a function of the committed bytes. `closed` is the seeded state (auth_register_disabled is v3's default true); `open`/`head`/`openApproved` a visitor with consent (openApproved has approval on, so the hint gains its second sentence); `signedIn` an admin's 303 to /; `badName`, `mismatch`, `short` and `taken` the four 422s, each the page again with v3's message and the name echoed; `active` a valid POST with approval off (303 /?done=welcome, and the session cookie the sign-in sets); `pending` a valid POST with approval on (303 /login?registered=pending); `csrf` a POST with no token (419); `throttled` the sixth POST in the hour from one address (429). The limiter counts per address and this box has one, so its rows are cleared between the groups that need a fresh count. One value is normalised, the CSRF token (`<csrf>`); a Set-Cookie's presence is recorded as `setCookie` rather than its value, which is random per boot.",
+	"sources": {
+		"modules/Auth/Controllers/SignInController.php": "68956bb6e67afd8cbacaa4ef7b965939b699a23236c413e7e4fe2f93d4800c37",
+		"modules/Auth/Controllers/AuthPages.php": "6006e349b2d46643d257a49800d6e0dc6581ab100ed9ad43d8c1b376e3145cdc",
+		"modules/Auth/Views/AuthViews.php": "8d295457b2e33ba24cd9d4b58cd2396ccddec9b535ada34ee7b1406f552372f2",
+		"modules/Auth/Accounts.php": "dd7826a55e5f4094ac435996ff8479ba80689c5df9d51cd64a5f52983ff36fb1",
+		"modules/Auth/RateLimiter.php": "cb7ddbbb3e379f8e2e8f6fb8ffd2282029010cdddab5bb4124ae48232bba54c7",
+		"modules/Auth/RoleRepository.php": "0cc25142478703797ec209c5d7e11106b05e92a8ba1db95e2cb575affae990f7",
+		"modules/Auth/CurrentUser.php": "1066ebaf9ae7ef5abdaccd9b036d46429a6c4ad69a79edfa32fc9fcc3dd62ee9",
+		"modules/Auth/Filters/PermissionFilter.php": "a2fba8ef175a6ed484c89068d438a731ffc453ea70b4b2011937a8a93d3657de",
+		"modules/Layout/Page.php": "ad021633eff78c66e0b86b1c7bfce7f8edd0ecd1e3e1fe40ddc37c0ef534a85f",
+		"modules/Layout/Icons.php": "cb5f2b9f7f91d122429e87e8941587160b98869f473caba9a2c7f5b098eb84dd",
+		"modules/Layout/ErrorPage.php": "a3f2e98da3aaed4194bebafb10910d3546084294f25bcc0a748b849b941010a2",
+		"modules/Core/Libraries/AssetUrl.php": "b34ee54487372371ae02d7019ac048756d1a8773253eafeb0b6f4112bc5ba31e",
+		"modules/Core/Libraries/Text.php": "10c38b65fe3f5c929bc35174abf1611eb2f8b74c8220f78771bc82c456ddabc8",
+		"modules/Core/Libraries/Version.php": "becb6811bc6e962559c0f190cba1240f55b8e651cdda2b7827400f63d6e00750",
+		"modules/Core/Http/CsrfCheck.php": "a7d798f8fdf73cf31c485dd1ca23a6fd943f18a6ea40d602c79199a3fb3cca6f",
+		"modules/Core/Http/SecurityPolicy.php": "406a9cf49000d3b89db109ae3aed2555fc15fab3d54df2a83e7eebc7965747dd",
+		"modules/Core/Http/EmptyBody.php": "1c3243205bd07af45f7c543b6bc5872d617b9fa4cfeb61f4f28dd4e6301d3033",
+		"modules/Core/Exceptions/PlainHandler.php": "a705a55c5ac1b2f15c00d8577938a6cf4634a024cb92383f4f689acee6381555",
+		"modules/Settings/SettingsService.php": "1f7c398352e0b42afc4a4883c1f31c56730f25955b7220796d9a927495ad7272",
+		"modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec",
+		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801",
+		"VERSION": "33f9d8bf8931fdf0c3119e10cd2ad936d8efa099e18c2b08e1d9416feee12357",
+		"public/assets/app.css": "a18ee11f8ff46ce7883bdfb31a568363772c7697ef179fe820dae84c7aa58d95",
+		"public/assets/app.js": "cb9a7956d0c4a1bd3a442992bdf50e9083b6fda005f4536974022e7d832df1b2",
+		"public/assets/theme.js": "86ee01f96055db8bad058a962469af0fc1e46288788232badd31b868e60cd002",
+		"public/assets/icon.svg": "3802f3c19ba91fe895ddd6c35b56d5c3198ef449e5936ccf5f83e117b32f75fa",
+		"public/assets/favicon.svg": "ab24a87f918328a8b68ebcdef89ff7d24ce046c9c061f5fda6ad56a3874490aa",
+		"public/assets/favicon.ico": "a56231e3a98edd92576cbe93ebb96dd0f5b50a25a6e7996acb06868649f6296b",
+		"public/assets/apple-touch-icon.png": "a4f78dc379a6f9250c6acc603512aac4f3900341d2d7e0812e432221084da62d"
+	},
+	"answers": {
+		"closed": {
+			"status": 404,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\" data-no-cookies>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<div class=\"consent\" id=\"consent\" role=\"region\" aria-labelledby=\"consent-title\"><div class=\"consent-copy\"><p id=\"consent-title\" class=\"consent-title\">Cookies</p><p>This site stores nothing until you accept. Accept keeps one cookie for 180 days; signing in adds a session cookie.</p></div><form method=\"post\" action=\"/consent\" class=\"consent-actions\"><input type=\"hidden\" name=\"return\" value=\"/register\"><button type=\"submit\" class=\"btn\" id=\"consent-decline\" name=\"consent\" value=\"decline\">Decline</button><button type=\"submit\" class=\"btn\" id=\"consent-accept\" data-consent=\"v1\" data-domain=\"\" name=\"consent\" value=\"accept\">Accept</button></form></div>\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Registration is closed – ask an admin for an account.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n"
+		},
+		"open": {
+			"status": 200,
+			"setCookie": true,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b>.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"head": {
+			"status": 200,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"openApproved": {
+			"status": 200,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n        <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b> and can sign in once an admin has approved them.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"signedIn": {
+			"status": 303,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"badName": {
+			"status": 422,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n    <div class=\"err\" role=\"alert\" id=\"reg-err\">User names use letters, digits and . _ @ - (at most 40 characters, no spaces).</div>    <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"bad name!\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b>.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"mismatch": {
+			"status": 422,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n    <div class=\"err\" role=\"alert\" id=\"reg-err\">The two passwords do not match.</div>    <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"newcomer\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b>.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"short": {
+			"status": 422,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n    <div class=\"err\" role=\"alert\" id=\"reg-err\">Use at least 8 characters for the password.</div>    <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"newcomer\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b>.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"taken": {
+			"status": 422,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n    <div class=\"err\" role=\"alert\" id=\"reg-err\">The user name “admin” is taken.</div>    <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"admin\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b>.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"active": {
+			"status": 303,
+			"setCookie": true,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/?done=welcome",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"throttled": {
+			"status": 429,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, no-cache, must-revalidate",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Create an account · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"page-login page-register\">\n<main class=\"wrap narrow login\">\n  <div class=\"brand brand-lg\"><img class=\"brand-logo\" src=\"/assets/icon.svg?v=801dbf8b\" width=\"56\" height=\"56\" alt=\"\" decoding=\"async\"><span>Apotheke</span></div>\n  <h1 class=\"tagline\">Create an account</h1>\n  <form method=\"post\" action=\"/register\" class=\"itemform\" id=\"reg-form\">\n    <input type=\"hidden\" name=\"csrf\" value=\"<csrf>\">\n    <div class=\"err\" role=\"alert\" id=\"reg-err\">Too many attempts from this address – please wait 60 minutes and try again.</div>    <label class=\"field\"><span>User name <em>letters, digits, . _ @ -</em></span><input type=\"text\" name=\"username\" id=\"reg-user\" value=\"another\" autocomplete=\"username\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"40\" required></label>\n    <label class=\"field\"><span>Password <em>at least 8 characters</em></span><input type=\"password\" name=\"new\" id=\"reg-pw\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <label class=\"field\"><span>Repeat password</span><input type=\"password\" name=\"confirm\" id=\"reg-confirm\" autocomplete=\"new-password\" minlength=\"8\" required></label>\n    <p class=\"hint\" id=\"reg-hint\">New accounts get the role <b>Viewer</b>.</p>\n    <button class=\"btn btn-primary btn-wide\" id=\"reg-go\">Create account</button>\n  </form>\n  <p class=\"login-alt\"><a class=\"btn btn-wide\" href=\"/login\" id=\"reg-login\">I have an account – sign in</a></p>\n</main>\n\n</body>\n</html>\n"
+		},
+		"pending": {
+			"status": 303,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"location": "/login?registered=pending",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"csrf": {
+			"status": 419,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store, max-age=0, no-cache",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"content-type": "text/html; charset=UTF-8",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>Error · Apotheke</title>\n<meta name=\"color-scheme\" content=\"light dark\">\n<meta name=\"theme-color\" content=\"#fdfcfa\" media=\"(prefers-color-scheme: light)\">\n<meta name=\"theme-color\" content=\"#07161c\" media=\"(prefers-color-scheme: dark)\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n<meta name=\"mobile-web-app-capable\" content=\"yes\">\n<meta name=\"apple-mobile-web-app-title\" content=\"Apotheke\">\n<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\">\n<meta name=\"format-detection\" content=\"telephone=no\">\n<meta name=\"description\" content=\"Apotheke, the storehouse for your stuff\">\n<meta name=\"csrf\" content=\"<csrf>\">\n<link rel=\"manifest\" href=\"/manifest.webmanifest\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"16x16 32x32 48x48\">\n<link rel=\"icon\" href=\"/assets/favicon.svg?v=564f4bcd\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/assets/apple-touch-icon.png?v=7d825644\">\n<link rel=\"stylesheet\" href=\"/assets/app.css?v=062ba07e\">\n<script src=\"/assets/theme.js?v=02eeaeaf\"></script>\n<script src=\"/assets/app.js?v=1e3744a7\" defer></script>\n</head>\n<body class=\"\">\n<main class=\"wrap narrow login\">\n  <div class=\"empty\"><svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"m3 7.5 9 4.5 9-4.5M12 12v9\"/></svg><p>Your session expired. Reload the page and try again.</p><a class=\"btn btn-primary\" href=\"/\">Back to catalog</a></div>\n</main>\n\n</body>\n</html>\n"
+		}
+	}
+}

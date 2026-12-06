@@ -23,6 +23,7 @@
 import { accountHandler, accountSignOutHandler } from "../auth/account-routes";
 import { apiMe, apiSessionCreate, apiSessionDelete, apiSessionShow } from "../auth/api-session";
 import { resolveActor } from "../auth/permission";
+import { registerHandler } from "../auth/register";
 import { roleHandler, securityPageHandler, userHandler } from "../auth/security-routes";
 import { passwordHandler, securityResetHandler, securitySaveHandler } from "../auth/security-writes";
 import { claimHandler, consentHandler, logoutHandler, signInHandler } from "../auth/session-routes";
@@ -204,6 +205,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// document render in that theme before first paint.
 	["\\Apotheke\\Layout\\Controllers\\ThemeController::save", themeSave],
 	["\\Apotheke\\Auth\\Controllers\\SignInController::login", signInHandler],
+	// P7.4, D548: `/register` (`routes.generated.ts:43`, HEAD `:119`, POST `:174` and the five verbs
+	// `headasget`/`RouteMethod` answer) — v3's page, its four 422s, the 419 and the 429.
+	["\\Apotheke\\Auth\\Controllers\\SignInController::register", registerHandler],
 	["\\Apotheke\\Auth\\Controllers\\SignInController::logout", logoutHandler],
 	["\\Apotheke\\Auth\\Controllers\\ClaimController::claim", claimHandler],
 	["\\Apotheke\\Auth\\Controllers\\SecurityController::index", securityPageHandler],

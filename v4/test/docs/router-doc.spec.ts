@@ -86,24 +86,16 @@ const claimsIn = (text: string): readonly Claim[] =>
 /**
  * The claims the resolver cannot check, named by the phrase that identifies them and the reason.
  *
- * All three are true statements about something that is not a single unported route: a controller
- * action whose sentence carries no path (the restore `confirm`, whose row is
- * `api/v1/restores/([0-9]+)/confirm`), a table row describing a whole spec, and the file's opening
- * remark about routes that have no handler at all. The comparison is by phrase, not by whole
- * sentence, because a sentence here wraps lines and contains paths with dots.
+ * The one that is left is a controller action whose sentence carries no path: the restore `confirm`,
+ * whose row is `api/v1/restores/([0-9]+)/confirm`. The comparison is by phrase, not by whole sentence,
+ * because a sentence here wraps lines and contains paths with dots. Two entries left with their
+ * sentences in P7.4: one described `html/unported.spec.ts`'s table row, and one the file's opening
+ * remark about routes with no handler — which became false when `/register` landed.
  */
 const UNRESOLVED: ReadonlyArray<readonly [phrase: string, reason: string]> = [
 	[
 		"`confirm` is the one restore route that is still unported",
 		"a controller action with no path in its sentence",
-	],
-	[
-		"every page route that does not need a session still answers 501",
-		"a table row describing what html/unported.spec.ts proves, not one route",
-	],
-	[
-		"every other page is P2, so a route without a handler still answers 501",
-		"a statement about routes with no handler, naming three that are ported",
 	],
 ];
 

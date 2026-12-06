@@ -4,8 +4,9 @@ Phase 0's routing skeleton — the route table, the filter chain in the PHP app'
 for every error, and the security headers — plus, since S1.1, the first page: `/login`, rendered byte
 for byte as the PHP app renders it, and v3's own error pages back in place of the problem+json
 scaffold on page paths. The sign-in itself is S1.2: `/login`, `/logout` and the consent answer
-(`/consent`) answer for real, and every other page is P2, so a route without a handler still answers
-501 rather than a pretend 200.
+(`/consent`) answer for real. Every page route in the table answers as of P7.4 — `/register` was the
+last, after P7.3's `/health` and `/upload/check` — so the only routes without a handler are the hosted
+operator console's, which say so rather than pretend a 200.
 
 `src/http/` holds it:
 
@@ -155,6 +156,14 @@ then:
 - **`/healthz` and `/readyz` are answered before the chain**, in `src/index.ts`. `/healthz` is the
   container probe (§11 rule 7) and must answer 200 whatever a filter thinks of the Host header; the
   legacy `/health` alias goes through the chain like any other route.
+- **`/register` answers, page and POST (P7.4).** `SignInController::register()` and
+  `AuthViews::register()`: registration closed is the error page at 404 with v3's sentence, a signed-in
+  visitor is 303 `/`, the page is v3's byte for byte, and a POST is the page's own CSRF (419), then the
+  `register` limiter (5 per hour per address, the sixth attempt a 429 page), then
+  `Accounts::register()`: the four 422s re-render the page with v3's message and the typed name, an
+  active account is signed in and 303s to `/?done=welcome`, a pending one to
+  `/login?registered=pending`. Every answer — the page's bytes, each refusal's status and message, both
+  `Location`s and the header sets — is compared with `test/fixtures/php-register.json`.
 - **`/health` answers v3's document, and `/upload/check` its four statuses (P7.3).** `/health` is
   `HealthController::health`: `{"status":"ok","version":"…"}` as `application/json` with
   `Cache-Control: no-store`, or — when one `SELECT 1` through the request's `Sql` throws — the
@@ -252,7 +261,7 @@ then:
 | `auth/permissions.spec.ts` | the permission list and the built-in roles' permissions are v3's own, compared against `php-permissions.json` generated from `Permissions.php` — a typo in either would grant or withhold a permission silently |
 | `html/golden.spec.ts` | `/login`, the 404 and the 405 are byte-identical to the PHP app's own output, headers included |
 | `html/assets.spec.ts` | every bundled asset is served with the SHA-256 the bundle recorded from `public/assets/`, the documented content types and cache headers, and a miss is uncacheable |
-| `html/unported.spec.ts` | every page route that does not need a session still answers 501 `route.not_implemented` — as a list from the table, so one that silently starts answering 200 fails |
+| `html/unported.spec.ts` | every page route that needs no session has a handler: the list it builds from the route table is empty — so a route added to `Routes.php` without one fails there, and one that started answering again cannot go unnoticed |
 | `docs/router-doc.spec.ts` | every present-tense claim in THIS document that a route is not ported is resolved through the route table to its handler and fails when the handler exists (D490); the three claims it cannot resolve mechanically are named with their reasons, and a document that loses them fails |
 
 ## The page answers (S1.1)
