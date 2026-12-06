@@ -76,6 +76,27 @@ const CONFIG: RouterConfig = {
  */
 const BUDGET = 42;
 
+/**
+ * The measured table, pinned exactly: what each request costs on **every** driver, statements and
+ * calls. The budget above catches a page that grows on all three at once; this catches a driver
+ * that stops agreeing with the other two — which is the property the document states ("identical on
+ * all three drivers, which is the point of the `Sql` interface") and that nothing used to defend.
+ *
+ * Both numbers are asserted with `toBe`, so a drift reds naming the driver and the request, and the
+ * failure prints the whole table it measured. A change here is a decision, not a re-baseline: the
+ * numbers live in `v4/docs/statement-budget.md` and this constant is that table.
+ */
+const MEASURED: Readonly<Record<string, { readonly statements: number; readonly calls: number }>> = {
+	"GET / (list)": { statements: 37, calls: 37 },
+	"GET /item/1 (detail)": { statements: 24, calls: 21 },
+	"POST /save (new)": { statements: 22, calls: 17 },
+	"POST /save (edit)": { statements: 34, calls: 28 },
+	"GET /api/v1/users (admin list)": { statements: 12, calls: 12 },
+	"GET /import/5 (map)": { statements: 13, calls: 13 },
+	"POST /api/v1/imports/5/commit": { statements: 35, calls: 35 },
+	"GET /api/v1/me": { statements: 11, calls: 11 },
+};
+
 interface Driver {
 	readonly name: string;
 	readonly sql: () => Sql;
@@ -375,10 +396,21 @@ describe("the statement budget, measured for every page §7 names", () => {
 						200,
 					);
 
-					const report = JSON.stringify(measured);
-					console.log(`${driver.name} ${report}`);
+					const report = `${driver.name} ${JSON.stringify(measured)}`;
+					console.log(report);
+					// The table is closed: a page added or renamed here is a decision, not a silent extra row.
+					expect(Object.keys(measured).sort(), report).toEqual(Object.keys(MEASURED).sort());
 					for (const [request, { statements: n, calls }] of Object.entries(measured)) {
-						expect(n, `${request} ${report}`).toBeGreaterThan(0);
+						const pinned = MEASURED[request];
+						if (pinned === undefined) {
+							throw new Error(`${request} is measured but not pinned: ${report}`);
+						}
+						// Exact, per driver: a driver issuing one more statement than the other two reds here
+						// naming both, where the ceiling alone would pass.
+						expect(n, `${request} statements on ${report}`).toBe(pinned.statements);
+						expect(calls, `${request} calls on ${report}`).toBe(pinned.calls);
+						// And the ceiling stays: it catches a page growing on all three, where the pin would
+						// only say the three moved together.
 						expect(n, `${request} ${report}`).toBeLessThanOrEqual(BUDGET);
 						expect(calls, `${request} ${report}`).toBeLessThanOrEqual(BUDGET);
 					}

@@ -36,7 +36,11 @@ row: every query is a round trip there).
 ## The measurement
 
 Identical on all three drivers, which is the point of the `Sql` interface — a page never learns which
-backend it is on, so it cannot cost differently:
+backend it is on, so it cannot cost differently. That equality is **pinned**, not just observed:
+`test/perf/statement-budget.spec.ts:89-98` is this table as a constant and every cell is asserted
+exactly (`toBe`) per driver, so a driver that stops agreeing reds naming the driver and the request,
+where the 42 ceiling alone would pass. The ceiling stays for the other direction — a page that grows
+on all three at once:
 
 | request | statements | calls |
 |---|---|---|
@@ -79,5 +83,18 @@ issues every read as its own statement, which is what "one interface, no per-dri
 
 Add the request to the spec, run it, and if it lands over 42 either the page is doing something an N+1
 looks like or the budget moves — and moving it is a decision, not an edit: it belongs in the plan, with
-the measurement that justified it. The case reds on a planted N+1: one query inside the list's row loop
-takes `GET /` from 37 to 49 and the failure names the request and the whole table.
+the measurement that justified it. Every cell has its own number too, so a page added here without a
+row in that constant reds before it is measured ("the table is closed").
+
+Both directions of that table are proved with a plant. The ceiling catches a page that grows on all
+three at once: one query inside the list's row loop takes `GET /` from 37 to 49 on every driver and the
+failure names the request and the whole table. The pin catches a driver that stops agreeing: one extra
+statement on **one** driver's request path takes that driver's `GET /` from 37 to 38 — inside the
+ceiling, so the budget-only assertion passes it, and the failure names the driver: *GET / (list)
+statements on d1 {...}: expected 38 to be 37*.
+
+What this seam cannot see is a driver issuing statements of its own **below** the `Sql` interface — a
+`RqliteSql` retry, a Durable Object's internal read. Those are invisible to a count taken at the
+interface by construction (measured: a wrapper inside the driver that issues an extra statement leaves
+the table unchanged), and they are named above rather than counted. The equality this document claims
+is the app's: the same page issues the same statements whichever backend answers it.
