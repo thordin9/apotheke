@@ -41,13 +41,24 @@ import { type Sql, statement } from "../db/sql";
 import type { Ctx } from "../http/filters";
 import { apiHeaders, problem } from "../http/problem";
 import { admits } from "../jobs/api";
+import { IMPORT_COMMIT_TYPE } from "../jobs/import-commit";
+import { type Job, JobQueue, view as jobView } from "../jobs/queue";
+import { wake } from "../jobs/trigger";
 import { INSTALLATION_ID, R2Blobs } from "../platform/blobs";
 import { todayIn } from "../platform/calendar";
 import { clockFrom } from "../platform/clock";
 import { CONFIG_DEFAULTS } from "../platform/config";
 import { formulaLike } from "./cells";
 import { lines } from "./export";
-import { fields, type ImportOptions, type ImportRecord, Imports, mapping, type UploadFile } from "./imports";
+import {
+	fields,
+	type ImportOptions,
+	type ImportRecord,
+	Imports,
+	importSettings,
+	mapping,
+	type UploadFile,
+} from "./imports";
 
 /** `SESSION_CACHE` (`ImportController.php:26`): the header v3 puts on every page-ish answer. */
 const SESSION_CACHE = "no-store, no-cache, must-revalidate";
@@ -103,12 +114,13 @@ export const exportCsv = async (ctx: Ctx): Promise<Response> => {
 
 /* --------------------------------------------------------------------------------------------------
  * POST /api/v1/imports · GET /api/v1/imports/{id} · GET /api/v1/imports/{id}/preview (S5b, D255)
+ * · POST /api/v1/imports/{id}/commit (S5c-2, D508)
  *
- * v3's `modules/ImportExport/Controllers/Api/ImportsController.php`, three of its four methods; the
- * fourth (`commit`) is S5c and stays 501. The routes are `routes.generated.ts:243` (POST, 201 +
- * `Location`), `:104` (GET, the upload with its columns and a sample) and `:105` (the dry run, page by
- * page), all `permission: import`, two filters (API auth + CSRF) — so a signed-out client is the
- * chain's 401 and a viewer its 403 before a handler runs.
+ * v3's `modules/ImportExport/Controllers/Api/ImportsController.php`, all four methods. The routes are
+ * `routes.generated.ts:243` (POST, 201 + `Location`), `:104` (GET, the upload with its columns and a
+ * sample), `:105` (the dry run, page by page) and `:244` (the commit, 202 + `Location: /api/v1/jobs/<id>`),
+ * all `permission: import`, two filters (API auth + CSRF) — so a signed-out client is the chain's 401
+ * and a viewer its 403 before a handler runs.
  *
  * Every answer is the controller's, key for key:
  *
@@ -121,6 +133,11 @@ export const exportCsv = async (ctx: Ctx): Promise<Response> => {
  *   preview  200 with `summary`, `data`, `meta`, `links` and a `Link` header built from the
  *            **rewritten** mapping; 409 `import.done` for a done import and again for `done_before`;
  *            410 when the file is gone; 422 on the field `map` when a mapping is refused
+ *   commit   202, the job's six fields and `Location: /api/v1/jobs/<id>` — the same job when one is
+ *            already queued or running for this import; 409 `import.done`; 404 for a missing id or
+ *            someone else's; 410 `import.gone`; 400 `bad_request` for a body that is not JSON; 422 on
+ *            the field `map` for a refused mapping, and 422 on the field `rows` for a file with
+ *            errors and no `skip_errors` — v3's own two sentences, different from the page's
  *
  * Two deltas, named:
  *   * the upload is multipart and `http/form.ts` reads urlencoded bodies only, so it is read with
@@ -130,25 +147,6 @@ export const exportCsv = async (ctx: Ctx): Promise<Response> => {
  *     handler, so v3's 5 MB sentence is reachable only while that setting is above 5 MB — the fixture
  *     pins it with the filter's default of 20 MB, and the case says so.
  * -------------------------------------------------------------------------------------------------- */
-
-/** The two settings these three routes need, in one read (`src/settings.ts`'s shape). */
-const importSettings = async (sql: Sql): Promise<{ createMissing: boolean; zone: string }> => {
-	const rows = await sql.all(
-		statement("SELECT name, value FROM settings WHERE name IN ('import_create_missing', 'timezone')"),
-	);
-	let createMissing = true;
-	let zone: string = CONFIG_DEFAULTS.timezone;
-	for (const row of rows) {
-		const value = decodeSetting(typeof row.value === "string" ? row.value : null);
-		if (row.name === "import_create_missing") {
-			createMissing = value === true;
-		}
-		if (row.name === "timezone" && typeof value === "string" && value !== "") {
-			zone = value;
-		}
-	}
-	return { createMissing, zone };
-};
 
 /** `Services::imports()`'s three closures, from this request's actor. */
 export const importsFor = async (ctx: Ctx): Promise<Imports> => {
@@ -400,4 +398,133 @@ export const apiImportPreview = async (ctx: Ctx): Promise<Response> => {
 		.filter((part): part is string => part !== null)
 		.join(", ");
 	return jsonWith(body, 200, ctx.config.https, link === "" ? {} : { Link: link });
+};
+
+/**
+ * `POST /api/v1/imports/{id}/commit`: v3's `ImportsController::commit()` `:149-196` and
+ * `::accepted()` `:199-202`, in v3's order — every step before the next one on purpose:
+ *
+ *   1. not there, or not mine            404 `not_found` "Import not found."      (`:152-155`)
+ *   2. already `done`                    409 `import.done`                        (`:156-158`)
+ *   3. a queued or running job for it    202 with THAT job, imported nothing      (`:161-164`)
+ *   4. the stored file is gone           410 `import.gone`                        (`:166-170`)
+ *   5. the body is not JSON              400 `bad_request`                        (`:171-177`)
+ *   6. a refused mapping                 422, `errors: {map}`                     (`:179-189`)
+ *   7. rows with errors, no `skip_errors` 422, `errors: {rows}`                   (`:190-196`)
+ *   8. otherwise                         enqueue, read back, 202 + `Location`     (`:195-197`, `:199-202`)
+ *
+ * **The running check comes before the body is read**, so a second submit of the same import answers
+ * the first one's job even with a different mapping: v3's `active()` is keyed by type and payload, and
+ * a job is one import's whole commit. And the check is `find(active(...))` rather than a second
+ * enqueue, because `ONE_ACTIVE_TYPE` covers only `restore.confirm` — two submits that both enqueued
+ * would both import.
+ *
+ * **The two 422s are the API's, not the page's.** The mapping refusal is `setMapping()`'s
+ * `UserError` on the field `map`; the row-errors refusal is the controller's own sentence —
+ * "N row(s) have errors. Fix the file, or set skip_errors." — where the page says "tick “Skip rows
+ * with errors”" (`Imports::rowErrors()`), because the page has a tick box and the API has a flag.
+ *
+ * `wake()` is v4's hand-off and not v3's line: the row is committed before the 202 is answered, and
+ * the alarm is only what looks at it (D240). Awaiting it here is what makes the `Location` readable
+ * straight after the answer on this platform.
+ */
+export const apiImportCommit = async (ctx: Ctx): Promise<Response> => {
+	const imports = await importsFor(ctx);
+	const id = Number.parseInt(ctx.path.replace(/^\/api\/v1\/imports\//, "").replace(/\/commit$/, ""), 10);
+	const imp = await imports.get(id);
+	if (imp === null || !imports.mine(imp)) {
+		return importNotFound(ctx);
+	}
+	if (imp.status === "done") {
+		return problem(ctx.path, ctx.config.https, 409, "import.done", "This file was imported already.");
+	}
+	// The queue's own clock is v3's `Clock`: the same `APOTHEKE_CLOCK` the page path reads, so a
+	// pinned install stamps the job's row with the pinned instant (`JobQueue` defaults to the wall
+	// clock, which is right for a deployment and wrong for a capture).
+	const clock = clockFrom(ctx.config.appClock);
+	const queue = new JobQueue(ctx.session.sql, { now: () => Math.floor(clock.now().getTime() / 1000) });
+	const payload = { import_id: imp.id };
+	const running = await queue.active(IMPORT_COMMIT_TYPE, payload);
+	if (running !== null) {
+		// A second submit follows the first one's job (`:161-164`).
+		return accepted(ctx, running);
+	}
+	let header: readonly string[];
+	try {
+		({ header } = await imports.rows(imp));
+	} catch (error) {
+		if (!(error instanceof UserError)) {
+			throw error;
+		}
+		return problem(ctx.path, ctx.config.https, 410, "import.gone", error.message);
+	}
+	const raw = await ctx.request.text();
+	let body: unknown = {};
+	if (raw !== "") {
+		try {
+			body = parseJson(raw);
+		} catch {
+			return problem(ctx.path, ctx.config.https, 400, "bad_request", "The body is not valid JSON.");
+		}
+	}
+	// `is_array($body) ? $body : []`: a body that is a scalar ("5", "null") is no fields at all.
+	const fields: Record<string, unknown> =
+		body !== null && typeof body === "object" && !Array.isArray(body)
+			? (body as Record<string, unknown>)
+			: {};
+	const has = (key: string): boolean => Object.hasOwn(fields, key);
+	let mapped: [string[], ImportOptions];
+	try {
+		mapped = await imports.setMapping(imp.id, header, {
+			col: has("map") ? fields.map : imp.mapping,
+			create: has("create") ? fields.create === true : imp.options.create,
+			skip_errors: has("skip_errors") ? fields.skip_errors === true : imp.options.skip_errors,
+		});
+	} catch (error) {
+		if (!(error instanceof UserError)) {
+			throw error;
+		}
+		return problem(ctx.path, ctx.config.https, 422, "validation.failed", error.message, {
+			errors: { map: error.message },
+		});
+	}
+	const run = await imports.preview({ ...imp, mapping: mapped[0], options: mapped[1] });
+	if (run.errors > 0 && !mapped[1].skip_errors) {
+		const msg = `${run.errors} ${run.errors === 1 ? "row has" : "rows have"} errors. Fix the file, or set skip_errors.`;
+		return problem(ctx.path, ctx.config.https, 422, "validation.failed", msg, { errors: { rows: msg } });
+	}
+	const job = await queue.find(await queue.enqueue(IMPORT_COMMIT_TYPE, payload, imports.actor()));
+	// The row is committed; the alarm is only what looks at it (D240). Awaited, so the 202 is answered
+	// after the alarm is set — the `Location` is readable straight away.
+	await wake();
+	return accepted(ctx, job);
+};
+
+/** `ImportsController::accepted()`: the job's six fields, 202, and where to follow it. */
+const accepted = (ctx: Ctx, job: Job | null): Response =>
+	jsonWith(job === null ? null : jobView(job), 202, ctx.config.https, {
+		Location: `/api/v1/jobs/${job === null ? 0 : job.id}`,
+	});
+
+/**
+ * `json_decode($raw, true, 8, JSON_THROW_ON_ERROR)`: the depth limit is PHP's eighth nesting level,
+ * so a body deeper than that is the 400 as well. `JSON.parse` has no depth, and a body is read from
+ * the client, so the limit is measured rather than dropped.
+ */
+const parseJson = (raw: string): unknown => {
+	const value: unknown = JSON.parse(raw);
+	const depth = (v: unknown): number => {
+		if (v === null || typeof v !== "object") {
+			return 0;
+		}
+		let max = 0;
+		for (const child of Object.values(v as Record<string, unknown>)) {
+			max = Math.max(max, depth(child));
+		}
+		return max + 1;
+	};
+	if (depth(value) > 8) {
+		throw new Error("too deep");
+	}
+	return value;
 };

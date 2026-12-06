@@ -22,9 +22,9 @@
 // Two deltas, named rather than hidden:
 //
 //   * `jobPermissions()` maps two types — `import.commit` → `import` and `restore.confirm` →
-//     `restore` — and v4 has no import job yet (S5 owns CSV), so the first entry is the mapping v3
-//     has, kept so a job type that arrives later is decided by the table rather than by a default.
-//     A type in the table but with no row can still never be shown, because a row has to exist.
+//     `restore` — and both have a producer: `POST /api/v1/restores/{id}/confirm` (S4) and
+//     `POST /api/v1/imports/{id}/commit` (S5c-2, D508). A type in the table but with no row can
+//     still never be shown, because a row has to exist.
 //   * recovery is constructed with the restore upload store, because `RestoreConfirmRecovery` is the
 //     only recovery v4 has, as it is the only one v3 has (`Services::jobRecovery()`); for any other
 //     type `recover()` returns the row untouched (recovery.ts's first branch).

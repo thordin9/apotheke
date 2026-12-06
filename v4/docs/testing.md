@@ -64,6 +64,13 @@ replay carries the import's whole sequence: `test/http/import-web.spec.ts` (five
 sweep and under a second for the rest). These are this box's numbers, not the runner's — the runner's is
 the one that counts, and the slice's first CI run is what confirms the classification.
 
+S5c-2's two joined for the same reason, on this box's numbers: `test/http/import-job.spec.ts` (two
+cases that boot the captured install, seed it, replay eighteen answers and run the job — 3.8 s and
+4.4 s here) and `test/import-export/import-job.spec.ts` (eight cases, 4.5 s for the first and 0.7–2.7 s
+for the rest). The first of those compares every header of every answer and then nine tables, so the
+wall time is the work, not the shape; the slice's first CI run is what confirms the classification, as
+it was for S5c-1.
+
 ## Where the eleven oracles come from (D36)
 
 The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Eleven generators make them:

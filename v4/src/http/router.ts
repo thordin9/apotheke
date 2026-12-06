@@ -53,7 +53,13 @@ import { HANDLED_SECTIONS, sectionReset, sectionSave, sectionShow } from "../con
 import { API_SECTIONS, apiSettingsIndex, apiSettingsShow } from "../control-panel/settings-api";
 import { favouriteClearRecent, favouriteStar } from "../favourites/controller";
 import type { PageSettings } from "../html/page";
-import { apiImportCreate, apiImportPreview, apiImportShow, exportCsv } from "../import-export/api";
+import {
+	apiImportCommit,
+	apiImportCreate,
+	apiImportPreview,
+	apiImportShow,
+	exportCsv,
+} from "../import-export/api";
 import { importIndex, importPage } from "../import-export/import-page";
 import { apiJobShow } from "../jobs/api";
 import { themeSave } from "../layout/theme-route";
@@ -314,16 +320,18 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P5 S5c-1, D496: the CSV import's web seam — the nine rows of `GET|HEAD|POST /import`,
 	// `/import/{id}` and `/import/{id}/(preview|commit)` (`routes.generated.ts:78-80`, `:154-156`,
 	// `:237-239`). All three handler strings are v3's `ImportController`, and `HEAD` is answered from
-	// the `GET` handler by `headasget`. `POST api/v1/imports/{id}/commit` (`:244`) is S5c-2 and still
-	// answers 501.
+	// the `GET` handler by `headasget`. `POST api/v1/imports/{id}/commit` (`:244`) is S5c-2 (below).
 	["\\Apotheke\\ImportExport\\Controllers\\ImportController::index", importIndex],
 	["\\Apotheke\\ImportExport\\Controllers\\ImportController::import/$1", importPage],
 	["\\Apotheke\\ImportExport\\Controllers\\ImportController::import/$1/$2", importPage],
 	// P5 S5b, D255: the CSV API's three reads and its upload (`import`) — v3's
-	// `ImportsController::create|show|preview`. `commit` is S5c and stays 501.
+	// `ImportsController::create|show|preview`.
 	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::create", apiImportCreate],
 	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::show/$1", apiImportShow],
 	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::preview/$1", apiImportPreview],
+	// P5 S5c-2, D508: `POST api/v1/imports/{id}/commit` (`:244`) — 202 and the job's `Location`.
+	// With it no import row answers 501.
+	["\\Apotheke\\ImportExport\\Controllers\\Api\\ImportsController::commit/$1", apiImportCommit],
 	// S2.1e: the settings read — `GET /api/v1/settings` and the ten `GET /api/v1/settings/{section}`
 	// rows. The section is closed over, as the Control Panel's handlers are: the generated paths are
 	// literals (`settings/general`), so there is no `$1` to read. A section outside the ten has no

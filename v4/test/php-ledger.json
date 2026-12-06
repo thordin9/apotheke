@@ -978,9 +978,9 @@
    "path": "tests/Modules/ImportExport/ImportJobTest.php",
    "methods": 6,
    "dataProviders": 6,
-   "state": "scheduled",
-   "target": "P5",
-   "note": "Scheduled: the job (`POST /api/v1/imports/{id}/commit`, 202 + `Location`) is S5c-2. Its six methods run on `commitRows()`, which S5c-1 landed, but the tested surface — the queue hand-off and the job's own checkpoints — is not there yet.",
+   "state": "ported",
+   "target": "v4/test/import-export/import-job.spec.ts",
+   "note": "S5c-2 (D508): six methods, six providers, one case each in v4/test/import-export/import-job.spec.ts — the tables as the page's commit (and its result and `done`/`total` checkpoint), one unit per line with no transaction control statement, a `stop` at a chunk boundary AND a crash inside a line's batch resuming to the one-run state, another run's marker left untouched, an error line tried again, and errors without `skip_errors` failing the job with v3's sentence. The capture behind the route is php-import-job.json (18 answers), and the job's own row is dumped with the tables.",
    "kind": "retired"
   },
   {
@@ -2316,6 +2316,10 @@
   {
    "path": "v4/scripts/import-web-fixture-state.php",
    "reason": "Capture side, never in CI: turns guest browsing on and the Guest role's Import permission with it (and back) around the two guest answers, and dumps the eight tables the import sequence leaves, before gen-import-web-fixture.sh stops the server (S5c-1). It is a capture-side script like the other `*-fixture-state.php` files, not app code."
+  },
+  {
+   "path": "v4/scripts/import-job-fixture-state.php",
+   "reason": "D508 capture side: dumps the tables the import job leaves behind, `jobs` included, run by hand by gen-import-job-fixture.sh and never in CI"
   }
  ]
 }

@@ -21,6 +21,7 @@ import { KNOWN_VERSIONS } from "../db/migrations";
 import { type Sql, statement } from "../db/sql";
 import { type Blobs, INSTALLATION_ID, R2Blobs } from "../platform/blobs";
 import { type AppConfig, loadConfig } from "../platform/config";
+import { IMPORT_COMMIT_TYPE, handler as importCommitHandler } from "./import-commit";
 import { JobQueue } from "./queue";
 import { RestoreConfirmRecovery } from "./recovery";
 import { type ConfirmDependencies, handler as confirmHandler } from "./restore-confirm";
@@ -56,9 +57,15 @@ export const columnsOf =
 		return (await sql.all(statement(`PRAGMA table_info(${table})`))).map((row) => String(row.name));
 	};
 
-/** The handlers an alarm runs: one today, and the map is how a second type joins. */
-export const handlersFor = (deps: ConfirmDependencies): Record<string, Handler> => ({
+/**
+ * The handlers an alarm runs: v3's `Services::jobHandlers()` (`app/Config/Services.php:1482-1484`),
+ * which maps the same two types. The import job takes the wiring, not a built `Imports`: it reads the
+ * timezone and `import_create_missing` when it runs, as `Services::imports()` is built when the
+ * container first asks for it.
+ */
+export const handlersFor = (deps: ConfirmDependencies, wiring: Wiring): Record<string, Handler> => ({
 	"restore.confirm": confirmHandler(deps),
+	[IMPORT_COMMIT_TYPE]: importCommitHandler(wiring),
 });
 
 /** A queue on a wiring's database, with the wall clock. */
@@ -68,7 +75,7 @@ export const queueFor = (sql: Sql): JobQueue => new JobQueue(sql);
 export const runnerFor = (wiring: Wiring, owner: string, deps: ConfirmDependencies): JobRunner => {
 	const queue = queueFor(wiring.sql);
 	const recovery = new RestoreConfirmRecovery(queue, deps.uploads);
-	return new JobRunner(queue, handlersFor(deps), owner, { recovery });
+	return new JobRunner(queue, handlersFor(deps, wiring), owner, { recovery });
 };
 
 /** The next alarm this installation needs, or null when nothing is left to run. */

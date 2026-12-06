@@ -93,7 +93,12 @@ export const seedCatalogue = async (sql: Sql): Promise<void> => {
 };
 
 /** `imports-fixture-state.php rows`: 2 finished, 3 swept, 4 another account's. */
-export const seedImportRows = async (sql: Sql, blobs: Blobs): Promise<void> => {
+export const seedImportRows = async (
+	sql: Sql,
+	blobs: Blobs,
+	/** The row's `created_at`: the S5b capture's clock, or the pinned one an S5c-2 capture stores. */
+	at = "2026-01-02 10:00:00",
+): Promise<void> => {
 	const mapping = JSON.stringify([...Array(15).keys()].map((i) => HEADER.split(",")[i]));
 	const options = JSON.stringify({ create: true, skip_errors: false });
 	const tiny = `${HEADER}\n,Mug,Garage,Kitchen,3,,,,,,,,,,\n`;
@@ -107,8 +112,8 @@ export const seedImportRows = async (sql: Sql, blobs: Blobs): Promise<void> => {
 	) =>
 		statement(
 			`INSERT INTO imports (id, file_name, status, total_rows, mapping, options, result, actor, created_at, finished_at)
-			 VALUES (?,?,?,1,?,?,?,?, '2026-01-02 10:00:00', ?)`,
-			[id, name, status, mapping, options, result, actor, finished],
+			 VALUES (?,?,?,1,?,?,?,?, ?, ?)`,
+			[id, name, status, mapping, options, result, actor, at, finished],
 		);
 	await sql.batch([
 		row(
@@ -123,7 +128,7 @@ export const seedImportRows = async (sql: Sql, blobs: Blobs): Promise<void> => {
 				skipped: 0,
 				made: { location: [], category: [], tag: [] },
 			}),
-			"2026-01-02 10:00:00",
+			at,
 		),
 		row(3, "swept.csv", "uploaded", "admin", null, null),
 		row(4, "theirs.csv", "uploaded", "eli", null, null),

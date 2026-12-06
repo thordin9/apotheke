@@ -4,9 +4,11 @@
 // every write sits behind `$sim === null`, and stand-in ids for what a real run would create count
 // *down* from -1. **S5c-1 (D496) added the write half**: `row()`'s `$sim === null` branches (the save
 // and the loan), `commitRows()` `:462`, `errorLine()` `:532`, `summary()` `:585`, `commit()` `:904`,
-// `rowErrors()` `:948`, `summaryText()` `:954`, and the `/import` pages (`import-page.ts`). `S5c-2` —
-// `POST /api/v1/imports/{id}/commit`, `ImportCommitJob` and the queue hand-off — is not here, and
-// neither is `run()` `:368` or `commitHosted()` `:932`: see the divergence below.
+// `rowErrors()` `:948`, `summaryText()` `:954`, and the `/import` pages (`import-page.ts`). **S5c-2**
+// (D508) added what the job needs: `commitRows()`'s optional `JobContext` — the chunked checkpoint and
+// the stop request (`:512-516`), and the three `JobFailed`s the job path answers with (`:468`, `:478`,
+// `:522`) instead of the page's `UserError`s, which `commitHosted()` `:932-946` converts back.
+// `run()` `:368` is the all-or-nothing body v4 does not have: see the divergence below.
 //
 // **D497's divergence, in one place.** v3 has TWO commit bodies — `run()` `:368-442`, one transaction
 // with a `SAVEPOINT imp_row` per line on its own database, and `commitRows()` `:462-529`, one
@@ -74,10 +76,13 @@ import {
 import { saveItem } from "../catalog/item-save";
 import { GuardFailed, guard, runUnit } from "../db/guard";
 import { dropRefs, type Ref } from "../db/ref";
+import { decodeSetting } from "../db/settings-schema";
 import type { Statement } from "../db/sql";
 import { type Row, type Sql, statement } from "../db/sql";
+import { JobFailed, JobInterrupted } from "../jobs/queue";
 import type { Blobs } from "../platform/blobs";
 import { todayIn, tomorrowIn } from "../platform/calendar";
+import { CONFIG_DEFAULTS } from "../platform/config";
 import { cleanLine, fold } from "../platform/text";
 import { setParent, create as taxonomyCreate, get as taxonomyGet } from "../taxonomy/repo";
 import { type ParsedCsv, parse } from "./cells";
@@ -793,7 +798,16 @@ export class Imports {
 		if (pre.errors > 0 && !imp.options.skip_errors) {
 			throw rowErrors(pre.errors);
 		}
-		return this.commitRows(imp);
+		try {
+			return await this.commitRows(imp);
+		} catch (error) {
+			// `commitHosted()` `:943-945`: a row that failed only now (it changed meanwhile) is the
+			// page's 422 — what is in stays, and a new commit resumes.
+			if (error instanceof JobFailed) {
+				throw new UserError(error.message, 422);
+			}
+			throw error;
+		}
 	}
 
 	/**
@@ -807,13 +821,15 @@ export class Imports {
 	 * `affectedRows()`: `changes` is `null` on the DO driver (D26), and the guard is the same decision
 	 * — the unit aborts when another run's marker is already there (`db/guard.ts`).
 	 */
-	async commitRows(imp: ImportRecord): Promise<Summary> {
+	async commitRows(imp: ImportRecord, progress?: ImportProgress, chunk = 50): Promise<Summary> {
 		const id = imp.id;
 		const status = (
 			await this.sql.all(statement("SELECT status, result FROM imports WHERE id = ?", [id]))
 		)[0];
 		if (status === undefined) {
-			throw new UserError("Import not found.", 404);
+			// `:468`: the JOB path's answer; the page never gets here (its own `commit()` reads the row
+			// first) and `commitHosted()` turns it back into a 422.
+			throw new JobFailed("Import not found.");
 		}
 		if (String(status.status) === "done") {
 			// An earlier attempt (or the page) imported it: its recorded result, with the markers'
@@ -824,17 +840,37 @@ export class Imports {
 				...(done !== null && typeof done === "object" ? (done as Partial<Summary>) : {}),
 			};
 		}
-		const { rows } = await this.rows(imp);
+		let rows: readonly (readonly string[])[];
+		try {
+			({ rows } = await this.rows(imp));
+		} catch (error) {
+			// `:476-479`: a stored file that is gone is the JOB's final failure, not a retry.
+			if (error instanceof UserError) {
+				throw new JobFailed(error.message);
+			}
+			throw error;
+		}
 		const col = columns(imp.mapping);
 		const create = imp.options.create;
 		const knownTags = await this.knownTags();
 		const tomorrow = tomorrowIn(this.options.zone, this.options.now);
+		const total = rows.length;
+		await progress?.checkpoint({ done: 0, total });
 		for (const [n, r] of rows.entries()) {
 			await this.line(id, n + 2, r, col, create, tomorrow, knownTags);
+			// `:512-516`: every `chunk` rows a checkpoint, then the worker's stop request — the row
+			// goes back to `queued` with what it has imported marked, and the next attempt resumes.
+			if (progress !== undefined && (n + 1) % chunk === 0 && n + 1 < total) {
+				await progress.checkpoint({ done: n + 1, total });
+				if (progress.stopRequested()) {
+					throw new JobInterrupted(`import ${id}: stopped at row ${n + 1}`);
+				}
+			}
 		}
+		await progress?.checkpoint({ done: total, total });
 		const sum = await this.summary(id);
 		if (sum.skipped > 0 && !imp.options.skip_errors) {
-			throw new UserError("Some rows have errors. Fix the file, or commit again with skip_errors.", 422);
+			throw new JobFailed("Some rows have errors. Fix the file, or commit again with skip_errors.");
 		}
 		await this.sql.batch([
 			statement(
@@ -1123,11 +1159,42 @@ export interface MappingPost {
 	readonly skip_errors?: unknown;
 }
 
+/** What `commitRows()` may do with a running job (`Core\Jobs\JobContext`, `:511-517`): save a
+ * checkpoint — which renews the lease — and ask whether the worker was told to stop. */
+export interface ImportProgress {
+	checkpoint(state: Record<string, unknown>): Promise<void>;
+	stopRequested(): boolean;
+}
+
 /** What `mapping()` answers: the map and the two options. */
 export interface ImportOptions {
 	readonly create: boolean;
 	readonly skip_errors: boolean;
 }
+
+/**
+ * The two settings an `Imports` instance is built from, in one read: `Services::imports()` asks the
+ * container for `calendar()` (whose timezone is the setting) and for `import_create_missing`'s value
+ * when it is first constructed. The route (`api.ts`) and the job (`jobs/import-commit.ts`) both use
+ * this, so the two cannot drift.
+ */
+export const importSettings = async (sql: Sql): Promise<{ createMissing: boolean; zone: string }> => {
+	const rows = await sql.all(
+		statement("SELECT name, value FROM settings WHERE name IN ('import_create_missing', 'timezone')"),
+	);
+	let createMissing = true;
+	let zone: string = CONFIG_DEFAULTS.timezone;
+	for (const row of rows) {
+		const value = decodeSetting(typeof row.value === "string" ? row.value : null);
+		if (row.name === "import_create_missing") {
+			createMissing = value === true;
+		}
+		if (row.name === "timezone" && typeof value === "string" && value !== "") {
+			zone = value;
+		}
+	}
+	return { createMissing, zone };
+};
 
 /**
  * `Imports::mapping()`: the mapping and options of a form's fields, checked (setMapping() without
