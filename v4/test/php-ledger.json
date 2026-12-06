@@ -242,7 +242,7 @@
    "dataProviders": 0,
    "state": "dropped",
    "target": "",
-   "note": "D270: the ops endpoint, its filter and OpsSignature have no v4 subject — §5's Phase 6 has the `Ops` entrypoint call object methods directly, with no `ops.internal` HMAC; its replacement is P6's entrypoint (S6b.2)",
+   "note": "D270: the ops endpoint, its filter and OpsSignature have no v4 subject \u2014 \u00a75's Phase 6 has the `Ops` entrypoint call object methods directly, with no `ops.internal` HMAC; its replacement is P6's entrypoint (S6b.2)",
    "kind": "retired"
   },
   {
@@ -251,7 +251,7 @@
    "dataProviders": 7,
    "state": "ported",
    "target": "v4/test/backup/ops.spec.ts",
-   "note": "the lease protocol, not the endpoint: one backup per job, a running claim is 409 until stale, a failure leaves nothing, a removed backup is 410, the deadline and both takeovers — 5 methods no subject (the four endpoint/signature cases, D270, and testParallelRequestsOnPostgres, Postgres-only §10) (S6b.2)",
+   "note": "the lease protocol, not the endpoint: one backup per job, a running claim is 409 until stale, a failure leaves nothing, a removed backup is 410, the deadline and both takeovers \u2014 5 methods no subject (the four endpoint/signature cases, D270, and testParallelRequestsOnPostgres, Postgres-only \u00a710) (S6b.2)",
    "kind": "retired"
   },
   {
@@ -269,7 +269,7 @@
    "dataProviders": 2,
    "state": "scheduled",
    "target": "P5",
-   "note": "backup/restore: the fence. 2 of the 5 methods have evidence in v4/test/backup/restore-fence.spec.ts — :46 testATransactionDoesNotCommitAfterTheFenceIsTaken and :73 testSettingsAndUndoCheckTheFenceInsideTheCommit (first half: its undo half has no v4 module) — plus release(). The three left have no v4 subject: :134 and :184 are about a second connection waiting on a held row, and :234 is a bridge, a link and a byte comparison across a takeover",
+   "note": "backup/restore: the fence. 2 of the 5 methods have evidence in v4/test/backup/restore-fence.spec.ts \u2014 :46 testATransactionDoesNotCommitAfterTheFenceIsTaken and :73 testSettingsAndUndoCheckTheFenceInsideTheCommit (first half: its undo half has no v4 module) \u2014 plus release(). The three left have no v4 subject: :134 and :184 are about a second connection waiting on a held row, and :234 is a bridge, a link and a byte comparison across a takeover",
    "kind": "retired"
   },
   {
@@ -278,7 +278,7 @@
    "dataProviders": 15,
    "state": "ported",
    "target": "v4/test/backup/restore-stage.spec.ts",
-   "note": "backup/restore: the staged restore on a batch-only database — begin/stage/swap/drop, the lock, the sweep, preflight and the sequences. All 15 methods have a case named after them in v4/test/backup/restore-stage.spec.ts, on the sqlite batch provider of each (v4 has no other dialect and no connection: plan §10). The PostgreSQL branches of liveBytes/stage/swap/seq and the connection branch of liveBytes have no v4 subject and are named in that file's header",
+   "note": "backup/restore: the staged restore on a batch-only database \u2014 begin/stage/swap/drop, the lock, the sweep, preflight and the sequences. All 15 methods have a case named after them in v4/test/backup/restore-stage.spec.ts, on the sqlite batch provider of each (v4 has no other dialect and no connection: plan \u00a710). The PostgreSQL branches of liveBytes/stage/swap/seq and the connection branch of liveBytes have no v4 subject and are named in that file's header",
    "kind": "retired"
   },
   {
@@ -305,7 +305,7 @@
    "dataProviders": 3,
    "state": "ported",
    "target": "v4/test/backup/restore-media.spec.ts",
-   "note": "the three fatal-cleanup points, v4's way: `:42` (a fatal while the backup is read) has no subject — `restore-open.ts` reads the upload twice and keeps no temp copy of `backup.json` (S3b); `:78` (a fatal right after a file is written) is carried by `discard()`'s case, where a store that refuses the third write leaves exactly the two objects written and removes both under the fence; `:113` (a fatal right after a drawn thumbnail) is carried as D276's branch — the thumbnail is not drawn at all, one warning counts it, and the object is absent from a comparison with v3's own restore (S3e)",
+   "note": "the three fatal-cleanup points, v4's way: `:42` (a fatal while the backup is read) has no subject \u2014 `restore-open.ts` reads the upload twice and keeps no temp copy of `backup.json` (S3b); `:78` (a fatal right after a file is written) is carried by `discard()`'s case, where a store that refuses the third write leaves exactly the two objects written and removes both under the fence; `:113` (a fatal right after a drawn thumbnail) is carried as D276's branch \u2014 the thumbnail is not drawn at all, one warning counts it, and the object is absent from a comparison with v3's own restore (S3e)",
    "kind": "retired"
   },
   {
@@ -350,7 +350,7 @@
    "dataProviders": 7,
    "state": "ported",
    "target": "v4/test/http/favourites.spec.ts",
-   "note": "all nine methods now have a subject (D437): search + rebuild, ranking, the LIKE engine, filters/sorts/paging, Calendar and Stats in list.spec.ts; testSavedFilters :196 in saved-filters.spec.ts; testTheStarAndRecentlyViewed :217 and all six providers of testAFailedWriteThrowsAndChangesNothing :254 in favourites.spec.ts. D434 corrected D416/D432: nothing here calls ItemRepository — the star is Favourites::set() :59, an items UPDATE",
+   "note": "all nine methods now have a subject (D437): search + rebuild, ranking, the LIKE engine, filters/sorts/paging, Calendar and Stats in list.spec.ts; testSavedFilters :196 in saved-filters.spec.ts; testTheStarAndRecentlyViewed :217 and all six providers of testAFailedWriteThrowsAndChangesNothing :254 in favourites.spec.ts. D434 corrected D416/D432: nothing here calls ItemRepository \u2014 the star is Favourites::set() :59, an items UPDATE",
    "kind": "retired"
   },
   {
@@ -404,7 +404,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/problem.spec.ts",
-   "note": "S1.7: all six ported to v4/test/http/problem.spec.ts, one test per method. The units are v4/src/http/problem.ts: `json()` (:149) is `ApiResponse::json()` — UTF-8, `no-store`, slashes and non-ASCII unescaped; `problem()` (:101) is `::problem()` — type/title/status/detail/code in PHP's order, `no-store`, `errors` only for a non-empty map, `Retry-After` as a header; `isApi()` (:17) is `::isApi()` over v3's nine paths; `apiHeaders()` (:71) is `ApiSecurityPolicy::headers()` — the six headers, HSTS only over https. Three deltas recorded, none a shape change: `isApi()` accepts a path with or without its leading slash (v3 compared `'/api'` and the `'/api/'` prefix; every routed path starts with the slash, so the chain sees the same answer); `json()` carries the whole `/api` header set where v3 set `Content-Type` and `Cache-Control` and left the rest to `ApiSecurityPolicy`; and `Retry-After` is `problem()`'s `extra` header rather than v3's sixth positional integer. What the chain makes of these answers is `router.spec.ts`'s and `refusal-cache.spec.ts`'s subject, not this row's.",
+   "note": "S1.7: all six ported to v4/test/http/problem.spec.ts, one test per method. The units are v4/src/http/problem.ts: `json()` (:149) is `ApiResponse::json()` \u2014 UTF-8, `no-store`, slashes and non-ASCII unescaped; `problem()` (:101) is `::problem()` \u2014 type/title/status/detail/code in PHP's order, `no-store`, `errors` only for a non-empty map, `Retry-After` as a header; `isApi()` (:17) is `::isApi()` over v3's nine paths; `apiHeaders()` (:71) is `ApiSecurityPolicy::headers()` \u2014 the six headers, HSTS only over https. Three deltas recorded, none a shape change: `isApi()` accepts a path with or without its leading slash (v3 compared `'/api'` and the `'/api/'` prefix; every routed path starts with the slash, so the chain sees the same answer); `json()` carries the whole `/api` header set where v3 set `Content-Type` and `Cache-Control` and left the rest to `ApiSecurityPolicy`; and `Retry-After` is `problem()`'s `extra` header rather than v3's sixth positional integer. What the chain makes of these answers is `router.spec.ts`'s and `refusal-cache.spec.ts`'s subject, not this row's.",
    "kind": "retired"
   },
   {
@@ -422,7 +422,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/filters.spec.ts",
-   "note": "S1.7: SEC-M3: the base URL never uses a host outside the allow-list. Both methods' subjects are asserted in filters.spec.ts — \"accepts PUBLIC_URL's host, and only that host\" and \"derives the base URL from PUBLIC_URL, or from the request when it is not set\". `testBaseUrlUsesOnlyAnAllowedHost`'s `ALLOWED_HOSTS` half and the `allowedHostnames` assertion are dropped with the replaced code: `ALLOWED_HOSTS` is not in v4's sixteen-name contract (D18), so the list is IP literals, localhost, `*.localhost` and PUBLIC_URL's host, and `Config\\App::allowedHostnames` has no v4 home.",
+   "note": "S1.7: SEC-M3: the base URL never uses a host outside the allow-list. Both methods' subjects are asserted in filters.spec.ts \u2014 \"accepts PUBLIC_URL's host, and only that host\" and \"derives the base URL from PUBLIC_URL, or from the request when it is not set\". `testBaseUrlUsesOnlyAnAllowedHost`'s `ALLOWED_HOSTS` half and the `allowedHostnames` assertion are dropped with the replaced code: `ALLOWED_HOSTS` is not in v4's sixteen-name contract (D18), so the list is IP literals, localhost, `*.localhost` and PUBLIC_URL's host, and `Config\\App::allowedHostnames` has no v4 home.",
    "kind": "retired"
   },
   {
@@ -449,7 +449,7 @@
    "dataProviders": 0,
    "state": "dropped",
    "target": "",
-   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D141). `ClientAddress` (modules/Core/Http/ClientAddress.php:44-69) was a trust layer, and five of the six methods are its machinery: the `APOTHEKE_EDGE_CLIENT_IP` flag (`:25-33`, which `testTheWorkerClientIpHeaderNeedsTheEdgeFlag` :45 and `testEdgeClientIpFlagIsTheProcessEnvironment` :60 both read), `X-Apotheke-Client-IP` behind a shared secret (`:54-59`, `testTheEdgeHeaderNeedsTheSharedSecret` :32), `REAL_IP_HEADER` from a listed proxy (`:60-66`, `testTheRealIpHeaderNeedsATrustedPeer` :93), and `ProxyList` CIDR matching over the forwarded hops (`:72-95`, `testForwardedForCountsOnlyFromConfiguredProxies` :14). v4 replaces that by running on the platform: one address, read from headers the edge sets. The sixth, `testBlocksAndAddresses` (:106), is a subject rather than a mechanism — on a self-host box those rules decide whose throttle bucket an attempt spends — and v4 has not built it: it is P6 in plan §5. The surviving subject was an ABSENT test, not a moved one (D119): `clientAddress` (v4/src/auth/sign-in.ts:53-60) is what keys the sign-in and registration throttles (sign-in.ts:129, throttle.ts), and at the time nothing in v4/test exercised it. Paid, three tests in v4/test/session/signin.spec.ts (the file that exists, D142), one per outcome: \"takes Cloudflare's header, even when a forwarded value disagrees\", \"takes the first forwarded hop when the edge header is absent\", \"gives an empty string when neither header is sent\". Two deltas recorded, not changed: v3's `from()` picks the rightmost hop that is not a listed proxy (`:89-94`) while v4 takes the first, the edge header being authoritative on the platform; and v3 answers `cli` for an empty address (`:75-77`) where v4 answers `\"\"` — the same property, one bucket for \"no address\".",
+   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D141). `ClientAddress` (modules/Core/Http/ClientAddress.php:44-69) was a trust layer, and five of the six methods are its machinery: the `APOTHEKE_EDGE_CLIENT_IP` flag (`:25-33`, which `testTheWorkerClientIpHeaderNeedsTheEdgeFlag` :45 and `testEdgeClientIpFlagIsTheProcessEnvironment` :60 both read), `X-Apotheke-Client-IP` behind a shared secret (`:54-59`, `testTheEdgeHeaderNeedsTheSharedSecret` :32), `REAL_IP_HEADER` from a listed proxy (`:60-66`, `testTheRealIpHeaderNeedsATrustedPeer` :93), and `ProxyList` CIDR matching over the forwarded hops (`:72-95`, `testForwardedForCountsOnlyFromConfiguredProxies` :14). v4 replaces that by running on the platform: one address, read from headers the edge sets. The sixth, `testBlocksAndAddresses` (:106), is a subject rather than a mechanism \u2014 on a self-host box those rules decide whose throttle bucket an attempt spends \u2014 and v4 has not built it: it is P6 in plan \u00a75. The surviving subject was an ABSENT test, not a moved one (D119): `clientAddress` (v4/src/auth/sign-in.ts:53-60) is what keys the sign-in and registration throttles (sign-in.ts:129, throttle.ts), and at the time nothing in v4/test exercised it. Paid, three tests in v4/test/session/signin.spec.ts (the file that exists, D142), one per outcome: \"takes Cloudflare's header, even when a forwarded value disagrees\", \"takes the first forwarded hop when the edge header is absent\", \"gives an empty string when neither header is sent\". Two deltas recorded, not changed: v3's `from()` picks the rightmost hop that is not a listed proxy (`:89-94`) while v4 takes the first, the edge header being authoritative on the platform; and v3 answers `cli` for an empty address (`:75-77`) where v4 answers `\"\"` \u2014 the same property, one bucket for \"no address\".",
    "kind": "retired"
   },
   {
@@ -521,7 +521,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/import-export/import-engine.spec.ts",
-   "note": "S5c-1: seven methods. `:125` (a commit that failed on a line resumes without importing a line twice), `:163` (the preview writes nothing), `:175` (errors without skip import nothing, with skip the rest goes in) and `:198` (a line another run imported is skipped untouched) are named cases in `v4/test/import-export/import-engine.spec.ts`; `:214` (a line lends in its batch) is that file's lent case; `:282` (the page and API stop answering 501) is `v4/test/http/import-web.spec.ts` plus S5b's `api-imports.spec.ts` — it calls the page's `index()` and `ImportsController::create()`, never the API commit row. `:248` (racing commits import each line once) is carried by the marker's guard and asserted sequentially: a second commit of the same import writes nothing and the line markers stay one per line (a Durable Object test cannot interleave two commits).",
+   "note": "S5c-1: seven methods. `:125` (a commit that failed on a line resumes without importing a line twice), `:163` (the preview writes nothing), `:175` (errors without skip import nothing, with skip the rest goes in) and `:198` (a line another run imported is skipped untouched) are named cases in `v4/test/import-export/import-engine.spec.ts`; `:214` (a line lends in its batch) is that file's lent case; `:282` (the page and API stop answering 501) is `v4/test/http/import-web.spec.ts` plus S5b's `api-imports.spec.ts` \u2014 it calls the page's `index()` and `ImportsController::create()`, never the API commit row. `:248` (racing commits import each line once) is carried by the marker's guard and asserted sequentially: a second commit of the same import writes nothing and the line markers stay one per line (a Durable Object test cannot interleave two commits).",
    "kind": "retired"
   },
   {
@@ -530,7 +530,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P7",
-   "note": "the default install keeps its hosted actions, and the hosted pages keep theirs — a parity assertion for the cutover, not a driver mechanism (D115).",
+   "note": "the default install keeps its hosted actions, and the hosted pages keep theirs \u2014 a parity assertion for the cutover, not a driver mechanism (D115).",
    "kind": "retired"
   },
   {
@@ -539,7 +539,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P3",
-   "note": "app behaviour on the hosted database: 9 of the 17 methods — one batch each (:191), an account in one atomic step (:224), the form refusing an inline location (:239), a duplicate with photos (:267), undo of a delete (:300) and of an edit (:317), concurrent undos (:331), prune (:358), search-index rebuild (:402). P3 owes those 9; the 6 unit-of-work/wiring methods (:105, :121, :145, :177, :183, :209) and the 2 transitional ones (:434, :451) are v3-only and are dropped when it is ported (D115).",
+   "note": "app behaviour on the hosted database: 9 of the 17 methods \u2014 one batch each (:191), an account in one atomic step (:224), the form refusing an inline location (:239), a duplicate with photos (:267), undo of a delete (:300) and of an edit (:317), concurrent undos (:331), prune (:358), search-index rebuild (:402). P3 owes those 9; the 6 unit-of-work/wiring methods (:105, :121, :145, :177, :183, :209) and the 2 transitional ones (:434, :451) are v3-only and are dropped when it is ported (D115).",
    "kind": "retired"
   },
   {
@@ -566,7 +566,7 @@
    "dataProviders": 3,
    "state": "dropped",
    "target": "",
-   "note": "S1.7 citations (D168/D170): every `tests/`, `modules/` and `app/Config` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D109). All six methods are v3's D1-bridge selection, which v4 replaced with one discriminated union and the platform's bindings. testD1NeedsR2Storage (:28) and testR2StorageNeedsD1 (:44) assert config_db_driver()'s coupling of DB_DRIVER=d1 to STORAGE_BACKEND=r2 in both directions (modules/Core/Config/config-functions.php:172-177); v4 has no STORAGE_BACKEND at all — files live in R2 hosted and in the disk bucket self-host (v4/src/platform/blobs.ts:1-4) for every mode — so \"r2 without d1\" is allowed by design rather than refused. testD1TranslatesToTheFixedBridge (:66) and testAD1DsnNeverSelectsTheBridgeForAnotherDriver (:76) assert DsnTranslator's fixed bridge host (modules/Core/Config/DsnTranslator.php:16-19, :42-51) and config_dsn()/config_migrate_where() (config-functions.php:186, :199); v4 has no DSN string and DatabaseConfig's d1 arm carries no host field (v4/src/platform/config.ts:106-115), so an operator cannot point d1 elsewhere at all. testStorageModeServesTheBatchOnlyBridgeExecutor (:82) asserts Services::sqlExecutor() handing out $db->batch() for a d1 connection and ConnectionExecutor otherwise (app/Config/Services.php:319-332) — a CI4 service-container fact; v4 picks the driver in requestSql() (v4/src/db/request-sql.ts:15-24) and each driver's unit is one call in its own spec (v4/src/db/d1.ts:50, v4/test/rqlite.spec.ts:104). testDefaultsStayLocal (:57) asserts the storage block's local/104857600/http://r2.internal defaults (config-functions.php:72-75), bridge-era keys with no v4 counterpart. The surviving subjects are already native, not owed: the driver is inferred from what is configured and refused when it is not one of the three (v4/src/platform/config.ts:175-200; asserted for the inference at v4/test/rqlite.spec.ts:301-311 and for the refusal at :329-342), an unset variable is a default and an empty one is not a value (config.ts:48-53; v4/test/platform.spec.ts:15-21). The one sliver with no spec is requestSql()'s switch, judged not worth a test: DatabaseConfig is a discriminated union, so no runtime path can hand the d1 arm another driver's Sql, and a test over an 8-line switch would restate its source. Deltas recorded, not changed: v4 allows R2 storage without d1 (v3 refused it), and DB_DRIVER accepts rqlite where config_db_driver() allowed only sqlite/pgsql/d1 (config-functions.php:169) — the self-host driver is v4's addition, not a lost rule.",
+   "note": "S1.7 citations (D168/D170): every `tests/`, `modules/` and `app/Config` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Dropped with the replaced code cited (D109). All six methods are v3's D1-bridge selection, which v4 replaced with one discriminated union and the platform's bindings. testD1NeedsR2Storage (:28) and testR2StorageNeedsD1 (:44) assert config_db_driver()'s coupling of DB_DRIVER=d1 to STORAGE_BACKEND=r2 in both directions (modules/Core/Config/config-functions.php:172-177); v4 has no STORAGE_BACKEND at all \u2014 files live in R2 hosted and in the disk bucket self-host (v4/src/platform/blobs.ts:1-4) for every mode \u2014 so \"r2 without d1\" is allowed by design rather than refused. testD1TranslatesToTheFixedBridge (:66) and testAD1DsnNeverSelectsTheBridgeForAnotherDriver (:76) assert DsnTranslator's fixed bridge host (modules/Core/Config/DsnTranslator.php:16-19, :42-51) and config_dsn()/config_migrate_where() (config-functions.php:186, :199); v4 has no DSN string and DatabaseConfig's d1 arm carries no host field (v4/src/platform/config.ts:106-115), so an operator cannot point d1 elsewhere at all. testStorageModeServesTheBatchOnlyBridgeExecutor (:82) asserts Services::sqlExecutor() handing out $db->batch() for a d1 connection and ConnectionExecutor otherwise (app/Config/Services.php:319-332) \u2014 a CI4 service-container fact; v4 picks the driver in requestSql() (v4/src/db/request-sql.ts:15-24) and each driver's unit is one call in its own spec (v4/src/db/d1.ts:50, v4/test/rqlite.spec.ts:104). testDefaultsStayLocal (:57) asserts the storage block's local/104857600/http://r2.internal defaults (config-functions.php:72-75), bridge-era keys with no v4 counterpart. The surviving subjects are already native, not owed: the driver is inferred from what is configured and refused when it is not one of the three (v4/src/platform/config.ts:175-200; asserted for the inference at v4/test/rqlite.spec.ts:301-311 and for the refusal at :329-342), an unset variable is a default and an empty one is not a value (config.ts:48-53; v4/test/platform.spec.ts:15-21). The one sliver with no spec is requestSql()'s switch, judged not worth a test: DatabaseConfig is a discriminated union, so no runtime path can hand the d1 arm another driver's Sql, and a test over an 8-line switch would restate its source. Deltas recorded, not changed: v4 allows R2 storage without d1 (v3 refused it), and DB_DRIVER accepts rqlite where config_db_driver() allowed only sqlite/pgsql/d1 (config-functions.php:169) \u2014 the self-host driver is v4's addition, not a lost rule.",
    "kind": "retired"
   },
   {
@@ -602,7 +602,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/formfields.spec.ts",
-   "note": "Both methods ported: the rule (`invalidListField` / `listFieldMessage`, src/http/form.ts, with v3's `LISTS` = ids, perms, col, photos, files and its 422) and the filter that applies it to writes only. The filter was DEFERRED until S1.7 and decides for real now, and `routeRequest` parses the body for it — the spec's last case proves that through the chain on /consent, which nothing else reads the body of.",
+   "note": "Both methods ported: the rule (`invalidListField` / `listFieldMessage`, src/http/form.ts, with v3's `LISTS` = ids, perms, col, photos, files and its 422) and the filter that applies it to writes only. The filter was DEFERRED until S1.7 and decides for real now, and `routeRequest` parses the body for it \u2014 the spec's last case proves that through the chain on /consent, which nothing else reads the body of.",
    "kind": "retired"
   },
   {
@@ -629,7 +629,7 @@
    "dataProviders": 12,
    "state": "ported",
    "target": "v4/test/jobs/queue.spec.ts",
-   "note": "the jobs table stayed (D240) and is ported: 13 of 14 methods in test/jobs/queue.spec.ts, named after them (:49 :73 :80 :90 :107 :119 :142 :162 :175 :186 :198 :235 :250). :267 has no v4 subject (D243): it greps the PHP source for BEGIN/COMMIT, where v4's `Sql` has no transaction at all — the property is the interface's, not a test's.",
+   "note": "the jobs table stayed (D240) and is ported: 13 of 14 methods in test/jobs/queue.spec.ts, named after them (:49 :73 :80 :90 :107 :119 :142 :162 :175 :186 :198 :235 :250). :267 has no v4 subject (D243): it greps the PHP source for BEGIN/COMMIT, where v4's `Sql` has no transaction at all \u2014 the property is the interface's, not a test's.",
    "kind": "retired"
   },
   {
@@ -647,7 +647,7 @@
    "dataProviders": 1,
    "state": "dropped",
    "target": "",
-   "note": "no CLI in v4 (D243): `php spark jobs:work` does not exist here, and the Installation DO's alarm (`src/jobs/trigger.ts`) replaces it — one job per firing, then `nextAlarm()` decides whether to arm again (D240). The five methods assert a command line that this build has no counterpart for.",
+   "note": "no CLI in v4 (D243): `php spark jobs:work` does not exist here, and the Installation DO's alarm (`src/jobs/trigger.ts`) replaces it \u2014 one job per firing, then `nextAlarm()` decides whether to arm again (D240). The five methods assert a command line that this build has no counterpart for.",
    "kind": "retired"
   },
   {
@@ -683,7 +683,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/openapi.spec.ts",
-   "note": "D206: both methods ported against `GET /api/v1/openapi.json` (one route, one handler, the document already in the tree). `:16 testTheDocumentIsValidOpenApi` becomes \"is a valid OpenAPI 3.0 document\". Its v3 body runs cebe/openapi's `Reader::validate()`, a JSON-Schema validation v4 carries no equivalent of, so what replaces it is named as a delta rather than dressed as a port: the document parses, declares `3.0.x`, every path key is a verb, every operation has a unique operationId and at least one response with a real status, every `$ref` in the document resolves, and every `{placeholder}` is a declared path parameter with a schema type. `:23 testEveryRouteIsDocumentedAndEveryOperationRouted` keeps v3's both-directions assertion (documented operations == routed operations, `api/…` minus the `api/(.*)` catch-all, plus `consent`, `{id}` -> `([0-9]+)` unless the parameter's schema says string), not softened to \"every route is documented\": 34 operations on each side at this commit. The answer itself is asserted too: 200, `application/json; charset=utf-8`, `no-store` and the API header set from `after:api`, and the body's sha256 and byte count against `docs/api/openapi.yaml`'s own, with `scripts/gen-openapi.mjs` (npm run openapi:check, CI) proving the embedded literal equals that file.",
+   "note": "D206: both methods ported against `GET /api/v1/openapi.json` (one route, one handler, the document already in the tree). `:16 testTheDocumentIsValidOpenApi` becomes \"is a valid OpenAPI 3.0 document\". Its v3 body runs cebe/openapi's `Reader::validate()`, a JSON-Schema validation v4 carries no equivalent of, so what replaces it is named as a delta rather than dressed as a port: the document parses, declares `3.0.x`, every path key is a verb, every operation has a unique operationId and at least one response with a real status, every `$ref` in the document resolves, and every `{placeholder}` is a declared path parameter with a schema type. `:23 testEveryRouteIsDocumentedAndEveryOperationRouted` keeps v3's both-directions assertion (documented operations == routed operations, `api/\u2026` minus the `api/(.*)` catch-all, plus `consent`, `{id}` -> `([0-9]+)` unless the parameter's schema says string), not softened to \"every route is documented\": 34 operations on each side at this commit. The answer itself is asserted too: 200, `application/json; charset=utf-8`, `no-store` and the API header set from `after:api`, and the body's sha256 and byte count against `docs/api/openapi.yaml`'s own, with `scripts/gen-openapi.mjs` (npm run openapi:check, CI) proving the embedded literal equals that file.",
    "kind": "retired"
   },
   {
@@ -728,7 +728,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/log/redact.spec.ts",
-   "note": "S1.7 (opened at 22 rows / 153 methods): `RedactingFileHandler::strip()` (`modules/Core/Log/RedactingFileHandler.php:25-31`, read at `5d65939e^`) is policy about the data, not plumbing, so it survives the file transport it was written for (D165): ported as v4/src/log/redact.ts and applied at the one write, `logServerError` (v4/src/http/server-error.ts:63, read at `bf65914a`), so a constraint failure's `DETAIL:` never reaches console.error. v3's two methods' cases are at v4/test/log/redact.spec.ts string for string: the row detail dropped to the last driver line, a value that itself holds the driver line, a lower-case `detail:`, a localised `DÉTAIL :` label (#101 N-75), a query error with no detail keeping its driver line, and a message with no detail untouched. The file transport is gone, so the first method's 'the shipped log uses it' `Config\\Logger` assertion retires with CI4's Logger config and is replaced by the line the deployed path writes. Ported at `bf65914a` on D165's condition - every case it names exists in the tree.",
+   "note": "S1.7 (opened at 22 rows / 153 methods): `RedactingFileHandler::strip()` (`modules/Core/Log/RedactingFileHandler.php:25-31`, read at `5d65939e^`) is policy about the data, not plumbing, so it survives the file transport it was written for (D165): ported as v4/src/log/redact.ts and applied at the one write, `logServerError` (v4/src/http/server-error.ts:63, read at `bf65914a`), so a constraint failure's `DETAIL:` never reaches console.error. v3's two methods' cases are at v4/test/log/redact.spec.ts string for string: the row detail dropped to the last driver line, a value that itself holds the driver line, a lower-case `detail:`, a localised `D\u00c9TAIL :` label (#101 N-75), a query error with no detail keeping its driver line, and a message with no detail untouched. The file transport is gone, so the first method's 'the shipped log uses it' `Config\\Logger` assertion retires with CI4's Logger config and is replaced by the line the deployed path writes. Ported at `bf65914a` on D165's condition - every case it names exists in the tree.",
    "kind": "retired"
   },
   {
@@ -746,7 +746,7 @@
    "dataProviders": 0,
    "state": "dropped",
    "target": "",
-   "note": "Dropped with the replaced code cited: `Writes::rowsMany` was the D1 bridge's read batch. v4's `Sql` has one read (`v4/src/db/sql.ts:31`) and one unit of work whose result carries counts, not rows (`sql.ts:36`); `v4/src/db/d1.ts:41` is `all()`, `d1.ts:50` is `batch()`, and `grep -rn rowsMany v4/src` returns nothing (scoped to the source tree, D138: an unscoped `v4/src v4/test` search matches this note itself, at v4/test/php-ledger.json). `testTheD1DriverSendsTheReadsAsOneBatch` (:46) and `testTheD1DriverReadsOneByOneWhenABatchWouldNotDo` (:64) assert the `/batch` vs `/query` call shape of a v3 transport (D115's class), and `testSqliteAndPostgresqlReadOneAfterAnother` (:100) is a cross-backend loop with no v4 counterpart — three drivers behind one interface, each with its own spec. The surviving subject is `testAFailingStatementFailsAsRowsDoes` (:90): a failing statement in a unit surfaces as the single read does and the unit keeps nothing — asserted at `v4/test/sqlite.spec.ts:120` (\"leaves nothing behind when a statement in the unit fails, DDL included\") and `v4/test/rqlite.spec.ts:143`. v4 has no `WriteFailed` class, so what surfaces is the driver's own message, not a typed one.",
+   "note": "Dropped with the replaced code cited: `Writes::rowsMany` was the D1 bridge's read batch. v4's `Sql` has one read (`v4/src/db/sql.ts:31`) and one unit of work whose result carries counts, not rows (`sql.ts:36`); `v4/src/db/d1.ts:41` is `all()`, `d1.ts:50` is `batch()`, and `grep -rn rowsMany v4/src` returns nothing (scoped to the source tree, D138: an unscoped `v4/src v4/test` search matches this note itself, at v4/test/php-ledger.json). `testTheD1DriverSendsTheReadsAsOneBatch` (:46) and `testTheD1DriverReadsOneByOneWhenABatchWouldNotDo` (:64) assert the `/batch` vs `/query` call shape of a v3 transport (D115's class), and `testSqliteAndPostgresqlReadOneAfterAnother` (:100) is a cross-backend loop with no v4 counterpart \u2014 three drivers behind one interface, each with its own spec. The surviving subject is `testAFailingStatementFailsAsRowsDoes` (:90): a failing statement in a unit surfaces as the single read does and the unit keeps nothing \u2014 asserted at `v4/test/sqlite.spec.ts:120` (\"leaves nothing behind when a statement in the unit fails, DDL included\") and `v4/test/rqlite.spec.ts:143`. v4 has no `WriteFailed` class, so what surfaces is the driver's own message, not a typed one.",
    "kind": "retired"
   },
   {
@@ -845,7 +845,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/session/cookie.spec.ts",
-   "note": "S1.7: `testTheSecureFlagFollowsTheRequestSettings` is asserted there, driven by the 8 `secureCookie` rows php-session.json captures out of `RequestScheme::secureCookie()`. `testNothingOpensASeparateSettingsConnection` is dropped as v3 mechanism — a source scan for `pg_connect` / `new PDO` / `TrustProxyReader` — with no v4 counterpart: one `Sql` interface, and no per-request settings connection to open. Not covered by the fixture, and recorded rather than hand-typed: a trusted proxy whose X-Forwarded-Proto is `http` (v3 answers not-Secure; the fixture has trusted+https, untrusted+https and untrusted+none).",
+   "note": "S1.7: `testTheSecureFlagFollowsTheRequestSettings` is asserted there, driven by the 8 `secureCookie` rows php-session.json captures out of `RequestScheme::secureCookie()`. `testNothingOpensASeparateSettingsConnection` is dropped as v3 mechanism \u2014 a source scan for `pg_connect` / `new PDO` / `TrustProxyReader` \u2014 with no v4 counterpart: one `Sql` interface, and no per-request settings connection to open. Not covered by the fixture, and recorded rather than hand-typed: a trusted proxy whose X-Forwarded-Proto is `http` (v3 answers not-Secure; the fixture has trusted+https, untrusted+https and untrusted+none).",
    "kind": "retired"
   },
   {
@@ -854,7 +854,7 @@
    "dataProviders": 6,
    "state": "scheduled",
    "target": "P3",
-   "note": "D135: re-targeted to P3 — history rows are written once by one unit of work, and v4 has no history site yet. Subjects: `testDeletingADeletedItemWritesOneHistoryRow` and `testABatchDeleteRacingAnotherWritesOneHistoryRow` (one row, not two, when two deletes race), `testTheAttachmentLimitIsCheckedInTheUnit` (the limit is a unit decision), and `testQueuedHistoryTakesARefAndFailsWithItsUnit` (a queued row belongs to its unit). The two Postgres race cases (`testParallelBatchAddsOnPostgres…`, `testParallelBatchDeletesOnPostgres…`) and `testTheHistorySitesInEachMode`'s mode half are v3-only and drop with the port.",
+   "note": "D135: re-targeted to P3 \u2014 history rows are written once by one unit of work, and v4 has no history site yet. Subjects: `testDeletingADeletedItemWritesOneHistoryRow` and `testABatchDeleteRacingAnotherWritesOneHistoryRow` (one row, not two, when two deletes race), `testTheAttachmentLimitIsCheckedInTheUnit` (the limit is a unit decision), and `testQueuedHistoryTakesARefAndFailsWithItsUnit` (a queued row belongs to its unit). The two Postgres race cases (`testParallelBatchAddsOnPostgres\u2026`, `testParallelBatchDeletesOnPostgres\u2026`) and `testTheHistorySitesInEachMode`'s mode half are v3-only and drop with the port.",
    "kind": "retired"
   },
   {
@@ -872,7 +872,7 @@
    "dataProviders": 6,
    "state": "scheduled",
    "target": "P3",
-   "note": "D135: re-targeted to P3 — the second half of the same family: `testPhotoAddReorderAndDeleteInEachMode`, `testPhotoLimitIsCheckedInTheUnit`, `testTaxonomyDefaultDeleteAndMoveInEachMode`, `testStocktakeTickAndFinishInEachMode`, `testSettingsRewriteInEachMode` and `testMergeInEachMode`. Every subject is a write site v4 has not built; the 'in each mode' halves are v3-only and drop with the port.",
+   "note": "D135: re-targeted to P3 \u2014 the second half of the same family: `testPhotoAddReorderAndDeleteInEachMode`, `testPhotoLimitIsCheckedInTheUnit`, `testTaxonomyDefaultDeleteAndMoveInEachMode`, `testStocktakeTickAndFinishInEachMode`, `testSettingsRewriteInEachMode` and `testMergeInEachMode`. Every subject is a write site v4 has not built; the 'in each mode' halves are v3-only and drop with the port.",
    "kind": "retired"
   },
   {
@@ -881,7 +881,7 @@
    "dataProviders": 20,
    "state": "scheduled",
    "target": "P3",
-   "note": "D135: re-targeted to P3 — the race table across those same sites: one default left after parallel `setDefault`, one admin left after parallel demotions and deletes, no cycle and a depth cap on parallel `setParent`, one history row when a delete races a delete, a merge that conserves quantity against parallel adjusts, distinct photo positions for parallel adds, and stocktake ticks that succeed unexpectedly. Each asserts a property of a site v4 has not built (router.ts:79, 18 handlers at 31d4777b), so the race table moves with the sites rather than being dropped: D109 drops mechanisms, never subjects.",
+   "note": "D135: re-targeted to P3 \u2014 the race table across those same sites: one default left after parallel `setDefault`, one admin left after parallel demotions and deletes, no cycle and a depth cap on parallel `setParent`, one history row when a delete races a delete, a merge that conserves quantity against parallel adjusts, distinct photo positions for parallel adds, and stocktake ticks that succeed unexpectedly. Each asserts a property of a site v4 has not built (router.ts:79, 18 handlers at 31d4777b), so the race table moves with the sites rather than being dropped: D109 drops mechanisms, never subjects.",
    "kind": "retired"
   },
   {
@@ -890,7 +890,7 @@
    "dataProviders": 5,
    "state": "scheduled",
    "target": "P3",
-   "note": "D135: re-targeted to P3 — the four remaining write sites, each asserted to be one unit: `testItemSaveWithTagsInEachMode`, `testTaxonomyCreateInEachMode`, `testQuantityAdjustInEachMode` and `testLendingInEachMode`, plus `testItemSaveBothModesLeaveTheSameRows`. P3 is the phase §5 gives taxonomy writes, lending and stocktake, so the subject lands there; v4 serves none of those routes at 31d4777b (router.ts:79, 18 handlers).",
+   "note": "D135: re-targeted to P3 \u2014 the four remaining write sites, each asserted to be one unit: `testItemSaveWithTagsInEachMode`, `testTaxonomyCreateInEachMode`, `testQuantityAdjustInEachMode` and `testLendingInEachMode`, plus `testItemSaveBothModesLeaveTheSameRows`. P3 is the phase \u00a75 gives taxonomy writes, lending and stocktake, so the subject lands there; v4 serves none of those routes at 31d4777b (router.ts:79, 18 handlers).",
    "kind": "retired"
   },
   {
@@ -899,7 +899,7 @@
    "dataProviders": 6,
    "state": "scheduled",
    "target": "P3",
-   "note": "D135: re-targeted to P3 — a subject v4 has not built, so neither a port nor a drop. The file's subject is `testTheConvertedSitesInEachMode` / `testBothModesLeaveTheSameRowsAndIds`: each converted site's write is one unit, and the app leaves the same rows whichever way the unit runs. Measured at 31d4777b: `v4/src/http/router.ts:79` holds 18 handler entries and none serves items, taxonomy, quantity or lending, and v4 has one unit mode, so 'each mode' has no v4 counterpart yet. The wiring cases in the file (`testASiteRefusesUnitsOfWorkOnAnotherConnection`, the recent-views lock and prune cases) are D115's class and drop when P3 ports the subjects; `testTheSavedFilterGuardsCatchAConcurrentSave` and `testConcurrentSavesOnAConnectionGetTheSameAnswers` go with the guard mechanisms they assert.",
+   "note": "D135: re-targeted to P3 \u2014 a subject v4 has not built, so neither a port nor a drop. The file's subject is `testTheConvertedSitesInEachMode` / `testBothModesLeaveTheSameRowsAndIds`: each converted site's write is one unit, and the app leaves the same rows whichever way the unit runs. Measured at 31d4777b: `v4/src/http/router.ts:79` holds 18 handler entries and none serves items, taxonomy, quantity or lending, and v4 has one unit mode, so 'each mode' has no v4 counterpart yet. The wiring cases in the file (`testASiteRefusesUnitsOfWorkOnAnotherConnection`, the recent-views lock and prune cases) are D115's class and drop when P3 ports the subjects; `testTheSavedFilterGuardsCatchAConcurrentSave` and `testConcurrentSavesOnAConnectionGetTheSameAnswers` go with the guard mechanisms they assert.",
    "kind": "retired"
   },
   {
@@ -944,7 +944,7 @@
    "dataProviders": 1,
    "state": "ported",
    "target": "v4/test/sqlite.spec.ts",
-   "note": "S1.7: `testRowsAreTypedAsLegacyPdoReturnsThem`: a row stored as JSON (an undo snapshot) reads back as it was written. The mechanism has no v4 counterpart and is dropped — `Writes::typedRows` normalised PDO's answers (pgsql types integers, floats and booleans, `numeric` stays a string; mysqli answers `1`) and v4 has no PDO and one storage family. The property is asserted at v4/test/sqlite.spec.ts, \"returns typed values, so a row survives a JSON round trip unchanged\".",
+   "note": "S1.7: `testRowsAreTypedAsLegacyPdoReturnsThem`: a row stored as JSON (an undo snapshot) reads back as it was written. The mechanism has no v4 counterpart and is dropped \u2014 `Writes::typedRows` normalised PDO's answers (pgsql types integers, floats and booleans, `numeric` stays a string; mysqli answers `1`) and v4 has no PDO and one storage family. The property is asserted at v4/test/sqlite.spec.ts, \"returns typed values, so a row survives a JSON round trip unchanged\".",
    "kind": "retired"
   },
   {
@@ -971,7 +971,7 @@
    "dataProviders": 3,
    "state": "ported",
    "target": "v4/test/import-export/export.spec.ts",
-   "note": "S5a: four methods. `:37` (a tab or CR is guarded), `:57` (the file starts with the generator, the BOM and the header, and the items read happens first) and `:111` (each batch reads only its own tags) are carried by `v4/test/import-export/export.spec.ts` and `cells.spec.ts`; `:154` (the PostgreSQL snapshot's bounds) is ruled no subject — v4 is SQLite-only (plan §10) and `CsvExport.php:49-51`'s two `SET LOCAL`s have nothing to bound. The bodies are compared with a real v3 file, `php-export.csv` (D248, D249).",
+   "note": "S5a: four methods. `:37` (a tab or CR is guarded), `:57` (the file starts with the generator, the BOM and the header, and the items read happens first) and `:111` (each batch reads only its own tags) are carried by `v4/test/import-export/export.spec.ts` and `cells.spec.ts`; `:154` (the PostgreSQL snapshot's bounds) is ruled no subject \u2014 v4 is SQLite-only (plan \u00a710) and `CsvExport.php:49-51`'s two `SET LOCAL`s have nothing to bound. The bodies are compared with a real v3 file, `php-export.csv` (D248, D249).",
    "kind": "retired"
   },
   {
@@ -980,7 +980,7 @@
    "dataProviders": 6,
    "state": "ported",
    "target": "v4/test/import-export/import-job.spec.ts",
-   "note": "S5c-2 (D508): six methods, six providers, one case each in v4/test/import-export/import-job.spec.ts — the tables as the page's commit (and its result and `done`/`total` checkpoint), one unit per line with no transaction control statement, a `stop` at a chunk boundary AND a crash inside a line's batch resuming to the one-run state, another run's marker left untouched, an error line tried again, and errors without `skip_errors` failing the job with v3's sentence. The capture behind the route is php-import-job.json (18 answers), and the job's own row is dumped with the tables.",
+   "note": "S5c-2 (D508): six methods, six providers, one case each in v4/test/import-export/import-job.spec.ts \u2014 the tables as the page's commit (and its result and `done`/`total` checkpoint), one unit per line with no transaction control statement, a `stop` at a chunk boundary AND a crash inside a line's batch resuming to the one-run state, another run's marker left untouched, an error line tried again, and errors without `skip_errors` failing the job with v3's sentence. The capture behind the route is php-import-job.json (18 answers), and the job's own row is dumped with the tables.",
    "kind": "retired"
   },
   {
@@ -989,7 +989,7 @@
    "dataProviders": 2,
    "state": "ported",
    "target": "v4/test/import-export/preview.spec.ts",
-   "note": "S5b: three methods. :61 (the preview answers as the dry run), :76 (it writes nothing) and :98 (a done import is not previewed) are carried by v4/test/import-export/preview.spec.ts. Its two providers are the driver and create: the driver collapses to SQLite (v4 is SQLite-only, plan §10) and create is an option the case passes both ways. The dry run is row()'s $sim branch, which is D255 — S5c is only what writes.",
+   "note": "S5b: three methods. :61 (the preview answers as the dry run), :76 (it writes nothing) and :98 (a done import is not previewed) are carried by v4/test/import-export/preview.spec.ts. Its two providers are the driver and create: the driver collapses to SQLite (v4 is SQLite-only, plan \u00a710) and create is an option the case passes both ways. The dry run is row()'s $sim branch, which is D255 \u2014 S5c is only what writes.",
    "kind": "retired"
   },
   {
@@ -998,7 +998,7 @@
    "dataProviders": 5,
    "state": "scheduled",
    "target": "P5",
-   "note": "STAYS SCHEDULED as a NAMED NON-FLIP (D497). `:120` asserts v3's non-hosted all-or-nothing run — one transaction with a `SAVEPOINT imp_row` per row — and v4 has no transaction to nest one in (`src/db/sql.ts:5-7`); its replacement, `commitRows()` on every backend, is v4's own case in `v4/test/import-export/import-engine.spec.ts` (a mid-run marker keeps its line and a re-commit imports no line twice). `:52` and `:104` assert `hold()`'s row lock, which D257 ruled has no v4 subject.",
+   "note": "STAYS SCHEDULED as a NAMED NON-FLIP (D497). `:120` asserts v3's non-hosted all-or-nothing run \u2014 one transaction with a `SAVEPOINT imp_row` per row \u2014 and v4 has no transaction to nest one in (`src/db/sql.ts:5-7`); its replacement, `commitRows()` on every backend, is v4's own case in `v4/test/import-export/import-engine.spec.ts` (a mid-run marker keeps its line and a re-commit imports no line twice). `:52` and `:104` assert `hold()`'s row lock, which D257 ruled has no v4 subject.",
    "kind": "retired"
   },
   {
@@ -1016,7 +1016,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/html/layout.spec.ts",
-   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Five of the six methods' subjects are v4's, asserted in v4/test/html/layout.spec.ts. `testEveryValueIsEscapedAndNoSessionIsStartedForAnErrorPage`: every shell value escaped from hostile settings, the message escaped, no inline script or style, and the 404 error page answers no Set-Cookie. `testABrokenUserReadGivesNoRoleClass`: nobody and an admin get no role class, a real role gets role-<key> plus a no- for each permission it lacks plus is-guest. `testTheMenuShowsTheLinksTheRoleMayUseAndReadsTheUserOnce`: the link table for an admin and for a users-only manager, whose Settings link is /settings/security. `testSafeBackRefusesControlCharacters`: six control characters refused, four paths kept, //host and /\\\\host refused. The icon half of `testThemeCookie` (an unknown name is an empty icon) too; its theme half is v4/test/settings.spec.ts (theme_default auto|light|dark, anything else auto). Dropped as v3 mechanism, subject named: `testTheErrorPageFallsBackToThePlainPageAndLogsOnlyTheClass` guarded a lazy page closure that could throw while the shell was drawn (modules/Layout/ErrorPage.php:29-46: `html()` calls the closure at `:32` inside its `try`, the catch at `:39` logs the class at `:42` and answers `FALLBACK_PREFIX` at `:44`); v4's error page is a pure function of the settings read before routing (src/html/views.ts:104), so the guarded failure cannot occur inside it. Also dropped: the throwing-read half of the role class (Viewer.php:66-69 catches a closure's throw; v4 passes a resolved viewer or null, src/html/menu.ts:43) and 'the user is read once' (v3's closure cache, no v4 shape). The theme cookie is read now (D152): the `theme` cookie when it is one of `auto|light|dark`, compared exactly as `Theme::pref()` compares it, else `theme_default` — `POST /theme` stays P2, so the client still writes the cookie and the server only reads it. The two gaps this row reported are closed at other sites: the 5xx that carried the exception's text is D151 (v4/src/http/server-error.ts answers one fixed sentence, and the log carries the class plus the stripped text at the site that caught it, D161/D165), and nothing describes the theme as the setting's alone.",
+   "note": "S1.7 citations (D168/D170): every `tests/` and `modules/` path in this note is read at `5d65939e^` (`git cat-file -e 5d65939e^:<path>`), and every `v4/` line at `55bd1a1a`. Five of the six methods' subjects are v4's, asserted in v4/test/html/layout.spec.ts. `testEveryValueIsEscapedAndNoSessionIsStartedForAnErrorPage`: every shell value escaped from hostile settings, the message escaped, no inline script or style, and the 404 error page answers no Set-Cookie. `testABrokenUserReadGivesNoRoleClass`: nobody and an admin get no role class, a real role gets role-<key> plus a no- for each permission it lacks plus is-guest. `testTheMenuShowsTheLinksTheRoleMayUseAndReadsTheUserOnce`: the link table for an admin and for a users-only manager, whose Settings link is /settings/security. `testSafeBackRefusesControlCharacters`: six control characters refused, four paths kept, //host and /\\\\host refused. The icon half of `testThemeCookie` (an unknown name is an empty icon) too; its theme half is v4/test/settings.spec.ts (theme_default auto|light|dark, anything else auto). Dropped as v3 mechanism, subject named: `testTheErrorPageFallsBackToThePlainPageAndLogsOnlyTheClass` guarded a lazy page closure that could throw while the shell was drawn (modules/Layout/ErrorPage.php:29-46: `html()` calls the closure at `:32` inside its `try`, the catch at `:39` logs the class at `:42` and answers `FALLBACK_PREFIX` at `:44`); v4's error page is a pure function of the settings read before routing (src/html/views.ts:104), so the guarded failure cannot occur inside it. Also dropped: the throwing-read half of the role class (Viewer.php:66-69 catches a closure's throw; v4 passes a resolved viewer or null, src/html/menu.ts:43) and 'the user is read once' (v3's closure cache, no v4 shape). The theme cookie is read now (D152): the `theme` cookie when it is one of `auto|light|dark`, compared exactly as `Theme::pref()` compares it, else `theme_default` \u2014 `POST /theme` stays P2, so the client still writes the cookie and the server only reads it. The two gaps this row reported are closed at other sites: the 5xx that carried the exception's text is D151 (v4/src/http/server-error.ts answers one fixed sentence, and the log carries the class plus the stripped text at the site that caught it, D161/D165), and nothing describes the theme as the setting's alone.",
    "kind": "retired"
   },
   {
@@ -1115,7 +1115,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/branding-web.spec.ts",
-   "note": "the five public branding paths, method for method (:54 :68 :76 :87 :95 :107 :122) — `v4/test/http/branding-web.spec.ts`, which replays v3's own answers from `test/fixtures/php-branding.json`",
+   "note": "the five public branding paths, method for method (:54 :68 :76 :87 :95 :107 :122) \u2014 `v4/test/http/branding-web.spec.ts`, which replays v3's own answers from `test/fixtures/php-branding.json`",
    "kind": "retired"
   },
   {
@@ -1133,7 +1133,7 @@
    "dataProviders": 0,
    "state": "dropped",
    "target": "",
-   "note": "all 5 methods are argv→stdout/exit over `bin/settings.php` (SettingsCli/SettingsCommand); a Worker has no CLI entry point (D260), and the service beneath it is ported in src/settings/service.ts",
+   "note": "all 5 methods are argv\u2192stdout/exit over `bin/settings.php` (SettingsCli/SettingsCommand); a Worker has no CLI entry point (D260), and the service beneath it is ported in src/settings/service.ts",
    "kind": "retired"
   },
   {
@@ -1151,7 +1151,7 @@
    "dataProviders": 1,
    "state": "ported",
    "target": "v4/test/db/settings-write.spec.ts",
-   "note": "the write half only — `replace()` and `rewrite()` (S2.1, D267): `:40` carried twice, once per failure class its provider names (a delete, an insert), each showing two rows and a mid-unit failure leaving neither; `:55` has no subject (it markTestSkips unless pgsql is a driver, and v4 never speaks Postgres §10). `SettingsService` and the rest of the page stay P2",
+   "note": "the write half only \u2014 `replace()` and `rewrite()` (S2.1, D267): `:40` carried twice, once per failure class its provider names (a delete, an insert), each showing two rows and a mid-unit failure leaving neither; `:55` has no subject (it markTestSkips unless pgsql is a driver, and v4 never speaks Postgres \u00a710). `SettingsService` and the rest of the page stay P2",
    "kind": "retired"
   },
   {
@@ -1178,7 +1178,7 @@
    "dataProviders": 8,
    "state": "ported",
    "target": "v4/test/http/taxonomy.spec.ts",
-   "note": "all eight methods (S2.2d, D424): a SQLite trigger makes one statement fail and every write must throw and leave the six tables byte-identical — the two adds, the rename and both defaults, the move, the delete (four providers), the history insert, the four tag writes, an unchecked failure inside one batch, and a failed read. v4 has no `WriteFailed` wrapper: `Sql.batch()` is one transaction and a failed statement throws the driver's own error, which is the property the row exists to protect",
+   "note": "all eight methods (S2.2d, D424): a SQLite trigger makes one statement fail and every write must throw and leave the six tables byte-identical \u2014 the two adds, the rename and both defaults, the move, the delete (four providers), the history insert, the four tag writes, an unchecked failure inside one batch, and a failed read. v4 has no `WriteFailed` wrapper: `Sql.batch()` is one transaction and a failed statement throws the driver's own error, which is the property the row exists to protect",
    "kind": "retired"
   },
   {
@@ -1295,7 +1295,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/backup-zip.spec.ts",
-   "note": "the 24 MB memory_limit is a PHP knob; the bound is the 8 MiB part — the archive is spooled and served one part at a time (S6b.1)",
+   "note": "the 24 MB memory_limit is a PHP knob; the bound is the 8 MiB part \u2014 the archive is spooled and served one part at a time (S6b.1)",
    "kind": "retired"
   },
   {
@@ -1331,7 +1331,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/api-imports.spec.ts",
-   "note": "S5b: seven methods, none of which commits. :44 (401 signed out, 403 for a viewer), :58 (an upload and its columns), :86 (the preview pages and writes nothing), :122 (only its uploaders or an admin), :139 (formula-like cells stay raw and are flagged), :155 (a done import) and :168 (an over-long name or notes is a row error, not cut short) — each a named case in v4/test/http/api-imports.spec.ts, with 21 answers captured from v3 in php-imports.json. The commit half of the flow is S5c and stays 501.",
+   "note": "S5b: seven methods, none of which commits. :44 (401 signed out, 403 for a viewer), :58 (an upload and its columns), :86 (the preview pages and writes nothing), :122 (only its uploaders or an admin), :139 (formula-like cells stay raw and are flagged), :155 (a done import) and :168 (an over-long name or notes is a row error, not cut short) \u2014 each a named case in v4/test/http/api-imports.spec.ts, with 21 answers captured from v3 in php-imports.json. The commit half of the flow is S5c and stays 501.",
    "kind": "retired"
   },
   {
@@ -1340,7 +1340,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P5",
-   "note": "the jobs GET is ported (S6a, D241): its visibility half — starter or admin, and the same 404 for a stranger, a viewer, a missing id and a type with no permission — and :86 whole are carried in v4/test/http/jobs-api.spec.ts against php-jobs.json's 12 captured answers. Scheduled because two methods are about routes S5 owns: :102 (the unknown-id answer on every import route) and :123 (the import permission and CSRF on `commit`), and :45's other half starts a job through `POST /api/v1/imports/{id}/commit`, which does not exist in v4 yet.",
+   "note": "the jobs GET is ported (S6a, D241): its visibility half \u2014 starter or admin, and the same 404 for a stranger, a viewer, a missing id and a type with no permission \u2014 and :86 whole are carried in v4/test/http/jobs-api.spec.ts against php-jobs.json's 12 captured answers. Scheduled because two methods are about routes S5 owns: :102 (the unknown-id answer on every import route) and :123 (the import permission and CSRF on `commit`), and :45's other half starts a job through `POST /api/v1/imports/{id}/commit`, which does not exist in v4 yet.",
    "kind": "retired"
   },
   {
@@ -1349,7 +1349,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/jobs-api.spec.ts",
-   "note": "the build's one method is ported (S6a): `:42` is carried whole in v4/test/http/jobs-api.spec.ts — confirm answers 202 with the job, the alarm runs it, the GET shows `done` with `{done:1,total:1}` and `result.restored`, and a second confirm keeps the outcome with exactly one `restore.confirm` row.",
+   "note": "the build's one method is ported (S6a): `:42` is carried whole in v4/test/http/jobs-api.spec.ts \u2014 confirm answers 202 with the job, the alarm runs it, the GET shows `done` with `{done:1,total:1}` and `result.restored`, and a second confirm keeps the outcome with exactly one `restore.confirm` row.",
    "kind": "retired"
   },
   {
@@ -1457,7 +1457,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/branding-web.spec.ts",
-   "note": "the same surface byte for byte in v3's three states (:428) — the 43 captured answers are replayed by `v4/test/http/branding-web.spec.ts`",
+   "note": "the same surface byte for byte in v3's three states (:428) \u2014 the 43 captured answers are replayed by `v4/test/http/branding-web.spec.ts`",
    "kind": "retired"
   },
   {
@@ -1529,7 +1529,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/import-export/import-engine.spec.ts",
-   "note": "S5c-1: `:24` — an import's rows come back out of `CsvExport::lines()` byte for byte (the header is v3's own, the file starts with its BOM) and the exported file re-imports with the same headers, its `id` column updating the item and finding no change. `v4/test/import-export/import-engine.spec.ts`.",
+   "note": "S5c-1: `:24` \u2014 an import's rows come back out of `CsvExport::lines()` byte for byte (the header is v3's own, the file starts with its BOM) and the exported file re-imports with the same headers, its `id` column updating the item and finding no change. `v4/test/import-export/import-engine.spec.ts`.",
    "kind": "retired"
   },
   {
@@ -1538,7 +1538,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/http/import-web.spec.ts",
-   "note": "S5c-1: six methods, all in `v4/test/http/import-web.spec.ts`. `:46` (the uploader and an admin get through) is the replay's own sequence; `:63` (another user gets the unknown id's answer everywhere) is its scope case — GET, HEAD and both POSTs answer the unknown id's body byte for byte, 419 first without a token; `:91` (the history lists only your own unless you are an admin) is `homeEd` against `homeFinal`; `:106` (writes still need consent) is its 403; `:117` and `:136` are the guest pair (no imports, no upload form, v3's GUEST_UPLOAD at 403).",
+   "note": "S5c-1: six methods, all in `v4/test/http/import-web.spec.ts`. `:46` (the uploader and an admin get through) is the replay's own sequence; `:63` (another user gets the unknown id's answer everywhere) is its scope case \u2014 GET, HEAD and both POSTs answer the unknown id's body byte for byte, 419 first without a token; `:91` (the history lists only your own unless you are an admin) is `homeEd` against `homeFinal`; `:106` (writes still need consent) is its 403; `:117` and `:136` are the guest pair (no imports, no upload form, v3's GUEST_UPLOAD at 403).",
    "kind": "retired"
   },
   {
@@ -1547,7 +1547,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P5",
-   "note": "S5c-1: NOT PORTED, and the method is the reason. `:23` asserts a second submit WAITS more than half a second for the first (`assertGreaterThan(0.5, $waited)`), because v3's `run()` takes the import's row with a write lock before its first read (`Imports::hold()` `:859-873`). v4 has no row lock — the unit of work is a batch and the marker's guard is the serialiser (D234/D257) — so that assertion has no v4 subject. What the marker does reproduce (a second submit imports nothing and answers 303 `?done=1`) is asserted in `v4/test/import-export/import-engine.spec.ts`, and the row stays scheduled until a lock exists.",
+   "note": "S5c-1: NOT PORTED, and the method is the reason. `:23` asserts a second submit WAITS more than half a second for the first (`assertGreaterThan(0.5, $waited)`), because v3's `run()` takes the import's row with a write lock before its first read (`Imports::hold()` `:859-873`). v4 has no row lock \u2014 the unit of work is a batch and the marker's guard is the serialiser (D234/D257) \u2014 so that assertion has no v4 subject. What the marker does reproduce (a second submit imports nothing and answers 303 `?done=1`) is asserted in `v4/test/import-export/import-engine.spec.ts`, and the row stays scheduled until a lock exists.",
    "kind": "retired"
   },
   {
@@ -1556,7 +1556,7 @@
    "dataProviders": 0,
    "state": "ported",
    "target": "v4/test/import-export/import-engine.spec.ts",
-   "note": "S5c-1: `:17` — a listing sweeps a day-old upload's file and keeps a newer one, the row stays and opening it is v3's 410, and an upload sweeps too. `v4/test/import-export/import-engine.spec.ts`.",
+   "note": "S5c-1: `:17` \u2014 a listing sweeps a day-old upload's file and keeps a newer one, the row stays and opening it is v3's 410, and an upload sweeps too. `v4/test/import-export/import-engine.spec.ts`.",
    "kind": "retired"
   },
   {
@@ -1898,7 +1898,7 @@
    "dataProviders": 0,
    "state": "dropped",
    "target": "",
-   "note": "v3 DSNs; v4 config is the env names of §11 (D18)",
+   "note": "v3 DSNs; v4 config is the env names of \u00a711 (D18)",
    "kind": "retired"
   },
   {
@@ -1968,9 +1968,9 @@
    "path": "tests/Unit/RoundTripBudgetTest.php",
    "methods": 2,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P7",
-   "note": "the per-request statement budget, counted through the PHP bridge's /query, /batch and /exec and CodeIgniter's DBQuery event; v4 has neither seam, so these numbers do not transfer and this is not a port. The concern does not shrink with the bridge: on rqlite every query is an HTTP round trip (D1's reversal) and on D1 rows read are billed, so an N+1 page costs latency and money here more visibly than on PHP. Revision 50: owes statement counts per request on v4's Sql wrapper for the list, detail, search and session pages, then a budget declared at measured + margin - the runner's number, never v3's (D34 applied to a budget). Rides G7's performance sanity beside p95: p95 states the cost in milliseconds, a budget states it in queries",
+   "state": "ported",
+   "target": "v4/test/perf/statement-budget.spec.ts",
+   "note": "P7.1 (D534): the per-request statement budget, counted through a test-side wrapper around `Sql` (`test/helpers/statement-count.ts`), so no counter exists in `src` and no production path changed shape to be measurable. Each request is measured the way `src/index.ts` runs it \u2014 the settings read (`readPageData()`, plus the account count when no `APP_PASSWORD` is set), the session load, the router, the session's one flush \u2014 so the pre-session settings read is inside the count rather than beside it. v3 stated two numbers (round trips on D1 at its transport hook, statements on SQLite via `DBQuery`); v4 keeps both because they bill differently, and asserts one number, **42**, against both: statements (a `batch()` of n adds n) and calls (a `batch()` of n adds 1, i.e. one round trip). The pages are v3's six (`/healthz`, `/api/v1/me`, `/`, `/item/{id}`, `POST /save` new and edit) plus the users admin list, the import map and its commit; all three drivers (`sqlite`, `d1`, a real `rqlited v10.7.4`) measure the same numbers, which is the point of the interface. v3's `/healthz` (1 round trip, 3 statements \u2014 a DB ping) is not measured: v4 answers it before the router and touches no `Sql` at all. The budget is measured plus margin (37 + 5) and declared in `v4/docs/statement-budget.md`; the page that sets it is `GET /` at 37, and `GET /` is also where the plant was made: one query inside the list's row loop takes it to 49 and reds the case (measured, D179).",
    "kind": "retired"
   },
   {
@@ -2275,7 +2275,7 @@
   },
   {
    "path": "v4/scripts/settings-schema-dump.php",
-   "reason": "D36a capture side: dumps v3's SettingsSchema — the 64 five-tuples, the twelve sections, the constants and each type's accepted and refused samples — for php-settings-schema.json, run by hand, never in CI (S2.1b)"
+   "reason": "D36a capture side: dumps v3's SettingsSchema \u2014 the 64 five-tuples, the twelve sections, the constants and each type's accepted and refused samples \u2014 for php-settings-schema.json, run by hand, never in CI (S2.1b)"
   },
   {
    "path": "v4/scripts/settings-import-dump.php",
