@@ -249,4 +249,110 @@ if ! cmp -s "$work/first-boot.json" "$work/second-boot.json"; then
 fi
 say "row content identical across the second boot: no duplicate admin, no rewritten settings"
 
+
+# ---- the client address the throttle keys on (plan D158, P6.1) -------------------------------
+#
+# A Worker is handed no peer address, so the address exists only because a fronting proxy asserted
+# it (v4/docs/self-host-workerd.md). What is asserted here is the property that page promises: two
+# asserted addresses are two buckets, and a request asserting none lands in the single shared one.
+# The shared bucket's *consequence* — thirty attempts refuse the thirty-first for everybody — is
+# measured in v4/test/session/throttle-address.spec.ts rather than here: thirty real attempts are
+# thirty bcrypt verifies, and this script's job is the wiring, not the arithmetic.
+#
+# The probe is written to a file and piped in, not passed with -e: its SQL needs single quotes and a
+# single-quoted shell argument cannot carry them.
+
+say "--- client address: two asserted addresses, two buckets, and one shared bucket for none"
+cat > "$work/address.mjs" <<'ADDRESS_JS'
+// The client address the throttle keys on (plan D158, D516). Run inside the app container: it has
+// fetch, and it reaches the app on loopback.
+const base = "http://127.0.0.1:9091";
+const fail = (m) => { console.error("SMOKE: " + m); process.exit(1); };
+const crypto = await import("node:crypto");
+const key = (ip) => crypto.createHash("sha256").update(ip).digest("hex").slice(0, 32);
+
+// One login page, for the session cookie and the token a render mints (D20: no consent, no session).
+const page = await fetch(base + "/login", {
+	headers: { cookie: "apotheke_consent=v1" },
+	redirect: "manual",
+	signal: AbortSignal.timeout(10000),
+});
+if (page.status !== 200) fail("/login answered " + page.status);
+const session = page.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("apothekesid="));
+if (!session) fail("/login set no session cookie");
+const html = await page.text();
+const token = (html.match(/name="csrf" value="([^"]*)"/) || [])[1];
+if (!token) fail("/login rendered no csrf token");
+const cookie = "apotheke_consent=v1; " + session;
+
+// Three failures that differ only in the header the fronting proxy is required to assert. A wrong
+// password is deliberate: the throttle counts the attempt before the password is checked, so each of
+// these writes its address bucket even though none of them can sign in.
+const attempt = async (address) => {
+	const headers = { cookie, "content-type": "application/x-www-form-urlencoded", "sec-fetch-site": "same-origin" };
+	if (address !== null) headers["cf-connecting-ip"] = address;
+	const body = new URLSearchParams({ username: "smoke-nobody", password: "smoke-not-the-password", csrf: token }).toString();
+	const res = await fetch(base + "/login", {
+		method: "POST",
+		headers,
+		body,
+		redirect: "manual",
+		signal: AbortSignal.timeout(15000),
+	});
+	return res.status;
+};
+const A = "198.51.100.7";
+const B = "203.0.113.9";
+for (const step of [["A", A], ["B", B], ["none", null]]) {
+	const status = await attempt(step[1]);
+	if (status !== 401) fail("the " + step[0] + " sign-in answered " + status + ", wanted 401");
+}
+
+// The rows the throttle wrote, read from the driver this compose file selected.
+const query = async (sql) => {
+	if ((process.env.SMOKE_DRIVER || "") === "rqlite") {
+		const url = (process.env.RQLITE_URL || "").replace(/\/+$/, "");
+		const auth = process.env.RQLITE_AUTH || "";
+		const headers = { "content-type": "application/json" };
+		if (auth) headers.authorization = "Basic " + Buffer.from(auth).toString("base64");
+		const res = await fetch(url + "/db/query?level=strong", {
+			method: "POST",
+			headers,
+			body: JSON.stringify([[sql]]),
+			signal: AbortSignal.timeout(5000),
+		});
+		if (!res.ok) throw new Error("rqlite query failed " + res.status + ": " + (await res.text()));
+		const result = (await res.json()).results[0];
+		return result.values.map((row) => Object.fromEntries(result.columns.map((c, i) => [c, row[i]])));
+	}
+	const fs = await import("node:fs");
+	const walk = (dir, found) => {
+		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			const full = dir + "/" + entry.name;
+			if (entry.isDirectory()) walk(full, found);
+			else if (entry.name.endsWith(".sqlite") && entry.name !== "metadata.sqlite") found.push(full);
+		}
+		return found;
+	};
+	const files = walk("/data/state", []);
+	if (files.length === 0) fail("no SQLite database under /data/state");
+	const { DatabaseSync } = await import("node:sqlite");
+	const db = new DatabaseSync(files[0], { readOnly: true });
+	return db.prepare(sql).all().map((row) => ({ ...row }));
+};
+
+const rows = await query("select id, client from auth_attempts where kind = 'login_address' order by id");
+const got = rows.map((r) => String(r.client));
+const want = [key(A), key(B), key("")];
+if (JSON.stringify(got) !== JSON.stringify(want)) {
+	fail("address buckets are " + JSON.stringify(got) + ", wanted " + JSON.stringify(want));
+}
+if (new Set(got).size !== 3) fail("three attempts wrote " + new Set(got).size + " distinct buckets, wanted 3");
+const shared = rows.filter((r) => String(r.client) === key("")).length;
+if (shared !== 1) fail("the headerless attempt wrote " + shared + " rows in the shared bucket, wanted 1");
+console.log(JSON.stringify({ attempts: rows.length, distinct_buckets: new Set(got).size, shared_key: key("") }));
+ADDRESS_JS
+compose exec -T -e SMOKE_DRIVER="$default_driver" apotheke \
+	node --experimental-sqlite --input-type=module < "$work/address.mjs"
+
 say "SMOKE OK: $compose_file"

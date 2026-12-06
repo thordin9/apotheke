@@ -164,6 +164,29 @@ stopped. Neither replaces the ZIP: restoring from them is a database operation, 
 Under `docker-compose.sqlite.yml` the volume **is** the installation, so back up the ZIP export, not
 just the volume.
 
+## Behind a reverse proxy
+
+If anything sits in front of 9091 — nginx, Caddy, a load balancer — and it should if anyone but you
+can reach the app, that proxy has one job the app cannot do for itself: **it must assert the client
+address.** Apotheke keys its sign-in and registration limits on that address, a Worker is handed no
+peer address, and an HTTP header is otherwise whatever the client sent.
+
+Two lines, in the proxy's own syntax: overwrite `CF-Connecting-IP` with the address it accepted the
+connection from, and do not forward the client's `X-Forwarded-For`. Copy-paste configurations for
+nginx and Caddy, the exact header lines, and what happens when no header arrives — one sign-in
+bucket shared by every client, so thirty failures from anyone refuse sign-in for everyone for
+fifteen minutes — are in `v4/docs/self-host-workerd.md`.
+
+Two consequences worth reading before you deploy:
+
+- **Set `trust_proxy` on when TLS ends at the proxy** (Settings → Security). That switch covers
+  `X-Forwarded-Proto` — the session cookie's `Secure` flag and the scheme of absolute URLs — and it
+  is a *different* switch from the address: it does not gate `CF-Connecting-IP`, and setting it does
+  not make the address trustworthy.
+- **Publish 9091 on loopback only when a proxy fronts the app.** The compose files' `"9091:9091"`
+  mapping publishes on every interface; `"127.0.0.1:9091:9091"` does not. A directly reachable app
+  lets a client choose its own address header, and the limits become advisory.
+
 ## Troubleshooting
 
 | Symptom | What it means |
@@ -174,6 +197,7 @@ just the volume.
 | `/readyz` 503 `database` | The app cannot reach rqlite. `docker compose logs rqlite`; a fresh node that has not elected a leader yet answers `503` and says so. |
 | rqlite container unhealthy, app fine | Almost always `-auth` credentials: `RQLITE_AUTH` in `.env` must be the same single value the app and the node both read. A mismatched password makes `/readyz` answer `401`, which the healthcheck reads as unhealthy — correctly. |
 | `port is already allocated` | Another stack or a v3 install owns 9091. Change the published port in the compose file, or stop the other one. |
+| Everyone answers `429 Too many attempts` after one machine's failures | Every client is in the shared address bucket: nothing is asserting `CF-Connecting-IP`. See "Behind a reverse proxy". |
 | Everything works but the browser shows the wrong links | Set `PUBLIC_URL` to the address you actually use, no trailing slash. |
 
 `docker compose config` is safe to paste into an issue **only from a checkout without `.env`** — the
