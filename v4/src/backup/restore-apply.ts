@@ -32,15 +32,19 @@
 //     and the data directory's folders, modes, temp copies and links have nothing to guard or write.
 //     The media are **required** of a caller (`RestoreDependencies.media`): a restore that silently
 //     wrote no files would be D266's kind of default, so there is no "skip the media" branch.
-//   * **the settings import** (`$this->settings->import(...)`) is Phase 1's `SettingsService`, which v4
-//     does not have: `src/db/settings-schema.ts` ports the *defaults* and says so in its header
-//     ("Readers, forms and validation arrive with the Control Panel"). `import()` needs
-//     `SettingsSchema::validate()` (429 lines of definitions, types, options and sections) and
-//     `SettingsService::store()` — a slice of its own, not this one. What is carried is v3's *other*
-//     branch, which is the only one v4 can answer: settings present and not permitted is v3's warning,
-//     word for word. A caller that asks for them (`settings: true`) is refused **before anything is
-//     claimed or staged**, with a `LogicError` — a bug in the caller, not a user answer, so no sentence
-//     is invented for a user to read. `token_cleared` is therefore always false here.
+//   * **the settings import** (`$this->settings->import(...)`) is carried since S3f. It was S3d's one
+//     wall — `SettingsService` was Phase 1's and v4 had none — and S3d answered v3's *other* branch
+//     (settings present and not permitted: v3's warning, word for word) plus a `LogicError` for a caller
+//     that asked for them. `v4/src/settings/service.ts` has carried `import()` since S2.1d-d, so both
+//     branches are v3's now: `Restorer` `:484-495` hands `import()` `{format:'apotheke-settings',
+//     settings:$b['settings']}` with `maxBytes` null and the fence as its guard, turns each `errors`
+//     entry into `Setting $k was not restored: $msg`, and carries `token_cleared` into the answer.
+//     **Two things v3 does not do here, and v4 does not invent:** `ignored` (the keys nothing was done
+//     with) is *not* surfaced by a restore — `Restorer` reads only `errors` and `token_cleared`; the
+//     sentence "Ignored unknown or protected keys: …" belongs to `ControlPanelController::import()`
+//     `:121-122`, a different caller. And the import is one `store()` — its own unit of work **after**
+//     the rows' swap — carrying the fence's own `guard()` inside it, so a taken-over fence refuses the
+//     settings write rather than committing half of one.
 //   * **`undo_tokens`**: v4 has no undo module, so `$this->undo->prune(true, $owned)` has no subject.
 //   * **`headroom()`/`fits()`** (`:895`, `:903-913`) guard v3's *transaction* path against PHP's memory
 //     limit; there is no such limit in a Worker and no transaction to guard, so `fits()`'s `LengthException`
@@ -62,6 +66,7 @@ import type { Sql } from "../db/sql";
 import { statement, utcNow } from "../db/sql";
 import { strip } from "../log/redact";
 import { LeaseDenied } from "../platform/lease";
+import { openSettings, type SettingsDeps } from "../settings/service";
 import { TABLES } from "./dump";
 import { walkTableRows } from "./json-scan";
 import { RestoreFence } from "./restore-fence";
@@ -87,13 +92,6 @@ export const RESTORED_ACTION = "catalog_restored";
 export const SETTINGS_NOT_PERMITTED =
 	"The settings were not restored: that needs the permission to change settings.";
 
-/**
- * Why `settings: true` is refused: the importer is Phase 1's `SettingsService`, and this build has none.
- * A `LogicError`, because no user can reach it — the caller is the one that asks.
- */
-const SETTINGS_NOT_PORTED =
-	"The settings import is the Control Panel's (Phase 1); this build cannot restore a backup's settings.";
-
 export interface RestoreDependencies extends OpenDependencies {
 	readonly sql: Sql;
 	/** `Clock::now()`; absent: the wall clock. */
@@ -105,10 +103,19 @@ export interface RestoreDependencies extends OpenDependencies {
 	 * header — because a restore that quietly wrote no files is a silent default, not a shape.
 	 */
 	readonly media: MediaStores;
+	/**
+	 * v3's `$this->settings`: `openSettings()`'s dependencies less the `sql` this restore already
+	 * holds, built when — and only when — the archive carries settings this restore may import (the
+	 * roles it needs are a query). `actor` answers v3's own question: the sign-in section's keys are
+	 * ignored for anyone who is not an admin (SEC-M1), and on the queued path the actor is `null` —
+	 * v3's command line, where a worker has no session, `CurrentUser` answers nobody and the same keys
+	 * are ignored. Required rather than defaulted: a caller that forgets it cannot import settings.
+	 */
+	readonly settings: () => Promise<Omit<SettingsDeps, "sql">>;
 }
 
 export interface RestoreOptions {
-	/** v3's `$settings`: may the backup's settings be restored? (refused when `true`, see the header) */
+	/** v3's `$settings`: may the backup's settings be restored? (`false` is v3's permission warning) */
 	readonly settings: boolean;
 	/** v3's `$run`: the upload's id, which `restore_marker` marks. Absent: random, as v3's command line. */
 	readonly run?: string;
@@ -149,9 +156,6 @@ export const restore = async (
 	deps: RestoreDependencies,
 	options: RestoreOptions,
 ): Promise<RestoreResult> => {
-	if (options.settings) {
-		throw new LogicError(SETTINGS_NOT_PORTED);
-	}
 	const run = options.run ?? newToken();
 	const fence = newToken();
 	await RestoreFence.claim(deps.sql, fence);
@@ -219,13 +223,30 @@ const restoreLocked = async (
 		// a restore that committed, and **outside** the discard above, as v3's `linkOriginals()` is.
 		await fenceNow();
 		await linkOriginals(links, media, warnings);
-		// `is_array($b['settings']) && !$settings`: the branch v4 can answer. (`$settings` true is refused
-		// before anything is claimed — see the header.)
+		// `:484-495`: `is_array($b['settings']) && !$settings` is v3's warning; otherwise the import, whose
+		// `errors` become warnings and whose `token_cleared` is this answer's. The fence is re-read before
+		// the unit (`$this->fence()` `:486`) and asserted inside it (`$owned`), so a takeover between the
+		// two refuses the write instead of committing half of one.
+		let cleared = false;
 		if (opened.hasSettings) {
-			warnings.push(SETTINGS_NOT_PERMITTED);
+			if (!options.settings) {
+				warnings.push(SETTINGS_NOT_PERMITTED);
+			} else {
+				await fenceNow();
+				at.step = "settings";
+				const result = await openSettings({ ...(await deps.settings()), sql: deps.sql }).import(
+					JSON.stringify({ format: "apotheke-settings", settings: opened.settings }),
+					null,
+					() => RestoreFence.guard(fence),
+				);
+				for (const [key, message] of Object.entries(result.errors)) {
+					warnings.push(`Setting ${key} was not restored: ${message}`);
+				}
+				cleared = result.token_cleared;
+			}
 		}
 		await logRestore(deps, options.by ?? null, opened.tables);
-		return { tables: opened.tables, photos: written, warnings, token_cleared: false };
+		return { tables: opened.tables, photos: written, warnings, token_cleared: cleared };
 	} catch (error) {
 		// v3's `restore()` `:264-266`: a lost lease is `BUSY` 409, not `FAILED`.
 		const out =

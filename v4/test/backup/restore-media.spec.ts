@@ -46,6 +46,8 @@ import { runMigrations } from "../../src/db/migration-runner";
 import { KNOWN_VERSIONS } from "../../src/db/migrations";
 import { type Sql, statement } from "../../src/db/sql";
 import { columnsOf } from "../../src/jobs/trigger";
+import { loadConfig } from "../../src/platform/config";
+import { Secrets } from "../../src/platform/secrets";
 import fixture from "../fixtures/php-restore-media.json";
 import { MemoryBlobs } from "../helpers/blobs";
 
@@ -91,6 +93,15 @@ const run = async (sql: Sql, store: MemoryBlobs): Promise<Awaited<ReturnType<typ
 			known: KNOWN_VERSIONS,
 			columns: columnsOf(sql),
 			media: { data: store, originals: null },
+			// S3f: this archive carries no settings, so nothing imports them — the factory still has to
+			// exist, because a restore's dependencies are required, not defaulted.
+			settings: async () => ({
+				config: loadConfig(env),
+				roles: {},
+				now: "2026-12-06 03:00:00",
+				secrets: Secrets.create(undefined),
+				actor: null,
+			}),
 		},
 		{ settings: false, sha256: await sha256Hex(ARCHIVE), by: null },
 	);

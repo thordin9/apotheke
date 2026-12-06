@@ -14,9 +14,9 @@
 #   4. the first admin the seed claimed signs in, and an item created through the UI is readable at
 #      its own page and in the list;
 #   5. the app's own backup ZIP is taken, uploaded back through `POST /backup/restore`, put
-#      through its dry run, confirmed and run as a job. The job STOPS today at the archive's settings
-#      import (named on stdout, with the slice that owns it), so this clause proves what a failed
-#      restore must do — replace nothing — rather than what a completed one removes;
+#      through its dry run, confirmed and run as a job that COMPLETES (S3f: the settings import
+#      landed), so this clause proves what a restore does — the item created after the ZIP is gone,
+#      the one before it is back, and the catalogue survives the restart;
 #   6. the whole stack is restarted and the catalogue is still there, read back out of the volume
 #      through the driver: the same item, the same starter taxonomy;
 #   7. two proxy-asserted client addresses are two throttle buckets, and a third is a third (P6.1).
@@ -309,11 +309,9 @@ say "row content identical across the second boot: no duplicate admin, no rewrit
 #   * create an item — `POST /save` through the form, then `GET /item/<id>` and the list;
 #   * take a backup and restore it — `GET /backup.zip` (§11 rule 6's format of record), a second
 #     item created *after* it, `POST /backup/restore` with the ZIP, its dry run, `POST
-#     /backup/restore/confirm` and its job. **This clause stops today**: the job refuses the
-#     archive's settings import (an admin holds `settings`, so the payload asks for them, and v4 has
-#     no settings importer), so what is asserted is that the failed restore replaced nothing. The
-#     probe branches on the job's own status, so the day the import lands the same code asserts the
-#     removal proof without being edited;
+#     /backup/restore/confirm` and its job. **The clause proves the removal**: the job must finish
+#     `done`, the item created after the ZIP must be gone, the earlier one must still be there and
+#     the list must show exactly that — then the restart below re-reads the catalogue;
 #   * restart the stack and find the catalogue — `compose restart` (both services, so rqlite comes
 #     back from its own volume too), then the admin signs in again, the item's row is read out of
 #     the volume through the driver, and the list shows it.
@@ -330,8 +328,8 @@ say "row content identical across the second boot: no duplicate admin, no rewrit
 #   create an item                  — added here (`item:`);
 #   upload a photo                  — NOT run: named on stdout, codec (S2.2g);
 #   download the backup ZIP         — added here (`backup:`);
-#   restore it                      — added here (`restore:`), and it stops at the job's settings
-#                                     refusal, asserting what a failed restore must not change;
+#   restore it                      — added here (`restore:`): the job completes and the ZIP's
+#                                     earlier state replaces the catalog, which is the removal proof;
 #   restart, find the same catalogue — the existing `--- second boot` step already restarts the app
 #                                     and compares the seeded rows; the restart here is of BOTH
 #                                     services and adds the catalogue, read from the volume.
@@ -629,38 +627,14 @@ if (phase === "before") {
 		fail("POST /backup/restore/confirm redirected to " + (confirmed.headers.get("location") || "nothing"));
 	}
 	const job = await waitJob(jobRef[1]);
-	if (job.status === "failed") {
-		// The one clause this script stops, with its cause named rather than approximated.
-		//
-		// `POST /backup/restore/confirm` queues the restore with `may(ctx, "settings")` in the job's
-		// payload, as v3 does, and `restore-apply.ts:91-95` refuses a payload that asks for the
-		// settings because the archive's settings import is v3's `SettingsService`, which v4 does
-		// not have. An admin holds `settings`, so on a fresh install — one account, admin — every
-		// restore reaches that refusal. An editor's restore carries `false` and takes v3's warning
-		// branch instead; a fresh install has no editor.
-		//
-		// So the job fails before anything is staged, and what this script can honestly assert is
-		// the other half: a failed restore changed nothing. When the settings import lands, the job
-		// answers `done` and the block below runs unchanged, which is why it is a branch and not a
-		// skip.
-		say("restore: STOPPED at the job — " + JSON.stringify(job.error));
-		say(
-			"restore: blocking slice: the archive's settings import (src/backup/restore-apply.ts:91-95, v3's SettingsService). The page asks for it because an admin holds `settings`, so the job refuses before it stages anything. This clause is NOT proved.",
-		);
-		await itemPage(item, 200);
-		await itemPage(gone, 200, TRANSIENT);
-		say("restore: nothing was replaced — both items are still there, which is what a failed restore must do");
-		console.log(
-			JSON.stringify({
-				phase,
-				item,
-				kept: gone,
-				backup_bytes: zip.length,
-				job: Number(jobRef[1]),
-				restore: "stopped: the settings import",
-			}),
-		);
-	} else {
+	// S3f: the settings import landed, so this clause is the removal proof and no longer a branch. A
+	// failed job here is a FAILURE, not the stopping point it was: the archive carries this install's
+	// own settings (`GET /backup.zip` wrote them), and the queued restore's actor is nobody — v3's CLI
+	// (`restore-settings.ts`) — so the sign-in keys arrive as `ignored` and v3 says nothing about them.
+	if (job.status !== "done") {
+		fail("the restore job finished " + JSON.stringify(job.status) + ": " + JSON.stringify(job.error));
+	}
+	{
 		say("restore: job " + jobRef[1] + " finished " + JSON.stringify(job.status) + " " + JSON.stringify(job.result));
 
 		await itemPage(item, 200);

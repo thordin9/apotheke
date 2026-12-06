@@ -33,6 +33,7 @@
 
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import type { Actor } from "../../src/auth/permission";
 import { TABLES } from "../../src/backup/dump";
 import {
 	CATALOG,
@@ -41,13 +42,19 @@ import {
 	restore,
 	SETTINGS_NOT_PERMITTED,
 } from "../../src/backup/restore-apply";
-import { LogicError, RestoreStage } from "../../src/backup/restore-stage";
+import { RestoreStage } from "../../src/backup/restore-stage";
 import { ZipWriter } from "../../src/backup/zip";
 import { ZipReader, type ZipSource } from "../../src/backup/zip-read";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
 import { KNOWN_VERSIONS } from "../../src/db/migrations";
+import { encodeSetting, type SettingValue } from "../../src/db/settings-schema";
 import { type Sql, statement } from "../../src/db/sql";
+import { loadConfig } from "../../src/platform/config";
+import { SECRETBOX_NONCE_BYTES } from "../../src/platform/secretbox";
+import { Secrets } from "../../src/platform/secrets";
+import { SettingsSchema } from "../../src/settings/schema";
+import { openSettings } from "../../src/settings/service";
 import fixture from "../fixtures/php-restore-finish.json";
 import { MemoryBlobs } from "../helpers/blobs";
 
@@ -114,11 +121,21 @@ const columnsOf =
 		return (await sql.all(statement(`PRAGMA table_info(${table})`))).map((row) => String(row.name));
 	};
 
-const deps = (sql: Sql, log?: (line: string) => void): RestoreDependencies => ({
+const deps = (sql: Sql, log?: (line: string) => void, actor: Actor | null = null): RestoreDependencies => ({
 	sql,
 	known: KNOWN_VERSIONS,
 	columns: columnsOf(sql),
 	media: { data: new MemoryBlobs(), originals: null },
+	// S3f: `Restorer` was built with `Services::settings()`, whose actor is `CurrentUser` on the web
+	// path and nobody on the CLI's — so a case that names an actor is the request path, and the
+	// default is the queue worker's.
+	settings: async () => ({
+		config: loadConfig(env),
+		roles: ROLES,
+		now: NOW,
+		secrets: Secrets.create(APP_KEY, fixedNonce),
+		actor,
+	}),
 	...(log === undefined ? {} : { log }),
 });
 
@@ -191,6 +208,90 @@ const stopping = (sql: Sql, when: "before" | "after"): Sql => ({
 	},
 });
 
+/** v3's `clock`: the row timestamps a settings write stamps. */
+const NOW = "2026-12-06 03:00:00";
+/** The key `SettingsDeps` seals with; any 32 bytes, as `test/settings/import-export.spec.ts` uses. */
+const APP_KEY = Buffer.from(new Uint8Array(32).fill(7)).toString("base64");
+const fixedNonce = (): Uint8Array => new Uint8Array(SECRETBOX_NONCE_BYTES).fill(3);
+const ROLES = { admin: "Admin", editor: "Editor", viewer: "Viewer" } as const;
+const ADMIN: Actor = {
+	id: 1,
+	role: "admin",
+	anon: false,
+	guest: false,
+	username: "root",
+	roleName: "Admin",
+	perms: ["settings"],
+};
+const EDITOR: Actor = { ...ADMIN, id: 2, role: "editor", username: "eve", roleName: "Editor", perms: [] };
+
+/** The four settings rows the cases below start from: the archive's values must replace them. */
+const seedSettings = async (sql: Sql, values: Record<string, SettingValue>): Promise<void> => {
+	await sql.batch(
+		Object.entries(values).map(([name, value]) =>
+			statement(
+				"INSERT INTO settings (name, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+				[name, encodeSetting(value), NOW],
+			),
+		),
+	);
+};
+
+/**
+ * The `good` archive with one settings value replaced, written the way `Backups::create()` writes it:
+ * every entry copied, `backup.json` rebuilt. Answers the bytes and the sentence validation will give
+ * the value (so the case states v3's own message rather than a transcription of it).
+ */
+const withSetting = async (
+	key: string,
+	value: unknown,
+): Promise<{ readonly bytes: Uint8Array; readonly refused: string }> => {
+	const original = bytesOf("good");
+	const zip = await ZipReader.open(source(original));
+	const doc = (await document(original)) as unknown as Record<string, unknown> & {
+		settings: Record<string, unknown>;
+	};
+	doc.settings = { ...doc.settings, [key]: value };
+	const parts: Uint8Array[] = [];
+	const writer = new ZipWriter(async (chunk) => {
+		parts.push(new Uint8Array(chunk));
+	}, new Date("2026-11-12T09:30:00Z"));
+	for (const entry of zip.entries) {
+		if (entry.name === "backup.json") {
+			await writer.add("backup.json", new TextEncoder().encode(JSON.stringify(doc)), "deflate");
+			continue;
+		}
+		const chunks: Uint8Array[] = [];
+		for await (const slice of zip.entryBytes(entry)) {
+			chunks.push(new Uint8Array(slice));
+		}
+		const total = chunks.reduce((n, chunk) => n + chunk.length, 0);
+		const bytes = new Uint8Array(total);
+		let at = 0;
+		for (const chunk of chunks) {
+			bytes.set(chunk, at);
+			at += chunk.length;
+		}
+		await writer.add(entry.name, bytes, "auto");
+	}
+	await writer.finish();
+	const total = parts.reduce((n, part) => n + part.length, 0);
+	const out = new Uint8Array(total);
+	let at = 0;
+	for (const part of parts) {
+		out.set(part, at);
+		at += part.length;
+	}
+	// v3's sentence, from the schema the restore imports through — not a copy of it.
+	let refused = "";
+	try {
+		new SettingsSchema(ROLES).validate(key, String(value));
+	} catch (error) {
+		refused = (error as Error).message;
+	}
+	return { bytes: out, refused };
+};
+
 it("a staged restore gives the sources rows and ids (:68)", async () => {
 	const sql = await database();
 	const bytes = bytesOf("good");
@@ -244,18 +345,32 @@ it("a stop before or after the swap (:82)", async () => {
 		const before = await dump(sql, doc.tables);
 		const logs: string[] = [];
 		const run = `run-${when}`;
+		// The settings are the archive's to write, so a failure at the swap must leave them alone: v3
+		// imports them *after* the rows (`:484-495`), and a restore that wrote them first would leave an
+		// install whose settings say one thing and whose catalog says another.
+		// A value the archive does not carry, so "unchanged" is distinguishable from "restored": the
+		// seeded default and the archive's app name are both `Apotheke`.
+		await seedSettings(sql, { app_name: "This install" });
+		const seeded = await sql.all(
+			statement("SELECT value FROM settings WHERE name = 'app_name' ORDER BY rowid"),
+		);
+		const INSTALL_APP_NAME = seeded[0]?.value;
+		expect(INSTALL_APP_NAME).toBe(encodeSetting("This install"));
 		await expect(
 			restore(
 				source(bytes),
-				deps(stopping(sql, when), (line) => logs.push(line)),
+				deps(stopping(sql, when), (line) => logs.push(line), ADMIN),
 				{
-					settings: false,
+					settings: true,
 					run,
 					sha256: await sha256Hex(bytes),
 				},
 			),
 		).rejects.toThrow("The backup could not be restored. Nothing was changed.");
 		expect(await dump(sql, doc.tables)).toEqual(applied ? expected(doc.tables) : before);
+		expect(
+			await sql.all(statement("SELECT value FROM settings WHERE name = 'app_name' ORDER BY rowid")),
+		).toEqual([{ value: INSTALL_APP_NAME }]);
 		expect(await new RestoreStage(sql).applied(run)).toBe(applied);
 		expect(await copies(sql)).toEqual([]);
 		const locks = await sql.all(statement("SELECT run FROM restore_marker WHERE run = 'lock'"));
@@ -353,16 +468,80 @@ it("a backup's settings are not restored without the permission, and v3 says so"
 	expect(out.token_cleared).toBe(false);
 });
 
-it("asking for the settings is refused before anything is claimed", async () => {
+it("an admin's restore completes and the settings are the archive's", async () => {
 	const sql = await database();
 	const bytes = bytesOf("good");
 	const doc = await document(bytes);
-	const before = await dump(sql, doc.tables);
-	await expect(
-		restore(source(bytes), deps(sql), { settings: true, sha256: await sha256Hex(bytes) }),
-	).rejects.toBeInstanceOf(LogicError);
-	expect(await dump(sql, doc.tables)).toEqual(before);
-	expect(await markers(sql)).toEqual([]);
+	// The install's own values first, so the assertion is that the ARCHIVE's replaced them.
+	await seedSettings(sql, { app_name: "This install", currency: "USD", accent: "#000000" });
+	const out = await restore(source(bytes), deps(sql, undefined, ADMIN), {
+		settings: true,
+		sha256: await sha256Hex(bytes),
+	});
+	// `Restorer` `:484-495`: no `errors` in this archive, so no `Setting … was not restored` sentence —
+	// only the two the media half adds for the fixture's placeholder photos.
+	expect(out.warnings).toEqual([
+		"Photo 00112233445566778899aabbccddeeff.jpg is not a JPEG and was skipped.",
+		"Photo a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg is not a JPEG and was skipped.",
+	]);
+	// The read back is the service's own `values()` — v3's `SettingsService` typed and validated —
+	// and each of the three keys the install held is the archive's value now.
+	const settings = openSettings({
+		sql,
+		config: loadConfig(env),
+		roles: ROLES,
+		now: NOW,
+		secrets: Secrets.create(APP_KEY, fixedNonce),
+		actor: ADMIN,
+	});
+	const values = await settings.values();
+	for (const key of ["app_name", "currency", "accent"]) {
+		expect(values[key], key).toEqual(doc.settings[key]);
+	}
+	// Every key the archive carries and the schema knows: the archive's (v3's export wrote all of them).
+	for (const [key, value] of Object.entries(doc.settings)) {
+		expect(values[key], key).toEqual(value);
+	}
+	expect(out.token_cleared).toBe(false);
+});
+
+it("an editor's restore keeps the settings and says why, word for word", async () => {
+	const sql = await database();
+	const bytes = bytesOf("good");
+	await seedSettings(sql, { app_name: "This install" });
+	// `settings: false` is what `may(ctx, "settings")` answers for an editor, and v3's answer is the
+	// warning on the restore, not a failed one.
+	const out = await restore(source(bytes), deps(sql, undefined, EDITOR), {
+		settings: false,
+		sha256: await sha256Hex(bytes),
+	});
+	expect(out.warnings).toEqual([
+		"Photo 00112233445566778899aabbccddeeff.jpg is not a JPEG and was skipped.",
+		"Photo a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg is not a JPEG and was skipped.",
+		SETTINGS_NOT_PERMITTED,
+	]);
+	const rows = await sql.all(statement("SELECT value FROM settings WHERE name = 'app_name'"));
+	expect(rows).toEqual([{ value: encodeSetting("This install") }]);
+});
+
+it("a setting validation refuses arrives as a warning and the restore still completes", async () => {
+	const sql = await database();
+	// The `good` archive with one settings value the schema will not take (`page_size` is `int` with
+	// `min: 1`, so `-1` is v3's range sentence), rebuilt the way a backup carries it.
+	const { bytes, refused } = await withSetting("page_size", -1);
+	const doc = await document(bytes);
+	expect(doc.settings.page_size).toBe(-1);
+	const out = await restore(source(bytes), deps(sql, undefined, ADMIN), {
+		settings: true,
+		sha256: await sha256Hex(bytes),
+	});
+	// `Restorer` `:485-487`: `errors` become `Setting $k was not restored: $msg`, v3's sentence, and the
+	// restore itself is a success — the rows are in and the other settings are stored.
+	expect(out.warnings).toContain(`Setting page_size was not restored: ${refused}`);
+	expect(out.warnings).toHaveLength(3);
+	const rows = await sql.all(statement("SELECT value FROM settings WHERE name = 'page_size'"));
+	expect(rows).not.toEqual([{ value: encodeSetting(-1) }]);
+	expect(await dump(sql, doc.tables)).toEqual(expected(doc.tables));
 });
 
 it("an account's restore adds one activity row (:535)", async () => {

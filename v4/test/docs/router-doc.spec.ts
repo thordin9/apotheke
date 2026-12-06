@@ -1,4 +1,7 @@
-// `docs/router.md`'s "still answers 501" claims, resolved against the router (plan D490).
+// `docs/router.md` and `docs/self-host-docker.md`: their "still answers 501" claims, resolved
+// against the router (plan D490; the second file is D524 — the docker walkthrough said `GET
+// /backup.zip` "is not ported to v4 yet … gets `501`" while the smoke downloaded one on both
+// stacks, and this guard read only the first document).
 //
 // S1.8 and S1.9 each made a sentence in `v4/docs/router.md` false by landing a handler, and nothing
 // noticed: prose is not a fixture, and the unported sweep (`html/unported.spec.ts`) reads the ROUTE
@@ -19,6 +22,8 @@
 // (`check-capture-list.mjs`, `check-php-ledger.mjs`) also guard against with their own cases.
 
 import { describe, expect, it } from "vitest";
+// @ts-expect-error Vite's `?raw` suffix has no type declaration for this import
+import docker from "../../../docs/self-host-docker.md?raw";
 // The document as text, through Vite's `?raw` (the worker sandbox has no readable filesystem:
 // `readFileSync` of the same path fails there, which is why `probes.spec.ts` reads `index.ts` this
 // way too).
@@ -27,14 +32,17 @@ import document from "../../docs/router.md?raw";
 import { isHandlerRegistered } from "../../src/http/router";
 import { ROUTES } from "../../src/http/routes.generated";
 
-/** The document, read as text: a claim is a sentence, and a sentence can wrap lines. */
-const DOC = (document as unknown as string).replace(/\s*\n\s*/g, " ");
+/** A document, read as text: a claim is a sentence, and a sentence can wrap lines. */
+const flatten = (text: string): string => text.replace(/\s*\n\s*/g, " ");
+
+const DOC = flatten(document as unknown as string);
+const DOCKER = flatten(docker as unknown as string);
 
 /**
  * Sentences that claim a 501 in the present tense. Past/hypothetical spellings are not claims
  * ("had been dead forms posting into a 501" is history, not a claim).
  */
-const CLAIM = /[^.]*\b(?:still answers|still answer|answers) 501\b[^.]*\./g;
+const CLAIM = /[^.]*\b(?:still answers|still answer|answers)\s+`?501`?\b[^.]*\./g;
 
 /**
  * The backticked paths the claim is ABOUT: those within `WINDOW` characters of the verb phrase.
@@ -57,7 +65,10 @@ interface Claim {
 const claimsIn = (text: string): readonly Claim[] =>
 	[...text.matchAll(CLAIM)].map((match) => {
 		const sentence = (match[0] ?? "").trim();
-		const verbAt = (match.index ?? 0) + (match[0] ?? "").indexOf("answers 501");
+		// The verb phrase's own offset — `answers 501` is spelled with backticks around the number in
+		// both documents (`answers `501``), which is why the window is measured from the verb.
+		const verb = /\b(?:still answers|still answer|answers)\s+`?501`?/u.exec(match[0] ?? "");
+		const verbAt = (match.index ?? 0) + (verb?.index ?? 0);
 		const from = Math.max(0, verbAt - WINDOW);
 		const before = text.slice(from, verbAt);
 		const paths = [...before.matchAll(/`[^`]*?(\/[A-Za-z0-9_./{}()-]+)`/g)]
@@ -140,5 +151,28 @@ describe("docs/router.md's 501 claims", () => {
 			.filter((claim) => claim.handlers.some((handler) => isHandlerRegistered(handler)))
 			.map((claim) => claim.sentence);
 		expect(stale).toEqual([]);
+	});
+});
+
+describe("docs/self-host-docker.md's 501 claims", () => {
+	// D524: this file carried the SAME class of false claim — `GET /backup.zip` "is not ported to v4
+	// yet … gets `501`" — and the guard read `v4/docs/router.md` only. Two properties, not one: every
+	// claim here must resolve to a route (no new named-unresolvable, which is why the walkthrough's
+	// sentences name `/labels` and `/stocktake`), and none of those routes may have a handler.
+	it("resolves every claim and names no route that has a handler", () => {
+		const claims = claimsIn(DOCKER);
+		expect(claims.length).toBeGreaterThan(0);
+		const unresolvable = claims.filter((claim) => claim.handlers.length === 0).map((claim) => claim.sentence);
+		expect(unresolvable).toEqual([]);
+		const stale = claims
+			.filter((claim) => claim.handlers.some((handler) => isHandlerRegistered(handler)))
+			.map((claim) => claim.sentence);
+		expect(stale).toEqual([]);
+	});
+
+	it("fails on a claim about a ported route, planted", () => {
+		// D179: the guard must be able to fail — the same parser over a sentence this file could hold.
+		const planted = claimsIn("The sign-in page (`/login`) still answers 501.");
+		expect(planted[0]?.handlers.some((handler) => isHandlerRegistered(handler))).toBe(true);
 	});
 });

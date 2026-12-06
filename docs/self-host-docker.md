@@ -68,13 +68,15 @@ curl -s http://localhost:9091/readyz; echo
 `"title":"seed.refused"` it will not finish until you fix what the `detail` names (usually a too-short
 `APP_PASSWORD`).
 
-**This is the surface so far.** `http://localhost:9091/` answers `501` `route.not_implemented`
-problem+json — the router and the filter chain landed in S0.5 — and the rest of the pages are
-phase 2. What answers today is `/login` (it renders the sign-in form, and `POST /login` signs the
-seeded `admin` in with the `APP_PASSWORD` set above), `/account` with its password change and
-"sign out everywhere" POSTs (S1.5), `/settings/security` and that page's users and roles POSTs
-(S1.3), and the JSON session API: `GET|POST|DELETE /api/v1/session` and `GET /api/v1/me` (S1.4).
-Item 6 below is the list of what answers and what does not.
+**This is the surface so far.** A route the port has no handler for is refused rather than faked:
+`/labels` answers `501` `route.not_implemented` problem+json today, and the router and the filter
+chain behind that landed in S0.5. What answers is now far more than the sign-in surface this
+walkthrough was written around — the catalogue, the Control Panel, the CSV import and the backup
+routes all do: `/login` renders the sign-in form and `POST /login` signs the seeded `admin` in with
+the `APP_PASSWORD` set above, `/account` carries its password change and "sign out everywhere"
+POSTs (S1.5), `/settings/security` answers with its users and roles POSTs (S1.3), `/` is the
+catalogue (S2.2), and the JSON session API is `GET|POST|DELETE /api/v1/session` and `GET /api/v1/me`
+(S1.4). Item 6 below is the list of what answers and what does not.
 
 To set `APP_KEY` (encrypts stored credentials at rest), generate one and paste it in:
 
@@ -152,18 +154,20 @@ is the only thing restore accepts. `GET /backup.zip` answers: sign in as the see
 download is a complete archive (`attachment; filename="apotheke-backup-<Y-m-d-His>.zip"`, generated
 in full before the response starts). The smoke takes one on both compose files on every run.
 
-**Restore uploads and checks a ZIP, but does not apply it yet.** `POST /backup/restore` stores the
-upload and runs the dry run — the page lists the tables, the photo count and any warnings — and
-`POST /backup/restore/confirm` queues the job. The job then stops at the archive's settings: v3
-restores a backup's settings when the account holds `settings`, and v4 has no settings importer, so
-the run answers a failed job and **nothing is replaced** (which is the first property to want from a
-failed restore). An account without `settings` — an editor — takes v3's warning branch instead and
-the restore applies; a fresh install has one account, and it is an admin.
+**Restore uploads, checks and applies a ZIP.** `POST /backup/restore` stores the upload and runs the
+dry run — the page lists the tables, the photo count and any warnings — and
+`POST /backup/restore/confirm` queues the job, which **replaces the catalogue**: the rows are staged
+under a fence and swapped in, the archive's settings are imported, and the pages read the restored
+data. The smoke proves it on both compose files: an item created *after* the ZIP is gone after the
+restore, and the one created before it is back.
 
-So today: **the ZIP is your backup of record, and the volume is what restores you.** Take the ZIP,
-and keep the volume (or the rqlite node-level backup below). The restore clause is a known stop,
-printed by the smoke on every run with the slice that owns it, and it applies nothing rather than
-half-applying something.
+Two limits worth knowing, both v3's own. A restore is **all or nothing by install**: it replaces every
+carried table, so a backup from a lightly used install is not a merge. And the settings half is
+performed by the account that asked — an editor, who may not change settings, takes v3's warning and
+keeps the install's settings, while an admin's restore writes the archive's.
+
+Keep the volume anyway (or the rqlite node-level backup below): a restore reads a ZIP this app wrote,
+so it is not a substitute for a copy of the data directory when the app itself will not start.
 
 For rqlite operators, a node-level extra (not a second product format):
 
@@ -242,7 +246,8 @@ Stated plainly, because a self-host promise that hides its edges is worse than n
    answers `303` back to `/`, `GET /logout` answers `303` (to `/login`), and `POST /consent` records
    the notice's answer. Without consent a write is refused `403` `consent_required` and no session
    cookie is set — that gate is the contract (D20), not a bug to work around. A page route that is
-   not implemented yet answers `501`, or `303` to `/login` where it needs a session.
+   not implemented yet — `/labels` and `/stocktake` are two — answers `501`, or `303` to `/login`
+   where it needs a session.
    `/claim` is the hosted first-admin link: `404` unless `APOTHEKE_HOSTED` is on — this walkthrough
    does not set it, so expect the 404 — and with it a valid token creates the admin once (S1.2b).
    Since S1.3 the Control Panel's Users & sign-in page answers too: sign in as the seeded admin, then
@@ -285,10 +290,10 @@ Stated plainly, because a self-host promise that hides its edges is worse than n
 asserts more than the boot: `/healthz`, `/readyz`, the container healthchecks, a second boot that
 changes no seeded row (the admin, the 64 settings, the seed stamp **and the starter locations and
 categories**), the seeded admin signing in, an item created through the form, `GET /backup.zip`, the
-restore upload and its dry run, and — after `docker compose restart` of both services — the item read
-back out of the volume through the selected driver. Two clauses are named on stdout rather than
-skipped: uploading a photo (the POSTs wait on the image codec, plan S2.2g) and the restore's
-completion (the job stops at the archive's settings import, as above).
+restore upload, its dry run and its completed job (the item created after the ZIP is gone and the
+earlier one is back), and — after `docker compose restart` of both services — the item read back out
+of the volume through the selected driver. One clause is named on stdout rather than skipped:
+uploading a photo, whose POSTs wait on the image codec (plan S2.2g).
 
 The narrower page and API answers are pinned by the suite's captures from v3 instead
 (`v4/test/fixtures/php-*.json`).

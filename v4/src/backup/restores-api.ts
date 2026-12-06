@@ -56,6 +56,7 @@ import { INSTALLATION_ID, R2Blobs } from "../platform/blobs";
 import { CONFIG_DEFAULTS } from "../platform/config";
 import { restore as applyRestore } from "./restore-apply";
 import { openBackup } from "./restore-open";
+import { settingsFor } from "./restore-settings";
 import { effectiveChunk, GUEST, IDLE, type Manifest, MULTIPART_MARGIN, RestoreUploads } from "./restores";
 
 /** `RestoresController::CODES`: the HTTP status of a refusal => its problem code. */
@@ -330,6 +331,9 @@ const restorer =
 				known: KNOWN_VERSIONS,
 				columns: (table) => columnsOf(ctx.session.sql, table),
 				media: { data: new R2Blobs(env.BLOBS, INSTALLATION_ID), originals: null },
+				// S3f: the request's own actor, which is what v3's `Services::settings()` gave the restorer
+				// here (`CurrentUser`), so the sign-in section's keys are the caller's to restore (SEC-M1).
+				settings: settingsFor(ctx.session.sql, () => ctx.actor),
 			},
 			{
 				settings: options.settings,

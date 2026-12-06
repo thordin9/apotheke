@@ -30,9 +30,11 @@
 //
 // Both refusals are v3's `TOO_LARGE` sentence, which is what v3 answered when a value did not fit.
 //
-// **One difference, named rather than hidden:** `settings` is *not* decoded here. `scan()` keeps it
-// for the confirm path, which is S3c, and `open()`'s answer has no slot for it, so this walk skips it
-// and checks only its JSON structure. The dry run cannot tell the difference; S3c's will read it.
+// **`settings` is read here since S3f.** Until then this walk skipped it and recorded only its
+// presence, because no reader existed; the restore's permitted branch hands it to `import()`, so it is
+// built at the cursor that already holds it (capped by `readValue()`'s `MAX_VALUE`, which is v3's
+// `TOO_LARGE`). A list is read too, because `is_array($b['settings'])` accepts one and `import()` then
+// sees the keys `"0"`, `"1"`, … — every one of them unknown, hence ignored, which is v3's answer.
 
 import { UserError } from "../auth/users";
 import { FORMAT, VERSION, validAttachmentName, validPhotoName } from "./dump";
@@ -62,6 +64,8 @@ interface ScanState {
 	columns: Map<string, readonly string[]>;
 	seenTables: Set<string>;
 	hasSettings: boolean;
+	/** `$b['settings']`, kept for the restore (S3f): the map, or a list whose keys are `"0"`, … */
+	settings: unknown;
 }
 
 /** What the scan answers: `scan()`'s return, without the parts only a restore needs. */
@@ -76,6 +80,13 @@ export interface ScanResult {
 	readonly columns: ReadonlyMap<string, readonly string[]>;
 	/** Whether the document carries a `settings` object (`is_array($b['settings'])`). */
 	readonly hasSettings: boolean;
+	/**
+	 * The `settings` value as the document carries it, or null (`$b['settings']` in `Restorer` `:484`).
+	 * Read here rather than in the restore because this pass already has the bytes at the cursor, and
+	 * `readValue()` caps it at `MAX_VALUE` — v3's `json_decode()` read the whole file, so a settings
+	 * object too large for that cap is v3's `TOO_LARGE` sentence, not a new one.
+	 */
+	readonly settings: unknown;
 }
 
 export interface ScanOptions {
@@ -574,6 +585,7 @@ export const scanBackupJson = async (
 		columns: new Map<string, readonly string[]>(),
 		seenTables: new Set<string>(),
 		hasSettings: false,
+		settings: null,
 	};
 	const files = { photo: new Set<string>(), attachment: new Set<string>() };
 	const top = new Map<string, unknown>();
@@ -610,10 +622,14 @@ export const scanBackupJson = async (
 					top.set(key, await readValue(pull, 1));
 					continue;
 				}
-				// `settings` among them: structure checked, value not built (see the header). Its presence is
-				// what the restore's warning branch asks, so that much is recorded.
-				if (key === "settings" && kind === 123) {
+				// `settings`: `is_array($b['settings'])` is what the restore's two branches ask, and the
+				// permitted branch hands the value to `import()` — so it is read here, once, where the
+				// bytes already are (S3f).
+				if (key === "settings" && (kind === 123 || kind === 91)) {
 					state.hasSettings = true;
+					state.settings = await readValue(pull, 1);
+					top.set(key, null);
+					continue;
 				}
 				await skipValue(pull, 1);
 				top.set(key, null);
@@ -665,6 +681,7 @@ export const scanBackupJson = async (
 		attachmentFiles: sorts(files.attachment),
 		columns: state.columns,
 		hasSettings: state.hasSettings,
+		settings: state.settings,
 		created_at: scalarText(top.get("created_at")),
 		driver:
 			top.get("driver") === undefined || top.get("driver") === null ? "?" : scalarText(top.get("driver")),

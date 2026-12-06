@@ -36,6 +36,12 @@ export interface Opened {
 	/** Whether the archive carries a `settings` object (`is_array($b['settings'])`). */
 	readonly hasSettings: boolean;
 	/**
+	 * `$b['settings']` as the document carries it — the map `import()` takes (S3f), or a list, which
+	 * `import()` reads as the keys `"0"`, `"1"`, … and ignores, as PHP's `is_array()` does. Null when
+	 * the archive has none, or has one of another JSON type, which `is_array()` also refuses.
+	 */
+	readonly settings: unknown;
+	/**
 	 * The served photos the rows name, sorted byte-wise (`Restorer::inspect()`'s `photoFiles`): S3e's
 	 * restore writes each one, and `originals/index.json` is checked against the same list.
 	 */
@@ -112,6 +118,7 @@ export const openArchive = async (zip: ZipReader, deps: OpenDependencies): Promi
 		warnings,
 		columns: scan.columns,
 		hasSettings: scan.hasSettings,
+		settings: scan.settings,
 		photoFiles: scan.photoFiles,
 		attachmentFiles: scan.attachmentFiles,
 	};

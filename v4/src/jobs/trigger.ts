@@ -16,6 +16,7 @@
 
 import { env } from "cloudflare:workers";
 import { restore } from "../backup/restore-apply";
+import { settingsFor } from "../backup/restore-settings";
 import { effectiveChunk, RestoreUploads } from "../backup/restores";
 import { KNOWN_VERSIONS } from "../db/migrations";
 import { type Sql, statement } from "../db/sql";
@@ -122,6 +123,10 @@ export const confirmDeps = (wiring: Wiring): ConfirmDependencies => ({
 				known: KNOWN_VERSIONS,
 				columns: columnsOf(wiring.sql),
 				media: { data: wiring.blobs, originals: null },
+				// S3f: a worker has no session, so v3's `Services::settings()` answered nobody's
+				// `CurrentUser` here (`spark jobs:work` is a CLI process) — the actor is null, and the
+				// sign-in section's keys are ignored exactly as v3's job ignored them.
+				settings: settingsFor(wiring.sql, () => null),
 			},
 			{
 				settings: options.settings,

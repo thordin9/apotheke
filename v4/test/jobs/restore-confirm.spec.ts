@@ -55,6 +55,8 @@ import {
 import { JobContext, JobRunner } from "../../src/jobs/runner";
 import { columnsOf } from "../../src/jobs/trigger";
 import { type Blobs, INSTALLATION_ID, R2Blobs } from "../../src/platform/blobs";
+import { loadConfig } from "../../src/platform/config";
+import { Secrets } from "../../src/platform/secrets";
 import fixture from "../fixtures/php-restore-finish.json";
 import { MemoryBlobs } from "../helpers/blobs";
 
@@ -313,6 +315,14 @@ it("testARemoteConfirmRunsOnceThroughTheProductionBridge", async () => {
 				known: KNOWN_VERSIONS,
 				columns: columnsOf(sql),
 				media: { data: new MemoryBlobs(), originals: null },
+				// S3f: the queued path's actor is nobody, which is v3's CLI (`restore-settings.ts`).
+				settings: async () => ({
+					config: loadConfig(env),
+					roles: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
+					now: "2026-12-06 03:00:00",
+					secrets: Secrets.create(undefined),
+					actor: null,
+				}),
 			},
 			{
 				settings: options.settings,
