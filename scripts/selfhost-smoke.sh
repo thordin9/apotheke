@@ -266,7 +266,7 @@ say "row content identical across the second boot: no duplicate admin, no rewrit
 # The probe is written to a file and piped in, not passed with -e: its SQL needs single quotes and a
 # single-quoted shell argument cannot carry them.
 
-say "--- client address: two asserted addresses, two buckets, and one shared bucket for none"
+say "--- client address: two asserted addresses are two buckets, and a probe asserting none is a third"
 cat > "$work/address.mjs" <<'ADDRESS_JS'
 // The client address the throttle keys on (plan D158, D516). Run inside the app container: it has
 // fetch, and it reaches the app on loopback.
