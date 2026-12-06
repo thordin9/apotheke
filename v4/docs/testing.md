@@ -41,7 +41,10 @@ attempt the same file read 4,980 ms on sqlite and 5,697 ms on rqlite, within a s
 on a healthy runner) `test/perf/statement-budget.spec.ts` (P7.1, D534: a fresh installation — the
 36-migration chain plus the seed — per driver, and three drivers in one case; 1.3 s per case here) and
 `test/perf/headroom.spec.ts` (P7.5-a, D559: the same fresh installation and seed per driver, one case
-each — 1.3 s on sqlite and 0.6 s on d1 here; its four instrument cases touch no database).
+each — 1.3 s on sqlite and 0.6 s on d1 here; its four instrument cases touch no database) and
+`test/perf/batch-price.spec.ts` (P7.5-b, D564: the same fresh installation and seed per driver,
+then 200 timed iterations of every shape and size — 30 s on sqlite and 23 s on d1 here, which is
+why it takes four deadlines; its three instrument cases touch no database).
 Add yours here with the rest when you join the class.
 
 The line is a measurement, not a rule of thumb: the numbers above are from the runner itself, and the

@@ -226,6 +226,114 @@ v4 has neither the batching nor the cache: every read is its own call, and `batc
 units only. That is the 37 calls / 37 statements this page's table shows, and it is D538's trade
 stated as an inventory rather than as a ratio.
 
+## What a batch costs (P7.5-b)
+
+P7.5-a left exactly one number missing: batching is the only mechanism whose ceiling is big enough in
+calls, and the arithmetic could not price it, because the per-statement cost above was measured with
+one statement per call — it bundles statement execution with trip overhead. This section prices it
+directly. It is a **measurement and a projection**: no batching layer, no cache, nothing under `src`.
+
+The environment, re-declared for this run (D549): Intel **Xeon E3-1270 v6**, 4 vCPU, 8,333,320,192 B
+RAM, **linux 6.12.118** (Debian 13 container), Node **v22.14.0** driving the suite and **22.23.4**
+inside workerd, workerd **1.20261117.1**, rqlited **v10.7.4** (SQLite 3.54.1) on loopback for the
+third driver, load `0.76 / 0.61 / 0.37` at the start. No PHP is involved: this section prices v4's
+calls only, and the projection is against the PHP p95s measured in the table above.
+
+`test/perf/batch-price.spec.ts` issues one real page read (`SELECT name, value FROM settings`) `n`
+times, on each driver, twice: as `n` calls, and as one `batch()` of `n`. 20 warm-up iterations, then
+**200 timed** ones, per shape per size; the warm-up's counts are discarded and the case asserts that
+the sample is exactly 200 iterations, so a timing that silently included the warm-up would red
+(`BATCHPRICE` lines in the job log carry the whole grid).
+
+### The measurement
+
+Per statement, and per batch. `ms/call` is one `all()`; `ms/batch` is one `batch()` carrying `n`
+statements:
+
+| n | sqlite ms/call | sqlite ms/batch | d1 ms/call | d1 ms/batch | rqlite ms/call | rqlite ms/batch |
+|---|---|---|---|---|---|---|
+| 1 | 2.060 | 1.930 | 1.500 | 1.555 | 0.700 | 1.590 |
+| 2 | 1.942 | 0.868 | 1.550 | 0.728 | 0.660 | 0.873 |
+| 3 | 1.905 | 0.763 | 1.320 | 0.502 | 0.718 | 0.623 |
+| 4 | 1.806 | 0.436 | 1.279 | 0.444 | 0.689 | 0.434 |
+| 8 | 1.675 | 0.234 | 1.278 | 0.237 | 0.680 | 0.236 |
+| 16 | 1.691 | 0.152 | 1.273 | 0.150 | 0.703 | 0.125 |
+| 17 | 1.633 | 0.141 | 1.341 | 0.158 | 0.717 | 0.126 |
+| 30 | 1.649 | 0.119 | 1.229 | 0.116 | 0.740 | 0.073 |
+| 37 | 1.637 | 0.124 | 1.325 | 0.111 | 0.720 | 0.062 |
+
+The `ms/batch` column is a whole batch's latency divided by its statements; the batch's own latency is
+that column times `n` — one statement costs 1.9 ms on sqlite, and a batch of 37 costs **4.575 ms**,
+i.e. **0.124 ms a statement**, against **60.555 ms** for the same 37 statements issued one at a time.
+The floor under a batch is real and flat: one statement in a batch costs about the same as a lone call
+(1.930 against 2.060 ms on sqlite), and the batch's cost is nearly constant from 8 to 37 statements.
+The one-at-a-time figure here reads the ten settings rows, so it sits at the high end of the
+`0.8-1.5 ms` per statement the decomposition above measured across four pages - the same quantity,
+measured on one query rather than averaged over a page's mix.
+
+The three drivers rank as their transport does — rqlite's loopback HTTP is the cheapest per call
+(0.700 ms), the Durable Object's RPC the next (1.500 ms), and d1's emulated binding sits between
+(1.325–1.500 ms) — but **batching flattens them**: at 37 statements, 4.575 / 4.100 / 2.310 ms, all
+within 2× of each other where the one-at-a-time costs span 26.7 to 60.6 ms.
+
+### The dependency-constrained grouping
+
+A batching layer cannot merge reads whose binds come from an earlier result. `test/perf/batch-price.spec.ts`
+runs each request through the same wrapper P7.1's budget uses, then groups the trace: a batch closes
+when the next statement's binds are not yet available. The declared edges are only these —
+`SELECT id, password_hash, session_epoch FROM users WHERE id = ?` (`src/session/store.ts:214-219`) and
+`SELECT id, username, role, status, password_hash, session_epoch FROM users WHERE id = ?`
+(`src/auth/users.ts:122`) both read by the uid that comes out of the session row:
+
+| request | statements | groups | calls | dependency edges | forced single-statement groups |
+|---|---|---|---|---|---|
+| `GET /` | 37 | **4, 3, 30** | **3** | 4←3, 7←6, 10←6 | 0 |
+| `GET /item/{id}` | 24 | **4, 3, 17** | **3** | 4←3, 7←6, 10←6 | **0** |
+
+**Identical on all three drivers.** Three calls, not one: the session row is read twice because the
+sign-in bootstrap runs twice (P7.5-a's finding), and the second pass's uid reader waits on the
+*second* session read, so the first group closes after the session pair and the second after the
+second pair. That is the honest ceiling of a dependency-constrained layer over this trace — the
+headroom section's "36 calls → 1" was the ceiling without that constraint, and this is the one with it.
+
+### The projection, and its verdict
+
+Floor (**4.8 ms**, v4's zero-statement `/healthz` through `wrangler dev`) plus each group at its own
+measured batch latency, against PHP's `12.7` ms (list) and `6.8` ms (detail). **This is a projection,
+not a measurement**: it assumes the page's non-database work is the floor and that batches add on top
+of it, and it uses the sqlite floor for all three drivers because that is the only floor a page was
+measured with.
+
+| request | driver | floor | groups (batch ms) | projected | PHP | ratio | 1.5× (19.05 / 10.2 ms) |
+|---|---|---|---|---|---|---|---|
+| `GET /` | sqlite | 4.8 | 1.745 + 2.290 + 3.575 | **12.41 ms** | 12.7 | **0.98×** | inside |
+| `GET /` | d1 | 4.8 | 1.775 + 1.505 + 3.465 | **11.55 ms** | 12.7 | **0.91×** | inside |
+| `GET /` | rqlite | 4.8 | 1.735 + 1.870 + 2.190 | **10.60 ms** | 12.7 | **0.83×** | inside |
+| `GET /item/{id}` | sqlite | 4.8 | 1.745 + 2.290 + 2.395 | **11.23 ms** | 6.8 | **1.65×** | **over** |
+| `GET /item/{id}` | d1 | 4.8 | 1.775 + 1.505 + 2.685 | **10.77 ms** | 6.8 | **1.58×** | **over** |
+| `GET /item/{id}` | rqlite | 4.8 | 1.735 + 1.870 + 2.140 | **10.55 ms** | 6.8 | **1.55×** | **over** |
+
+**The list lands inside 1.5× on every driver; the detail does not, by 0.35 to 1.03 ms.** So batching
+is a mechanism that would close the *list* half of §5's claim and miss the other half — and §5's claim
+is both pages, so **the claim still fails.** Nothing here is tuned to reach it: the sizes are the
+groups' sizes, the cost is the measured cost of those groups, and the threshold is the plan's.
+
+The detail is the hard half for a reason the numbers state: PHP answers it in 6.8 ms, and v4's own
+zero-statement floor is 4.8 ms, so 1.5× leaves 5.4 ms for *everything* the request does with the
+database — where its three dependency-constrained groups cost 6.4 ms at best. The room is smaller
+than the number of groups the trace forces.
+
+Two limits on the projection, stated rather than buried. `Sql.batch()` returns `StatementResult[]`
+(`changes`, `lastRowId`), not rows, so this prices the **trip** a rows-returning batch would need (v3's
+`Writes::rowsMany()` is the shape); the interface would have to grow before a layer could use it. And
+the floor is one driver's, in one environment — the projection is evidence for a decision, not an
+operations figure.
+
+**What this settles.** Two mechanisms have now been priced against §5's claim: a duplicate-read cache
+cannot reach it (P7.5-a, by arithmetic), and batching reaches the list and not the detail (this
+section, by measurement plus projection). Performance is therefore a **post-merge project** with two
+refuted mechanisms behind it, and whether to build the layer is Stathis's call, not this slice's.
+
 ## If this is re-run
 
 Re-run the harness rather than quoting this page: a table is only true for the build and the machine
