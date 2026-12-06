@@ -66,7 +66,7 @@ beforeAll(async () => {
 });
 
 describe("every route in the table", () => {
-	it("answers one of the surface's answers, and the 2xx rows are exactly /login and the preflight", () => {
+	it("answers one of the surface's statuses, and the 2xx rows are exactly the ones it names", () => {
 		const answered = new Set<number>();
 		const twoHundreds: string[] = [];
 		for (const { route, path, response } of requests) {
@@ -76,6 +76,13 @@ describe("every route in the table", () => {
 				twoHundreds.push(`${route.method} ${path}`);
 				if (route.method === "OPTIONS" && isApi(path)) {
 					// The CORS preflight: answers no data and needs no session.
+					expect(response.status).toBe(204);
+					continue;
+				}
+				if (route.name === "upload/check") {
+					// P7.3: the forward-auth probe answers 204 to a signed-out request when sign-in is
+					// off (this spec's config), as v3's gate does — and its /api refusal is only for a
+					// request whose `X-Forwarded-Uri` says so, which this one does not carry.
 					expect(response.status).toBe(204);
 					continue;
 				}
@@ -90,6 +97,7 @@ describe("every route in the table", () => {
 				expect(
 					[
 						"login",
+						"health",
 						"api/v1/session",
 						"api/v1/openapi.json",
 						"api/v1/branding",
@@ -114,6 +122,8 @@ describe("every route in the table", () => {
 		// `/brand/{file}` is not here: the sampled path is the pattern, which is not one of the eight
 		// names and therefore 404s, as the media rows' sampled paths do.
 		expect(twoHundreds.filter((row) => !row.startsWith("OPTIONS "))).toEqual([
+			// P7.3: `/health` first in the table, and its GET is the only row (PHP declares no HEAD).
+			"GET /health",
 			"GET /theme.css",
 			"GET /labels.css",
 			"GET /manifest.webmanifest",
@@ -137,7 +147,7 @@ describe("every route in the table", () => {
 			const type = response.headers.get("content-type") ?? "";
 			const label = `${route.method} ${path} ${response.status}`;
 			if (response.status === 204) {
-				// No body: the preflight.
+				// No body: the preflight, and P7.3's `/upload/check` (`EmptyBody::untype()`).
 				expect(type, label).toBe("");
 				continue;
 			}
@@ -155,8 +165,13 @@ describe("every route in the table", () => {
 				// nothing to sniff (captured: `test/fixtures/php-branding.json`, `/brand/evil.php`).
 				// S6b.3: `/backup/restore/check` answers 401 with no body and no Content-Type at all —
 				// v3 sets the status on an empty `Response` (BackupController::check, `:147-160`).
+				// P7.3: `/upload/check` too — its 401 sets the status on an empty response, and v3's
+				// capture (`php-upload-check.json`, `signedOut`) carries no Content-Type either.
 				expect(
-					label.includes("/media/") || label.includes("/brand/") || label.includes("/backup/restore/check"),
+					label.includes("/media/") ||
+						label.includes("/brand/") ||
+						label.includes("/backup/restore/check") ||
+						label.includes("/upload/check"),
 					label,
 				).toBe(true);
 				continue;
@@ -164,6 +179,11 @@ describe("every route in the table", () => {
 			if (type === "text/html; charset=UTF-8") {
 				// The page answers: /login and the 404/405 error pages. /api never renders one.
 				expect(isApi(path), label).toBe(false);
+				continue;
+			}
+			// P7.3: `/health` answers v3's JSON document, `application/json` with no charset.
+			if (route.name === "health") {
+				expect(type, label).toBe("application/json");
 				continue;
 			}
 			// S1.4: the session read answers JSON, not problem+json, and only under /api.

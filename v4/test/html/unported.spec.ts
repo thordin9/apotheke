@@ -30,6 +30,11 @@ const unported = ROUTES.filter(
 		!["theme.css", "labels.css", "manifest.webmanifest", "favicon.ico"].includes(route.name) &&
 		!route.name.startsWith("brand/") &&
 		route.name !== "backup/restore/check" &&
+		// `/health` and `/upload/check` answer since P7.3 (D545, D547): v3's JSON document and the
+		// forward-auth probe. `/healthz` was already excluded above — it is the entrypoint's, and
+		// `/health` is the alias that goes through the chain.
+		route.name !== "health" &&
+		route.name !== "upload/check" &&
 		(route.permission === "none" || route.permission === "public"),
 );
 
@@ -41,11 +46,12 @@ const sample = (pattern: string): string =>
 		.join("/")}`;
 
 describe("the unported page routes", () => {
-	it("are still a non-trivial list", () => {
-		// Guards against the assertion below going vacuous if the filter above stops matching. The
-		// bound is 2: D200 ported five of the nine rows this filter matched (the branding paths) and
-		// S6b.3 the backup check, so what is left is `/health`, `/register` and `/upload/check`.
-		expect(unported.length).toBeGreaterThan(2);
+	it("is exactly the one route no slice has ported", () => {
+		// Guards against the assertion below going vacuous if the filter above stops matching, and
+		// pins the count rather than a bound: D200 ported five of the nine rows this filter matched
+		// (the branding paths), S6b.3 the backup check, and P7.3 `/health` and `/upload/check`, so
+		// exactly one is left — `/register`, which P7.4 ports.
+		expect(unported.length).toBe(1);
 		expect(unported.map((route) => route.name)).toContain("register");
 	});
 

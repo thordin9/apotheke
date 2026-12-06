@@ -49,7 +49,7 @@ for gen in gen-html-fixtures gen-session-fixture gen-claim-fixture gen-security-
            gen-taxonomy-fixture gen-favourites-fixture gen-item-fixture \
            gen-item-form-fixture gen-save-fixture gen-undo-fixture \
            gen-security-writes-fixture gen-theme-fixture gen-import-web-fixture gen-import-job-fixture \
-           gen-parity-fixture; do
+           gen-parity-fixture gen-upload-check-fixture; do
   echo "== $gen"
   bash "v4/scripts/$gen.sh"
 done

@@ -16,8 +16,8 @@
 //
 //   * the install page — status, the kept headers, and the body bytes;
 //   * the settings steps — the export before, the save's 303 and Location, the export after, the page;
-//   * the probes — `/healthz` and `/health`, which are the one place v4's answer is deliberately its
-//     own (see `DECLARED`);
+//   * the probes — `/healthz` and `/health`: `/healthz` is v4's own contract, and `/health` is v3's
+//     answer exactly (P7.3 ported it, so the finding that excused it is gone);
 //   * the core pair — the two probes and the three spellings of one original's URL.
 //
 // `DECLARED` is every difference that remains, with the reason and the evidence for it. It is not a
@@ -118,22 +118,24 @@ const fixture = fixtureJson as unknown as {
 };
 
 /**
- * Every difference that remains between PHP's answers and v4's, with its reason. Three kinds, and the
+ * Every difference that remains between PHP's answers and v4's, with its reason. Two kinds, and the
  * kind is part of the entry so a reader can tell a decision from a defect at a glance:
  *
  *   * `decision` — v4 answers something else on purpose, and a document says why;
- *   * `transport` — the PHP development server's own headers, which no application can send;
- *   * `finding` — a difference that looks like a defect, reported to the plan with its evidence and
- *     pinned here so it cannot quietly become the expected answer. An entry whose diff disappears
- *     fails this case: that is how a repair gets noticed.
+ *   * `transport` — the PHP development server's own headers, which no application can send.
+ *
+ * A third kind, `finding`, carried `/health`'s 501 through P7.2 so a defect could not quietly become
+ * the expected answer, and each of its entries named the condition that would delete it. P7.3 met
+ * that condition — the route is ported and this case compares its body — so the finding and its eight
+ * entries are gone (D544). A new finding kind is a type change here, which is the point: it is a
+ * reader's decision, not a list entry.
  */
 interface Declared {
-	readonly kind: "decision" | "transport" | "finding";
+	readonly kind: "decision" | "transport";
 	readonly why: string;
 }
 
 const decision = (why: string): Declared => ({ kind: "decision", why });
-const finding = (why: string): Declared => ({ kind: "finding", why });
 
 /** v4's `/healthz` contract: the entrypoint's own answer (`src/index.ts:71-75`, `adapters.md:28`). */
 const PROBE_DECISION =
@@ -141,14 +143,6 @@ const PROBE_DECISION =
 	'before the router and the filter chain, and `v4/docs/adapters.md:28` says so ("/healthz always 200, never ' +
 	'touches a database"). PHP answers text `ok` through the chain, with the security headers and ' +
 	"`x-apotheke-version` that chain adds.";
-
-/** The one route the recorder found unported, with the rows that say so. */
-const HEALTH_FINDING =
-	"FINDING (reported with P7.2, repair not in this slice): `/health` is still the 501 refusal. " +
-	"`src/http/routes.generated.ts:27` carries `HealthController::health` with permission `none`, and " +
-	'`src/http/router.ts` has no handler for it, so PHP\'s `{"status":"ok","version":"4.0.0-dev"}` has no ' +
-	"v4 answer; v4 sends problem+json `route.not_implemented` naming the handler. This entry must be deleted, " +
-	"and the case made to compare the body, when the route is ported.";
 
 const DECLARED: Readonly<Record<string, Declared>> = {
 	body: decision(PROBE_DECISION),
@@ -159,14 +153,6 @@ const DECLARED: Readonly<Record<string, Declared>> = {
 	"headers.x-content-type-options": decision(PROBE_DECISION),
 	"headers.x-frame-options": decision(PROBE_DECISION),
 	version: decision(PROBE_DECISION),
-	health_status: finding(HEALTH_FINDING),
-	"health_headers.content-type": finding(HEALTH_FINDING),
-	"health_json.code": finding(HEALTH_FINDING),
-	"health_json.detail": finding(HEALTH_FINDING),
-	"health_json.status": finding(HEALTH_FINDING),
-	"health_json.title": finding(HEALTH_FINDING),
-	"health_json.type": finding(HEALTH_FINDING),
-	"health_json.version": finding(HEALTH_FINDING),
 };
 
 /** Where two answers part, as a window around the first byte that differs — a diff a human reads. */
@@ -455,8 +441,11 @@ describe("the recorded sequence, PHP's answers against v4's", () => {
 		const measured = Object.keys(diff(phpProbe, v4Probe)).map((key) =>
 			key.startsWith("healthz.") ? key.slice(8) : key,
 		);
-		// Every difference the probes have must be declared; nothing else may differ.
+		// Every difference the probes have must be declared; nothing else may differ. `/health` is no
+		// longer among them: it is v3's answer, body and all (P7.3).
 		expect(measured.sort()).toEqual(Object.keys(DECLARED).sort());
+		expect(v4Probe.healthz.health_status).toBe(200);
+		expect(v4Probe.healthz.health_json).toEqual(fixture.healthz.health_json);
 		// And v4's own probe contract, stated rather than implied.
 		expect(v4Probe.healthz.status).toBe(200);
 		expect(JSON.parse(v4Probe.healthz.body)).toMatchObject({ ok: true });
@@ -472,9 +461,11 @@ describe("the core pair, PHP's answer against v4's", () => {
 		// The three spellings of an original's URL agree exactly — status, body and type: v4 answers a
 		// file path it has no file for the way the PHP server does, `Not found` in `text/plain`.
 		expect(diff(fixture.core.originals, core.originals)).toEqual({});
-		// The probes are the two answers the sequence case declares, so only their contract is
-		// asserted here: the divergence is named once, in `DECLARED`, and stays named while it is true.
+		// `/healthz` is v4's own contract, named once in `DECLARED`; `/health` is v3's own answer now,
+		// so the core pair compares it whole rather than reading it as a contract.
 		expect(core.healthz.status).toBe(200);
 		expect(JSON.parse(core.healthz.body)).toMatchObject({ ok: true });
+		expect(core.health.status).toBe(fixture.core.health.status);
+		expect(core.health.body).toBe(fixture.core.health.body);
 	});
 });

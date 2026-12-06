@@ -155,6 +155,16 @@ then:
 - **`/healthz` and `/readyz` are answered before the chain**, in `src/index.ts`. `/healthz` is the
   container probe (§11 rule 7) and must answer 200 whatever a filter thinks of the Host header; the
   legacy `/health` alias goes through the chain like any other route.
+- **`/health` answers v3's document, and `/upload/check` its four statuses (P7.3).** `/health` is
+  `HealthController::health`: `{"status":"ok","version":"…"}` as `application/json` with
+  `Cache-Control: no-store`, or — when one `SELECT 1` through the request's `Sql` throws — the
+  bodiless 500 v3 answers when its connection service does. Its body is compared with PHP's own in
+  `test/parity/parity-recorder.spec.ts`, because that case already captured it. `/upload/check` is
+  the forward-auth probe the FrankenPHP image asks before reading a body over 64 KiB: 204 for a
+  signed-in request (whatever its role) or when sign-in is off, 401 for nobody, and — for a request
+  whose `X-Forwarded-Uri` names an `/api` path — the API's problem+json: 413 `upload.too_large` when
+  `X-Apotheke-Body-Length` is a decimal over 64 KiB, else 401 `auth.required`. It starts no session,
+  and every answer is compared with `test/fixtures/php-upload-check.json`.
 - **The four `/api/v1` session routes answer (S1.4).** `GET /api/v1/session`, `POST`, `DELETE` and
   `GET /api/v1/me` are `SessionController`'s, ported: the same `attemptSignIn()` as `/login` (one
   implementation, because v3 has one), the same cookie session, and the API's own CSRF rule

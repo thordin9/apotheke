@@ -1,0 +1,159 @@
+{
+	"generatedBy": "v4/scripts/gen-upload-check-fixture.sh",
+	"php": "8.4.4",
+	"note": "v3's answers to GET /upload/check (modules/Core/Controllers/UploadCheckController.php:29-60), captured over HTTP from a migrated and seeded SQLite install. `signedOut` is nobody, `signedIn` the admin, `signedInViewer` a viewer without the `backup` permission (204: only \"Not signed in\" is a 401). The `api*` answers carry X-Forwarded-Uri naming an /api path — `apiTooLarge` with a query, which v3 splits off — and X-Apotheke-Body-Length naming the declared size: 100000 is over, 65537 is over by one, 65536 is at the bound (401), absent and `1e5` are not decimals (401). `apiSignedIn` is a signed-in request that declares an /api URI and a large body: the gate answers 204 before the /api branch. `pageTooLarge` is a page path with a large declared length — the length is only asked about under /api. Every transport header (date, host, connection, x-powered-by), content-length and the Set-Cookie value are dropped; `setCookie` records whether one was sent, and none of these answers starts a session.",
+	"sources": {
+		"modules/Core/Controllers/UploadCheckController.php": "151426e0d1eb79f622b17767663d2b93b179a67097ae9bd1d0d9a213211e794b",
+		"modules/Core/Http/ApiResponse.php": "7876ed60ea917172758c6f7ae9893f81d7b2159acc590c200436e833d1397291",
+		"modules/Core/Http/ApiSecurityPolicy.php": "7f43e1ed7b268d0ff7d88d1a47406e56d633c5ed1b6c03a2a0be00c3053dc11a",
+		"modules/Core/Http/Cors.php": "61f9bd1373f2bbf827ee0dfb3fbb3243e5d7f9027a3504de98046c16556ae921",
+		"modules/Core/Http/EmptyBody.php": "1c3243205bd07af45f7c543b6bc5872d617b9fa4cfeb61f4f28dd4e6301d3033",
+		"modules/Core/Http/SecurityPolicy.php": "406a9cf49000d3b89db109ae3aed2555fc15fab3d54df2a83e7eebc7965747dd",
+		"modules/Auth/PermissionCheck.php": "a1c05d0434851eb936c0e5b9b052cb585f46c6b1217588c286ec26ff0fcd4d05",
+		"modules/Auth/CurrentUser.php": "1066ebaf9ae7ef5abdaccd9b036d46429a6c4ad69a79edfa32fc9fcc3dd62ee9",
+		"modules/Auth/Filters/PermissionFilter.php": "a2fba8ef175a6ed484c89068d438a731ffc453ea70b4b2011937a8a93d3657de",
+		"modules/Auth/RoleRepository.php": "0cc25142478703797ec209c5d7e11106b05e92a8ba1db95e2cb575affae990f7",
+		"modules/Settings/SettingsService.php": "1f7c398352e0b42afc4a4883c1f31c56730f25955b7220796d9a927495ad7272",
+		"modules/Settings/SettingsSchema.php": "1fbf2e17ce207bfa98ab80d28d6768fc6eb8489f041fa1dd830d99e99a8fda38",
+		"app/Config/Routes.php": "28cc0963a509d6034b632acbc1b00629cb33421342cd75dc2a2b17e25f5257ec",
+		"app/Config/Filters.php": "0436f74496fd88f003eeffcf7a4a4d3eabcba41ca657717feb4c5180f1c8e801"
+	},
+	"answers": {
+		"signedOut": {
+			"status": 401,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"signedIn": {
+			"status": 204,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"signedInViewer": {
+			"status": 204,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"apiTooLarge": {
+			"status": 413,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"cross-origin-opener-policy": "same-origin",
+				"cross-origin-resource-policy": "same-site",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Content Too Large\",\"status\":413,\"detail\":\"A request body over 64 KiB needs a signed-in session.\",\"code\":\"upload.too_large\"}"
+		},
+		"apiAtLimit": {
+			"status": 401,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"cross-origin-opener-policy": "same-origin",
+				"cross-origin-resource-policy": "same-site",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+		},
+		"apiOverByLimit": {
+			"status": 413,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"cross-origin-opener-policy": "same-origin",
+				"cross-origin-resource-policy": "same-site",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Content Too Large\",\"status\":413,\"detail\":\"A request body over 64 KiB needs a signed-in session.\",\"code\":\"upload.too_large\"}"
+		},
+		"apiNoLength": {
+			"status": 401,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"cross-origin-opener-policy": "same-origin",
+				"cross-origin-resource-policy": "same-site",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+		},
+		"apiNotDecimal": {
+			"status": 401,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+				"content-type": "application/problem+json",
+				"cross-origin-opener-policy": "same-origin",
+				"cross-origin-resource-policy": "same-site",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff"
+			},
+			"body": "{\"type\":\"about:blank\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Sign in first.\",\"code\":\"auth.required\"}"
+		},
+		"apiSignedIn": {
+			"status": 204,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"expires": "Thu, 19 Nov 1981 08:52:00 GMT",
+				"pragma": "no-cache",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		},
+		"pageTooLarge": {
+			"status": 401,
+			"setCookie": false,
+			"headers": {
+				"cache-control": "no-store",
+				"content-security-policy": "default-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+				"referrer-policy": "same-origin",
+				"x-content-type-options": "nosniff",
+				"x-frame-options": "SAMEORIGIN"
+			},
+			"body": ""
+		}
+	}
+}

@@ -79,8 +79,10 @@ import { UndoTokens } from "../undo/tokens";
 import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
 import { emptyFormPost, formBody } from "./form";
+import { healthHandler } from "./health";
 import { problem } from "./problem";
 import { allowedMethods, catchAllRoute, effectiveMethod, matchRoute } from "./route-table";
+import { uploadCheckHandler } from "./upload-check";
 
 /** What the router needs from the app's configuration (§11) and its settings row (§5 S1.1). */
 export interface RouterConfig {
@@ -190,6 +192,13 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// byte for byte, which is what v3's `ApiController::openapi()` does.
 	["\\Apotheke\\Core\\Controllers\\ApiController::openapi", openapi],
 	["\\Apotheke\\Core\\Controllers\\ConsentController::accept", consentHandler],
+	// P7.3, D545: `/health` (`routes.generated.ts:27`) — v3's JSON document, or the bodiless 500 when
+	// the database cannot be reached. It is NOT `/healthz`: that one is the entrypoint's and never
+	// touches a database (§11 rule 7).
+	["\\Apotheke\\Core\\Controllers\\HealthController::health", healthHandler],
+	// P7.3, D547: `/upload/check` (`routes.generated.ts:85`, HEAD `:161`) — the forward-auth probe the
+	// FrankenPHP image asks before reading a body over 64 KiB. No session, no body.
+	["\\Apotheke\\Core\\Controllers\\UploadCheckController::check", uploadCheckHandler],
 	// P1 S1.9, D489: `POST /theme` (`view`) — the menu's Auto / Light / Dark, D475's last orphan.
 	// The form is on every page (`html/menu.ts`), and the cookie it sets is what makes the NEXT
 	// document render in that theme before first paint.

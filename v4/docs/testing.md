@@ -72,9 +72,12 @@ for the rest). The first of those compares every header of every answer and then
 wall time is the work, not the shape; the slice's first CI run is what confirms the classification, as
 it was for S5c-1.
 
-## Where the eleven oracles come from (D36)
+## Where the oracles come from (D36)
 
-The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Eleven generators make them:
+The fixtures under `test/fixtures/` are v3's own answers, captured over HTTP. Thirty-four generators make
+them — the set is `package.json`'s `fixtures:check`, compared with `fixtures-capture.sh` by
+`scripts/check-capture-list.mjs` so the two lists cannot drift (D296, D345), and the older list this
+paragraph used to carry had drifted to "eleven" — including:
 the golden pages, the session, claim and security fixtures, permissions, `/api/v1`, the account page,
 branding, the stored backups, the restore uploads — since S3a, `gen-restores-fixture.sh`, which pins the
 chunk size with the server's own ini so the fixture does not record this box's `php.ini` — and the restore
