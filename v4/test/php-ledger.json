@@ -1941,9 +1941,9 @@
    "path": "tests/Unit/ParityRecorderTest.php",
    "methods": 6,
    "dataProviders": 0,
-   "state": "scheduled",
-   "target": "P7",
-   "note": "the parity recorder's allowlist and diffing (G7)",
+   "state": "ported",
+   "target": "v4/test/parity/parity-recorder.spec.ts",
+   "note": "P7.2 (D540): v3's differential recorder ported as the third target beside the golden pages and php-api.json — `test/parity/recorder.ts` keeps `tests/parity/recorder.php`'s allowlist parser and its refusals, its CSRF normalisation, its header filter and its recursive diff, and the six cases are v3's own six: the four-quirk allowlist, the file that drops I-3, the normalisation, the diff, and the two recorded pairs. `php-parity.json` is the PHP app's own answers to the same step list (`gen-parity-fixture.sh`, 4 sources hashed), so the sequence compares status, the kept headers and the body bytes — the install page, `/healthz`, `/health`, the export before and after a settings save, the saved page, and the three spellings of one original's URL. Two of v3's snapshot fields are not captured and the recorder names them: `files` and `db` walk the PHP data directory, and v4 has none — that state is pinned by schema-parity and seed-parity instead.",
    "kind": "retired"
   },
   {

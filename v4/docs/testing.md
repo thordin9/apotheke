@@ -101,6 +101,30 @@ on `main` until cutover, and nothing in this gate ever depended on it. What it a
 `test/php-ledger.json` gives every retired path one destination, and names the 14 `.php` that survive
 under `tests/` plus the 10 capture-side ones under `v4/` (D37, below).
 
+## A third target: the recorder, not a page and not a route (P7.2, D540)
+
+The golden pages answer *what one screen renders*; `php-api.json` answers *what one route answers*.
+Neither says whether a **session** behaves the same, and that is what `test/parity/parity-recorder.spec.ts`
+measures: v3's `tests/parity/recorder.php` (`5d65939e^`) run as a sequence, against PHP and against v4,
+differenced.
+
+`test/parity/recorder.ts` is the instrument — v3's allowlist parser and its refusals, its CSRF
+normalisation, its header filter and its recursive diff — and `test/parity/allowlist.yml` is v3's own
+file, four entries, unchanged. `php-parity.json` is the PHP app's answers to the same steps
+(`gen-parity-fixture.sh`, four sources hashed).
+
+Every difference that remains is in `DECLARED`, with its kind and its reason: a `decision` is v4
+answering something else on purpose and a document saying so, a `transport` is a header the PHP
+development server adds and no application can, and a `finding` is a difference that looks like a defect
+and is reported to the plan. An entry that stops being true **fails** the case, so the list can only
+shrink by being read — and it is not a widened allowlist: v3's four quirks stay exactly as v3 wrote them.
+
+Two findings stand in that list at the head this was written on, and both are the plan's to bind:
+`/health` is still the 501 refusal (`src/http/routes.generated.ts:27` names the handler and
+`src/http/router.ts` has none), and the empty list's filter block is indented ten spaces more than
+PHP's (`install.html`, one run of spaces at offset 10,558, and nothing else — the case proves that by
+collapsing whitespace runs).
+
 ## The gate is PHP-free, and stays that way (D36)
 
 `npm run workflows:check` fails if any workflow that can gate `experimental-v4` gains
