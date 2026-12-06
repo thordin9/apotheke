@@ -148,9 +148,22 @@ backup below matters more than the upgrade.
 ## Backup and restore
 
 The backup of record is the app's own ZIP export, from the UI. It is the same format v3 uses, and it
-is the only thing restore accepts. `/login` and `/account` render, but the export itself
-(`GET /backup.zip`, `BackupController::download`) is not ported to v4 yet — a signed-in role with
-`backup` gets `501` `route.not_implemented` — so it is not reachable from this stack. See item 6.
+is the only thing restore accepts. `GET /backup.zip` answers: sign in as the seeded admin, and the
+download is a complete archive (`attachment; filename="apotheke-backup-<Y-m-d-His>.zip"`, generated
+in full before the response starts). The smoke takes one on both compose files on every run.
+
+**Restore uploads and checks a ZIP, but does not apply it yet.** `POST /backup/restore` stores the
+upload and runs the dry run — the page lists the tables, the photo count and any warnings — and
+`POST /backup/restore/confirm` queues the job. The job then stops at the archive's settings: v3
+restores a backup's settings when the account holds `settings`, and v4 has no settings importer, so
+the run answers a failed job and **nothing is replaced** (which is the first property to want from a
+failed restore). An account without `settings` — an editor — takes v3's warning branch instead and
+the restore applies; a fresh install has one account, and it is an admin.
+
+So today: **the ZIP is your backup of record, and the volume is what restores you.** Take the ZIP,
+and keep the volume (or the rqlite node-level backup below). The restore clause is a known stop,
+printed by the smoke on every run with the slice that owns it, and it applies nothing rather than
+half-applying something.
 
 For rqlite operators, a node-level extra (not a second product format):
 
@@ -241,8 +254,8 @@ Stated plainly, because a self-host promise that hides its edges is worse than n
    `/settings/roles/{key}`, `/settings/roles/{key}/delete`) creates a role, saves its name and
    permissions, and deletes a custom role into the one its accounts move to — `RoleAdmin`'s rules, the
    last-manager check included, so removing the last way to manage users is refused `409`. The
-   settings form (`POST /settings/security`, `…/reset`, `POST /settings/password`) still answers
-   `501`.
+   settings form answers since S1.8: `POST /settings/security`, `POST /settings/security/reset` and
+   `POST /settings/password` save, reset and change the password.
    Since S1.5 the account page answers as well: `GET /account` is `200` for a signed-in account (the
    route's permission is `self`), `303` to `/login` for a visitor or a guest-browsing one, and `403`
    with v3's "your role does not allow this" sentence for the anonymous admin of a sign-in-off
@@ -268,10 +281,17 @@ Stated plainly, because a self-host promise that hides its edges is worse than n
 
 ## Where the automation lives
 
-`scripts/selfhost-smoke.sh` asserts the boot half of this page — `/healthz`, `/readyz`, the
-container healthchecks, and a second boot that changes no seeded row — run by CI against **both**
-compose files. The sign-in walkthrough above is not asserted there; the page and API answers are
-pinned by the suite's captures from v3 instead (S1.1–S1.5, `test/fixtures/php-*.json`).
+`scripts/selfhost-smoke.sh` runs against **both** compose files in CI, on a clean state, and
+asserts more than the boot: `/healthz`, `/readyz`, the container healthchecks, a second boot that
+changes no seeded row (the admin, the 64 settings, the seed stamp **and the starter locations and
+categories**), the seeded admin signing in, an item created through the form, `GET /backup.zip`, the
+restore upload and its dry run, and — after `docker compose restart` of both services — the item read
+back out of the volume through the selected driver. Two clauses are named on stdout rather than
+skipped: uploading a photo (the POSTs wait on the image codec, plan S2.2g) and the restore's
+completion (the job stops at the archive's settings import, as above).
+
+The narrower page and API answers are pinned by the suite's captures from v3 instead
+(`v4/test/fixtures/php-*.json`).
 
 ```sh
 # from the repository root; the compose file is the argument
