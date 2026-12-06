@@ -254,10 +254,14 @@ say "row content identical across the second boot: no duplicate admin, no rewrit
 #
 # A Worker is handed no peer address, so the address exists only because a fronting proxy asserted
 # it (v4/docs/self-host-workerd.md). What is asserted here is the property that page promises: two
-# asserted addresses are two buckets, and a request asserting none lands in the single shared one.
-# The shared bucket's *consequence* — thirty attempts refuse the thirty-first for everybody — is
-# measured in v4/test/session/throttle-address.spec.ts rather than here: thirty real attempts are
-# thirty bcrypt verifies, and this script's job is the wiring, not the arithmetic.
+# asserted addresses are two buckets, so one client's thirty failures cannot spend another's budget.
+#
+# What is NOT asserted here, and why: the *shared* bucket. On this stack `wrangler dev` asserts
+# `cf-connecting-ip: 127.0.0.1` for a request that carries none — measured in the first run of this
+# step (47594537324, job 145908366765, where the third probe's key was sha256("127.0.0.1")'s first
+# 32 hex digits) — so "no header at all" is not reachable through the built stack. The shared bucket
+# and its consequence (thirty attempts refuse the thirty-first for everybody) are asserted in
+# v4/test/session/throttle-address.spec.ts, where the runtime cannot supply the header.
 #
 # The probe is written to a file and piped in, not passed with -e: its SQL needs single quotes and a
 # single-quoted shell argument cannot carry them.
@@ -343,14 +347,33 @@ const query = async (sql) => {
 
 const rows = await query("select id, client from auth_attempts where kind = 'login_address' order by id");
 const got = rows.map((r) => String(r.client));
-const want = [key(A), key(B), key("")];
-if (JSON.stringify(got) !== JSON.stringify(want)) {
-	fail("address buckets are " + JSON.stringify(got) + ", wanted " + JSON.stringify(want));
+if (got.length !== 3) fail("three attempts wrote " + got.length + " address rows, wanted 3: " + JSON.stringify(got));
+// The two asserted addresses are exactly their own buckets. This is the assertion with teeth: if the
+// request path stopped carrying the header, or the throttle stopped reading it, the two probes would
+// collapse into one key and this fails.
+if (got[0] !== key(A) || got[1] !== key(B)) {
+	fail("the asserted addresses are not their own buckets: got " + JSON.stringify(got.slice(0, 2)) + ", wanted " + JSON.stringify([key(A), key(B)]));
 }
-if (new Set(got).size !== 3) fail("three attempts wrote " + new Set(got).size + " distinct buckets, wanted 3");
-const shared = rows.filter((r) => String(r.client) === key("")).length;
-if (shared !== 1) fail("the headerless attempt wrote " + shared + " rows in the shared bucket, wanted 1");
-console.log(JSON.stringify({ attempts: rows.length, distinct_buckets: new Set(got).size, shared_key: key("") }));
+// The third probe asserts no address itself, and the two outcomes are different facts:
+//
+//   * `wrangler dev` — what the skeleton image runs — supplies `cf-connecting-ip: 127.0.0.1` on a
+//     request that carries none (measured: run 47594537324, compose job 145908366765, where this key
+//     was sha256("127.0.0.1")'s first 32 hex digits), so the shared bucket is NOT reachable on this
+//     stack and the unit job asserts it instead;
+//   * on a stack where nothing asserts an address, the probe lands in the shared bucket keyed on "".
+//
+// Both are a third, distinct bucket, and that is what is required here: every client with its own
+// address has its own budget.
+const shared = key("");
+const third = got[2];
+if (new Set(got).size !== 3) fail("three attempts wrote " + new Set(got).size + " distinct buckets, wanted 3: " + JSON.stringify(got));
+console.log(
+	JSON.stringify({
+		attempts: rows.length,
+		distinct_buckets: new Set(got).size,
+		third: third === shared ? "shared (nothing asserted an address)" : "asserted by the runtime, not by the probe",
+	}),
+);
 ADDRESS_JS
 compose exec -T -e SMOKE_DRIVER="$default_driver" apotheke \
 	node --experimental-sqlite --input-type=module < "$work/address.mjs"

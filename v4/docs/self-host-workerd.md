@@ -112,6 +112,15 @@ Registration shares the same shape: five attempts per hour, one bucket, no heade
 Two asserted addresses, by contrast, are two independent budgets: thirty failures from one do not
 touch the other. That is the whole of the requirement above.
 
+**Not observable on the skeleton image, and why.** `v4/docker/Dockerfile.stub` runs the Worker under
+`wrangler dev`, and the dev server supplies an address itself — `cf-connecting-ip: 127.0.0.1`, the
+loopback your request came from — for a request that carries none. Measured on the built stack: the
+smoke step's third probe read the bucket for `127.0.0.1`, not for `""` (run 47594537324, compose job
+145908366765). So on the skeleton every request has *some* address and nothing lands in the shared
+bucket. The shared bucket is asserted where the runtime cannot supply the header, in
+`v4/test/session/throttle-address.spec.ts`; a released image that terminates HTTP itself has no such
+fallback, which is the case this page is written for.
+
 ## If the app is reachable without the proxy
 
 Also stated plainly: v4 does **not** validate the header, parse a list out of it, or check that the
@@ -154,5 +163,5 @@ path, so either is a valid probe.
 | What | Where |
 |---|---|
 | Two asserted addresses are two buckets; none is the shared one; the shared one is one bucket for everybody | `v4/test/session/throttle-address.spec.ts` (three cases, through `auth_attempts`) |
-| The same, on the built stack | `scripts/selfhost-smoke.sh`, the *client address* step |
+| Two asserted addresses are two buckets, on the built stack | `scripts/selfhost-smoke.sh`, the *client address* step (the shared bucket is not reachable there — see above) |
 | The reader itself (header order) | `v4/test/session/signin.spec.ts`, "the address the throttle keys on (D141)" |
