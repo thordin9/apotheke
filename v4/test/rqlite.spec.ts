@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { isKeyedUnit, RqliteError, RqliteSql } from "../src/db/rqlite";
 import { type Statement, statement } from "../src/db/sql";
 import { loadDatabaseConfig } from "../src/platform/config";
+import { SLOW_TEST_MS } from "./helpers/deadline";
 
 const json = (body: unknown, status = 200): Response =>
 	new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -279,6 +280,77 @@ describe("the retry policy (§10 rule 10)", () => {
 		// One initial attempt plus two retries: the delays bound the attempts, not the other way round.
 		expect(stub.calls).toHaveLength(3);
 	});
+
+	it("aborts a fetch that never settles, and treats it as a timeout rather than a connect failure", async () => {
+		// `send()` now arms an `AbortController` and clears its timer in `finally` (P7.5-b-1). The
+		// abort must still be the same failure the retry policy already classifies: a lost answer,
+		// not a request that never left. A read may therefore retry it, exactly as it retried the
+		// `AbortSignal.timeout()` TimeoutError this replaced — one abort per attempt, then the
+		// policy's own RqliteError when the delay budget is spent.
+		const aborts: number[] = [];
+		const hangs = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+			aborts.push(Date.now());
+
+			return await new Promise<Response>((_resolve, reject) => {
+				init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+			});
+		}) as typeof fetch;
+		const delays: number[] = [];
+		const sql = new RqliteSql({
+			url: "http://rq.example:4001",
+			fetch: hangs,
+			timeoutMs: 10,
+			delaysMs: [5],
+			sleep: async (ms) => {
+				delays.push(ms);
+			},
+		});
+
+		const started = Date.now();
+		await expect(sql.all(statement("SELECT 1 AS a"))).rejects.toThrow(RqliteError);
+		// Two attempts (the initial one and one retry), each aborted at its own 10 ms deadline,
+		// and a hang detector: without the timer this test never returns, and vitest fails it.
+		expect(aborts).toHaveLength(2);
+		expect(delays).toEqual([5]);
+		expect(Date.now() - started).toBeLessThan(2_000);
+	}, 5_000);
+
+	it(
+		"releases each request's timer, so more than 10,000 sequential reads do not exhaust the quota",
+		async () => {
+			// The regression this case exists for: `AbortSignal.timeout()` arms a platform timer that
+			// workerd counts until it fires and cannot be cleared, so the 10,001st request in one
+			// isolate threw `QuotaExceededError` on a healthy server (run 47651062669). Deterministic:
+			// a stub answers every fetch, nothing is timed, and the assertion is on the call count.
+			const stub = stubFetch(json({ results: [{ columns: ["a"], types: ["integer"], values: [[1]] }] }));
+			const sql = new RqliteSql({
+				url: "http://rq.example:4001",
+				fetch: stub.fetch,
+				sleep: async () => undefined,
+			});
+			const read = statement("SELECT 1 AS a");
+
+			let done = 0;
+			try {
+				for (let i = 0; i < 10_500; i++) {
+					await sql.all(read);
+					done += 1;
+				}
+			} catch (error) {
+				// The plant's message: which read was refused, and after how many. On the pre-fix line
+				// this reads "read 9999 was refused after 9998 sequential reads: RqliteError: You have
+				// exceeded the number of active timeouts ... current active timeouts: 10000" — the
+				// count is where this isolate's quota ran out (9,999 here, because the environment
+				// already held two timers; 10,001 in the PM's probe), and the case's own assertion
+				// names the number it reached: 10,500 reads, none refused.
+				throw new Error(`read ${done + 1} was refused after ${done} sequential reads: ${String(error)}`);
+			}
+
+			expect(done).toBe(10_500);
+			expect(stub.calls).toHaveLength(10_500);
+		},
+		SLOW_TEST_MS,
+	);
 
 	it("never echoes the credential when rqlite refuses it", async () => {
 		const stub = stubFetch(new Response("unauthorized", { status: 401 }));

@@ -291,20 +291,33 @@ export class RqliteSql implements Sql {
 			headers.authorization = `Basic ${basicAuth(this.auth)}`;
 		}
 
-		const response = await this.fetchFn(`${this.url}${path}`, {
-			method: "POST",
-			headers,
-			body,
-			signal: AbortSignal.timeout(this.timeoutMs),
-		});
+		// The timer is released the moment the answer is in hand, not when it would have fired. An
+		// `AbortSignal.timeout()` arms a platform timer that workerd keeps until its deadline and
+		// cannot be cleared early, so 10,000 requests inside one isolate exhaust the quota and the
+		// next `AbortSignal.timeout()` throws `QuotaExceededError` — on a healthy server. One
+		// controller per request, cleared in `finally`, costs one live timer at a time; the abort
+		// it produces is an `AbortError`, which `asFailure` classifies exactly as the `TimeoutError`
+		// it replaces (a lost answer, not a connect failure).
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+		try {
+			const response = await this.fetchFn(`${this.url}${path}`, {
+				method: "POST",
+				headers,
+				body,
+				signal: controller.signal,
+			});
 
-		if (response.status !== 200) {
-			const text = await response.text().catch(() => "");
+			if (response.status !== 200) {
+				const text = await response.text().catch(() => "");
 
-			throw new RqliteError(describeStatus(response.status, text), response.status);
+				throw new RqliteError(describeStatus(response.status, text), response.status);
+			}
+
+			return (await response.json()) as RqliteResponse;
+		} finally {
+			clearTimeout(timer);
 		}
-
-		return (await response.json()) as RqliteResponse;
 	}
 }
 
