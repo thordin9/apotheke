@@ -375,32 +375,34 @@ the host it runs on (this section, by measurement plus projection). Performance 
 whether to build the layer is Stathis's call, not this slice's.
 
 **The timer ceiling P7.5-b found, and its fix.** The sweep's rqlite leg went red on the first run
-because `send()` armed an `AbortSignal.timeout()` per request — a workerd timer the platform holds
-until it fires — and 10,000 live timers exhaust the isolate's quota, on a healthy server. `P7.5-b-1`
-replaces it with one `AbortController` cleared in `finally`: at most one timer is live at a time, the
-abort is still classified as a lost answer (retryable for a read, never `beforeSend`), and the sweep
-runs unchanged — all nine of this file's assertions on all three drivers in the rqlite job, nothing
-skipped (`47662628082`). That is the production ceiling `10,000 ÷ 5 s` = 2,000 reads per second per
-isolate, removed; it was never a harness limit dressed up as one.
+because `send()` armed an `AbortSignal.timeout()` per request — a workerd timer the platform held
+until it fires — and 10,000 live timers exhausted the isolate's quota, on a healthy server. `P7.5-b-1`
+removed it: one `AbortController`, cleared in `finally`. The record and the runs that prove it are
+below; the projection on this page was taken without any pacing.
 
-### A finding this measurement hit first
+### The finding this measurement hit first
 
-The rqlite job's first run of this slice (`47651062669`, job `146087029427`) died with
-`QuotaExceededError: You have exceeded the number of active timeouts you may set. max active timeouts:
-10000, current active timeouts: 10000, finished timeouts: 75`, from `RqliteSql.all` through
-`request` to the driver's own `sleep` (`src/db/rqlite.ts:213`). The cause is one line up the stack:
-every rqlite request arms `AbortSignal.timeout(this.timeoutMs)` (`src/db/rqlite.ts:298`, default
-**5,000 ms**), and that timer cannot be cleared early — it stays active until its deadline. workerd
-caps an isolate at **10,000 active timers**, so more than 10,000 rqlite statements inside one 5-second
-window fails the next request outright.
+The rqlite job's first run of this slice (`47651062669`, at head `55f36317`; job `146087029427`)
+died with `QuotaExceededError: You have exceeded the number of active timeouts you may set. max active
+timeouts: 10000, current active timeouts: 10000, finished timeouts: 75`, from `RqliteSql.all` through
+`request` to the driver's own `sleep`. The cause was one line up the stack: every rqlite request armed
+`AbortSignal.timeout(this.timeoutMs)` (`src/db/rqlite.ts:298` at that commit, default **5,000 ms**),
+and that timer could not be cleared early — it stayed active until its deadline. workerd caps an
+isolate at **10,000 active timers**, so more than 10,000 rqlite statements inside one 5-second window
+failed the next request outright.
 
-That is a **finding, not a fix**: nothing under `src` is touched by this slice. It matters beyond the
-harness, because the list is 37 statements — roughly **270 rqlite requests in 5 seconds in one
-isolate** would reach the cap — and it should be priced as a defect in its own right (an
-`AbortController` whose timer is cleared in a `finally`, or a bounded number of in-flight signals,
-would do it). The measurement above simply paces itself: `PACING` in
-`test/perf/batch-price.spec.ts` waits out the deadline between cells when the next one would push the
-active count past 8,000, and the numbers are unaffected (the pause never falls inside a timed sample).
+It mattered beyond the harness: the list is 37 statements, so roughly **270 rqlite requests in 5
+seconds in one isolate** reached the cap — `10,000 ÷ 5 s` = 2,000 reads per second per isolate was the
+production ceiling, on a healthy server, and it was never a harness limit dressed up as one.
+
+**It is fixed, not pending** (P7.5-b-1, `48a88668`): `send()` now builds one `AbortController`, arms
+`setTimeout(() => controller.abort(), this.timeoutMs)`, and clears it in `finally`, so at most one
+timer is live at a time. The abort is still classified as a lost answer — retryable for a read, never
+`beforeSend` — and a never-settling `fetch` still aborts at `timeoutMs` and retries to `RqliteError`.
+The sweep then ran unchanged, with nothing skipped: run `47665920614`, rqlite job `146133777841`,
+steps 7, 8 and 9 green with all nine of `batch-price.spec.ts`'s assertions, and run `47662628082` on
+the fix commit with the same nine on the same job. The timer is gone from the path, so nothing in this
+file paces itself any more; the numbers on this page were taken without pacing.
 
 ## If this is re-run
 
