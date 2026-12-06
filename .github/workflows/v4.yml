@@ -302,10 +302,11 @@ jobs:
                     | ($p | length) == 3
                       and ($p | map(select(.status == "passed")) | length) == 2
                       and ($p | map(select(.status == "skipped")) | length) == 1)
-              # `test/perf/headroom.spec.ts` (P7.5-a) has the same third driver and the same named skip.
+              # `test/perf/headroom.spec.ts` (P7.5-a): four instrument cases that touch no database,
+              # two drivers here and the same named `rqlite` skip. Seven assertions, counted exactly.
               and ([.testResults[] | select(.name | test("perf/headroom")) | .assertionResults[]] as $h
-                    | ($h | length) == 3
-                      and ($h | map(select(.status == "passed")) | length) == 2
+                    | ($h | length) == 7
+                      and ($h | map(select(.status == "passed")) | length) == 6
                       and ($h | map(select(.status == "skipped")) | length) == 1)
           ' test.json
           jq -r '"tests=\(.numTotalTests) failed=\(.numFailedTests) pending=\(.numPendingTests)"' test.json
@@ -431,10 +432,11 @@ jobs:
                     | ($p | length) == 3
                       and ($p | map(select(.status == "passed")) | length) == 2
                       and ($p | map(select(.status == "skipped")) | length) == 1)
-              # `test/perf/headroom.spec.ts` (P7.5-a) has the same third driver and the same named skip.
+              # `test/perf/headroom.spec.ts` (P7.5-a): four instrument cases that touch no database,
+              # two drivers here and the same named `rqlite` skip. Seven assertions, counted exactly.
               and ([.testResults[] | select(.name | test("perf/headroom")) | .assertionResults[]] as $h
-                    | ($h | length) == 3
-                      and ($h | map(select(.status == "passed")) | length) == 2
+                    | ($h | length) == 7
+                      and ($h | map(select(.status == "passed")) | length) == 6
                       and ($h | map(select(.status == "skipped")) | length) == 1)
               and ([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]] | length) == 6
               and ([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]]
