@@ -31,13 +31,33 @@ import { countingSql, type StatementCount } from "../helpers/statement-count";
 const READ = "SELECT name, value FROM settings";
 
 /**
- * P7.5-b's sizes: 1 is the per-call baseline the performance page's 0.8–1.5 ms was taken at; 3, 17 and
- * 30 are the sizes the two pages' dependency-constrained groups actually have (`BATCHGROUPS`), so the
- * projection multiplies measured batches instead of extrapolating from 37.
+ * P7.5-b's sizes, timed in BOTH shapes: 1 is the per-call baseline the performance page's 0.8–1.5 ms
+ * was taken at, and 2/4/8/16/37 are the bind's.
  */
-const SIZES = [1, 2, 3, 4, 8, 16, 17, 30, 37] as const;
+const SIZES = [1, 2, 4, 8, 16, 37] as const;
+
+/**
+ * The sizes the two pages' dependency-constrained groups actually have (`BATCHGROUPS`), timed in the
+ * BATCH shape only: the projection needs their batch price, and the separate-call curve is already
+ * established at the sizes above — measuring 3, 17 and 30 one call at a time as well would have been
+ * 50 of every 118 calls for no new information. (Measured on this machine: the first version of this
+ * file timed all nine sizes in both shapes and the d1 case timed out at 240 s under a full suite's
+ * own contention, so the work was cut where it carried nothing.)
+ */
+const GROUP_SIZES = [3, 17, 30] as const;
 const WARMUP = 20;
 const TIMED = 200;
+
+/**
+ * workerd caps an isolate at 10,000 active timers, and the rqlite driver arms one per request
+ * (`AbortSignal.timeout` in `src/db/rqlite.ts:298`), which the platform cannot clear early — it lives
+ * until its 5 s deadline. Measured here: the rqlite job's first run died with `QuotaExceededError ...
+ * max active timeouts: 10000` partway through, because two adjacent cells issue 7,400 and 6,000
+ * requests inside one 5 s window. The pause is only needed where a driver arms a timer per call, but
+ * it is applied on every driver so this instrument has one code path; it sits between cells, never
+ * inside a timed sample.
+ */
+const PACING = { budget: 8_000, pauseMs: 5_600 } as const;
 
 interface Timed {
 	readonly shape: "separate" | "batch";
@@ -129,23 +149,60 @@ describe("what a batch costs, per driver", () => {
 				async () => {
 					const counted = countingSql(sql);
 					const rows: Timed[] = [];
+					let issued = 0;
 
-					for (const n of SIZES) {
-						for (const shape of ["separate", "batch"] as const) {
-							const timed = await timeShape(counted, shape, n);
-							// The shape's arithmetic: a batch of n is one call and n statements, n calls
-							// are n of each. This is the plant's guard — a loop that issued n calls in
-							// the batch arm would red here, naming driver, shape and size.
-							expect(
-								timed.calls,
-								`${driver.name} ${shape} n=${n}: the timed loop issued ${timed.calls} calls`,
-							).toBe(shape === "batch" ? TIMED : TIMED * n);
-							expect(
-								timed.statements,
-								`${driver.name} ${shape} n=${n}: the timed loop issued ${timed.statements} statements`,
-							).toBe(TIMED * n);
-							rows.push(timed);
+					// Ordered by size, `separate` before `batch` at each, so a cell is measured beside the
+					// cells it will be compared with rather than after the 12-second n=37 run: the first
+					// version appended the group sizes at the end and sqlite's batch of 30 read 14.665 ms
+					// against 3.190 ms for the same cell measured in place — the storage binding was still
+					// working through the previous cell, and that is ordering, not a batch cost.
+					const cells: ReadonlyArray<readonly [number, "separate" | "batch"]> = [
+						...new Set<number>([...SIZES, ...GROUP_SIZES]),
+					]
+						.sort((a, b) => a - b)
+						.flatMap((n) =>
+							SIZES.includes(n as (typeof SIZES)[number])
+								? ([
+										[n, "separate"],
+										[n, "batch"],
+									] as const)
+								: ([[n, "batch"]] as const),
+						);
+
+					for (const [n, shape] of cells) {
+						const cost = TIMED * (shape === "batch" ? 1 : n);
+						if (issued + cost > PACING.budget) {
+							// Let the timers armed by the previous cells reach their deadline before
+							// arming another cell's worth: the quota counts a timer until it fires.
+							await new Promise((resolve) => setTimeout(resolve, PACING.pauseMs));
+							issued = 0;
 						}
+						issued += cost;
+						// A batch's cell is the MINIMUM of three runs of the same 200 iterations: its latency is
+						// small enough that one run's noise is a third of it (sqlite's batch of 30 read 3.190 ms
+						// in one run and 6.405 ms in another on this machine, a storage-binding pause, not a
+						// batch cost), and the minimum is the estimator that answers "what does this cost". The
+						// call shape is timed once: it is 30–120× the work and its curve is smooth.
+						let timed = await timeShape(counted, shape, n);
+						if (shape === "batch") {
+							for (let again = 0; again < 2; again += 1) {
+								issued += cost;
+								const repeat = await timeShape(counted, shape, n);
+								if (repeat.totalMs < timed.totalMs) timed = repeat;
+							}
+						}
+						// The shape's arithmetic: a batch of n is one call and n statements, n calls
+						// are n of each. This is the plant's guard — a loop that issued n calls in
+						// the batch arm would red here, naming driver, shape and size.
+						expect(
+							timed.calls,
+							`${driver.name} ${shape} n=${n}: the timed loop issued ${timed.calls} calls`,
+						).toBe(shape === "batch" ? TIMED : TIMED * n);
+						expect(
+							timed.statements,
+							`${driver.name} ${shape} n=${n}: the timed loop issued ${timed.statements} statements`,
+						).toBe(TIMED * n);
+						rows.push(timed);
 					}
 
 					for (const timed of rows) {
@@ -162,7 +219,9 @@ describe("what a batch costs, per driver", () => {
 							`node=${String((globalThis as { process?: { versions?: { node?: string } } }).process?.versions?.node ?? "n/a")}`,
 					);
 				},
-				SLOW_TEST_MS * 4,
+				// Six deadlines, not four: the file is slower under the full suite's own contention than it
+				// is alone (30 s on sqlite, 23 s on d1 measured alone), and a shared runner is slower still.
+				SLOW_TEST_MS * 6,
 			);
 		});
 	}
