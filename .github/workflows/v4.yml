@@ -418,7 +418,7 @@ jobs:
           jq -e '
             ([.testResults[] | select((.name | test("rqlite-live|statement-budget")) | not)
                 | .assertionResults[] | select(.status != "passed")] | length) == 0
-              # One named skip beyond `rqlite-live`: the budget spec's `rqlite` driver, which has no
+              # One named skip beyond `rqlite-live`: the budget spec has a `rqlite` driver with no
               # node here. Counted exactly, so a file that stops being collected still fails.
               and ([.testResults[] | select(.name | test("statement-budget")) | .assertionResults[]] as $p
                     | ($p | length) == 3
