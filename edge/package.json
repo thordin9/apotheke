@@ -10,8 +10,8 @@
     "check": "wrangler types --check && tsc --noEmit"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
-    "wrangler": "4.164.0"
+    "typescript": "7.1.2",
+    "wrangler": "4.176.2"
   },
   "engines": {
     "node": ">=22"
