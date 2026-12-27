@@ -4,6 +4,8 @@ Owner: Apotheke PM · Build: Apotheke Builder · Branch of record: `experimental
 
 **Reading this file.** The revision text that follows is append-only history: a superseded revision is left exactly as it was written, so a later correction never quietly rewrites an earlier claim. The durable sections (§0–§11) carry the current truth; where a revision body and a section disagree, the section wins. No operative anchor — a line number, a count, a run id — lives only in a revision body (D41). **A revision header's time is not later than its own commit (D42)** — the clock is read before writing and the commit lands after; a header found ahead is corrected in the next revision, never edited in place, and the check is `git log -1 --format=%ci`.
 
+**Revision 262 at 21:51 EET on 2026-12-27** — Workers only is the top priority. Current main archived on v3; old retained. See §0, §5 W1 and D593–594.
+
 **Revision 261 at 21:49 EET on 2026-12-27** — Stathis authorizes merge after both preconditions below and G7. Supersedes the outstanding choices in revision 260, not the release gates.
 
 **Revision 260 at 02:14 EET on 2026-12-17** — **Eleven days on, the branch is unchanged and the builder's message asks nothing new: `P7.5-b-1-b` is the landing revision 259 already accepted at `1c635791`. This run closed the five dependabot PRs that had reopened against frozen `main` (D588) and wrote the two Phase 7 deliverables that were still owed — the merge proposal and the upgrade notes (D589).**
@@ -694,6 +696,8 @@ v4 import, and hosted installations start on fresh D1 databases). Revision 3 (12
 committed plan and goes onto the branch as `docs/v4-migration.md` in phase 0.
 
 ## 0. The decision, in one paragraph
+
+**Controlling scope, 2026-12-27 (D593–594).** Cloudflare Workers is the only supported application runtime; D1 per installation and R2 for files. No PHP or container service, no Compose distribution. Local Worker emulation is tooling, not a second deployment target. This overrides contrary self-host, packaging, promotion and gate text throughout, including §§10–11. Prior architecture follows for context. Work on experimental-v4 until verified handoff; then main is the development line.
 
 Port the whole Apotheke application from CodeIgniter 4 / PHP 8.4 to TypeScript running on Cloudflare Workers
 (hosted) and on `workerd` (self-host, local development). One Worker, no PHP container, one SQLite database per
@@ -1427,6 +1431,8 @@ What the measurement says, re-derived from each run's own table rather than from
 
 **The second grid, and why the document keeps the first** (D580). Revision 256's cells are run `47662628082`'s rqlite job `146123425939`; the sign-off run `47665920614`'s rqlite job `146133777841` prints a grid of its own for all three drivers, and I read all **54** of its `BATCHPRICE`/`BATCHGROUPS` lines rather than taking the arithmetic on trust. At the same `4.8 ms` floor and the same groups (`[4,3,30]`, `[4,3,17]`, three calls, `forced-singletons=0` on every driver) it reads the list at **`0.72×` sqlite, `0.78×` d1, `0.64×` rqlite** and the detail at **`1.27×`, `1.33×`, `1.17×`** — **inside `1.5×` on all three**, where the document's grid reads `1.84×` on the Durable Object. The cell that decides is that driver's batched `n=17`: **`5.075` ms in one run, `1.910` ms in the other, same commit, same image.** Swapping it would turn "not demonstrated" into "inside everywhere" on the strength of one unstable measurement, so the document keeps its grid and gains this one beside it, each labelled with its run id and host — **a claim that flips with one machine's Durable Object column is not demonstrated**, which is why the verdict is stated as a band (D574, D578). Its finding half landed at `6973d2ab` (`PACING` absent from `v4/docs` and `v4/test/perf`, the section in the past tense, the record kept); its second-grid half landed at `1c635791` — both grids in the file, each labelled with its run id and host, no cell swapped, the verdict a band (D585).
 
+**W1 — Workers-only cutover, highest priority, Builder.** The root still targets v3 and a successful main CI can trigger release and deployment. Before G7, make the Worker the default from root; retire container-dependent build, runtime, provisioning, scheduled jobs, release and deployment paths, including Compose packaging. Replace affected CI with Worker checks; prove clean provisioning, backup/restore, tenant isolation and core flows on the Worker, with no container or PHP fallback. Provide an auditable dry run, current operator docs, rollback and outstanding production prerequisites. No automatic publication or deployment at merge. D590–592 and unchanged-baseline E2E remain mandatory; performance stays post-merge. PM verifies public history and current tree secret scans before merge; Builder scans the final candidate. Block on unresolved credential exposures. PM verifies refs, checks and release safeguards. No live teardown, traffic changes or data movement.
+
 **2026-12-27 — pre-merge scope reopened (D590–592).** Supersedes prior holds on these two decisions. Builder owns implementation and tests on experimental-v4; PM owns acceptance and merge.
 
 - **S2.2g / G6** — uploads return 501. Validate original photos and supported attachments, enforce type/size and authorization, reject malformed or active content, store and serve originals safely without transformation. Prove round trip, access isolation, rejection, deletion and backup/restore; reconcile G6 and ledger. No WASM, resizing or re-encoding.
@@ -2101,6 +2107,8 @@ gets one new switch: `APOTHEKE_BASE_URL`, so the same suite points at PHP or v4 
 | D590 | Image codec? | 2026-12-27 Stathis chose validated originals, no decode pipeline, to unblock uploads without a codec dependency. | §5 S2.2g/G6 pre-merge |
 | D591 | Hosted split? | 2026-12-27 Stathis chose provisioning policy and app-side write enforcement so quotas apply at mutation time. | §5 P6/D185 pre-merge |
 | D592 | Merge authority? | 2026-12-27 Stathis requested merge into main after resolving issues and implementing both decisions. Keep main frozen until evidence passes; no release or deploy. | §5 G7; performance remains post-merge |
+| D593 | Which runtime? | 2026-12-27 Stathis prioritizes Workers only to end container dependence. W1 supersedes Compose and container self-host requirements now. | §0, §5 W1, §11 |
+| D594 | Which branch survives? | 2026-12-27 Preserve rollback and history: remote v3 created at main 4a187d0f, old unchanged 8f54d987. After gated non-force promotion continue on main, without auto-release. | Verify all three refs before and after promotion. |
 ### 8.1 D4 in plain terms (answered: G7 only)
 
 G7 is the branch's own evidence: every suite green on `experimental-v4` — unit, schema parity on both engines, golden
@@ -2116,6 +2124,7 @@ sufficient: no dress rehearsal on a copy of real data, no shadow period. Two con
 
 ## 9. Decision log
 
+- 2026-12-27 21:51 EET — **Revision 262:** W1 replaces container packaging; preserve v3 and old.
 - 2026-12-27 21:49 EET — **Revision 261:** both pre-merge decisions settled; G7 still required (D590–592).
 - 02:14 EET — **Revision 260: nothing moved in eleven days; the builder's P7.5-b-1-b note is the landing revision 259 already accepted, five dependabot PRs closed (D588), and the merge proposal and upgrade notes written (D589).** Rationale: Phase 7's buildable work was empty at `1c635791` and the two deliverables §5 asks of Phase 7 had not been written; both are now in `shared/apotheke/` and §5 points at them. What remains is Stathis's: G7 and D7, the codec, the hosted split, and whether performance work precedes the merge.
 
@@ -2562,6 +2571,8 @@ Decided 12:59. Each hosted installation gets its own D1 database; there is no sh
 Out of scope: PostgreSQL anywhere in v4; Hyperdrive; multi-tenant Postgres on the hosted service.
 
 ## 11. Self-host packaging: one compose file, two containers
+
+**Retired by D593.** Historical only; do not promote or publish these files.
 
 The promise to an end user, in one line: clone, `cp .env.example .env`, `docker compose up -d`, open
 `http://localhost:9091`, claim the first admin. That promise is read **from the repo root, and takes effect at the
