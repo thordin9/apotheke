@@ -69,7 +69,7 @@ const v4Vars = (env = {}) => {
 
 /** The exact argv the seam runs. Exported so the check can assert it names wrangler and never php. */
 const v4Args = ({ port, persist, env }) => [
-	'dev',
+	'dev', '--config', 'local.jsonc',
 	'--ip', '127.0.0.1',
 	'--port', String(port),
 	'--persist-to', persist,

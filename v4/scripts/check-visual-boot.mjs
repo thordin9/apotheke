@@ -305,6 +305,25 @@ async function main(argv) {
 		const account = await get(server.base, "/account", signedIn);
 		if (account.status !== 200) errors.push(`/account answered ${account.status} as a signed-in admin, not 200`);
 
+		const create = await get(server.base, "/new", signedIn);
+		const token = /name="csrf" value="([0-9a-f]+)"/.exec(create.text)?.[1];
+		if (!token) throw new Error("missing new item csrf");
+		const saved = await fetch(`${server.base}/save`, {
+			method: "POST", redirect: "manual", headers: { cookie: signedIn },
+			body: new URLSearchParams({ csrf: token, name: "W1 inventory probe", quantity: "3" }),
+		});
+		if (saved.status !== 303 || saved.headers.get("location") !== "/?saved=1") {
+			errors.push(`save: ${saved.status}, expected redirect to first saved item`);
+		}
+		const detail = await get(server.base, "/item/1", signedIn);
+		if (detail.status !== 200 || !detail.text.includes("W1 inventory probe")) errors.push("item did not persist");
+		const backup = await fetch(`${server.base}/backup.zip`, { redirect: "manual", headers: { cookie: signedIn } });
+		const bytes = Buffer.from(await backup.arrayBuffer());
+		if (backup.status !== 200 || backup.headers.get("content-type") !== "application/zip" ||
+			bytes.length < 22 || bytes.readUInt32LE() !== 0x04034b50 || bytes.readUInt32LE(bytes.length - 22) !== 0x06054b50) {
+			errors.push(`invalid backup archive (${backup.status})`);
+		}
+
 		// Same admin and local key, separate installation state: the first session must not cross.
 		const other = await startV4({ dataDir: path.join(dataDir, "other"), env: { DB_DRIVER: "d1", APP_PASSWORD: PASSWORD } });
 		try {

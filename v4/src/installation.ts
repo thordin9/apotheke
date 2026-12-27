@@ -22,6 +22,7 @@ import { confirmDeps, nextAlarm, runnerFor } from "./jobs/trigger";
 import { INSTALLATION_ID, R2Blobs } from "./platform/blobs";
 import { clockFrom } from "./platform/clock";
 import { loadConfig, loadDatabaseConfig } from "./platform/config";
+import { configured } from "./platform/production";
 import { prepareInstallation, type ReadyResult } from "./readiness";
 
 /** The `Sql` a DO gets over its own storage: `transactionSync` is the unit of work (D12, §10). */
@@ -61,6 +62,9 @@ export class Installation extends DurableObject<Env> {
 
 	private async prepare(): Promise<ReadyResult> {
 		this.lastPrepareAt = Date.now();
+		if (!(await configured(this.env))) {
+			return { ok: false, code: "backend", detail: "Invalid installation bindings" };
+		}
 		const config = loadConfig(this.env);
 		const now = clockFrom(this.env.APOTHEKE_CLOCK).stamp();
 
@@ -128,6 +132,9 @@ export class Installation extends DurableObject<Env> {
 	 * the manifest, not from this object's state (D240/D242).
 	 */
 	override async alarm(): Promise<void> {
+		if (!(await this.ready()).ok) {
+			throw new Error("Installation not ready");
+		}
 		const sql = this.jobSql();
 		const wiring = {
 			sql,

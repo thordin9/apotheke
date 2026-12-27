@@ -20,7 +20,7 @@ const bindings = (): Record<string, string> => {
 export default defineConfig({
 	plugins: [
 		cloudflareTest({
-			wrangler: { configPath: "./wrangler.jsonc" },
+			wrangler: { configPath: "./local.jsonc" },
 			miniflare: { bindings: bindings() },
 		}),
 	],

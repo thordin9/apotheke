@@ -1,6 +1,6 @@
 # Worker installation runbook — pre-cutover
 
-The only supported target is one Worker per installation. Local workerd emulates Cloudflare; no application server, database daemon or background process is needed. `v4/worker.json` is a **dry-run template**, not live resource configuration. Never publish the local `v4/wrangler.jsonc` or reuse its credentials.
+The only supported target is one Worker per installation. Local workerd emulates Cloudflare; no application server, database daemon or background process is needed. `v4/wrangler.jsonc` is a **dry-run template**, not live resource configuration. Never publish the local `v4/local.jsonc` or reuse its credentials.
 
 ## Offline acceptance
 
@@ -15,7 +15,7 @@ bash v4/scripts/gates.sh
 npm run test:e2e -- --update-snapshots=none
 ```
 
-Check the bundle names `DB` (D1), `BLOBS` (R2), `INSTALLATION` (Durable Object), and `DB_DRIVER=d1`. The dry run uploads nothing. The boot probe creates disposable local installations, logs into one, checks account and inventory pages, and rejects its session in the other. The D1 CI boot checks schema 0036, seed completion, FTS objects and absence of application tables in the DO. The historical parity suite also tests other drivers; these are not deployment options. Skips are not evidence of browser coverage.
+Check the bundle names `DB` (D1), `BLOBS` (R2), `INSTALLATION` (Durable Object), and `DB_DRIVER=d1`. The dry run uploads nothing. The boot probe creates disposable local installations, logs into one, checks account and inventory pages, and rejects its session in the other. The D1 CI boot checks schema 0036, seed completion, FTS objects and absence of application tables in the DO. The historical parity suite also tests other drivers; these are not deployment options. For a signed-in admin, `/labels` answers 501 and is not a supported workflow. Skips are not evidence of browser coverage.
 
 ## Before any production work
 

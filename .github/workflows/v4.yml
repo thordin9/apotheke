@@ -106,10 +106,20 @@ jobs:
           cache-dependency-path: v4/package-lock.json
       - run: npm ci
       - run: npm run worker:dry-run
+      - name: Production template refuses missing credentials before provisioning
+        run: |
+          set -euo pipefail
+          npx wrangler dev --local --port 8798 --ip 127.0.0.1 --persist-to .refused > refused.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8798/healthz > /dev/null; then break; fi
+            sleep 1
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8798/readyz)" = 503
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8798/login)" = 503
       - name: Boot and probe /healthz
         run: |
           set -euo pipefail
-          npx wrangler dev --local --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
+          npx wrangler dev --config local.jsonc --local --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8799/healthz > health.json; then break; fi
             sleep 1
@@ -149,6 +159,8 @@ jobs:
           cache-dependency-path: v4/package-lock.json
       - run: npm ci
 
+      - name: D1 and R2 restore via the Installation alarm
+        run: DB_DRIVER=d1 npm test -- test/http/restores-confirm.spec.ts -t 'the alarm runs the queued job to done'
       - name: Parity and seed tests against the D1 driver
         run: |
           set -euo pipefail
@@ -202,7 +214,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf .wrangler
-          npx wrangler dev --local --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
+          npx wrangler dev --config local.jsonc --local --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8799/healthz > health.json; then break; fi
             sleep 1

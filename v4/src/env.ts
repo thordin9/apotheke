@@ -58,6 +58,7 @@ export interface DatabaseVars {
 }
 
 export interface Env extends ConfigVars, DatabaseVars {
+	readonly LOCAL_EMULATION?: string;
 	/** Hosted: the installation's D1 database (D8, one database per installation). */
 	readonly DB: D1Database;
 	/** `sqlite` | `d1` | `rqlite` — the mode the app is running in (see `DatabaseVars`). */

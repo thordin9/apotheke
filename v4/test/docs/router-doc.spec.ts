@@ -1,4 +1,4 @@
-// `docs/router.md` and `docs/self-host-docker.md`: their "still answers 501" claims, resolved
+// `docs/router.md` and `docs/deployment-and-operations.md`: their "still answers 501" claims, resolved
 // against the router (plan D490; the second file is D524 — the docker walkthrough said `GET
 // /backup.zip` "is not ported to v4 yet … gets `501`" while the smoke downloaded one on both
 // stacks, and this guard read only the first document).
@@ -23,7 +23,7 @@
 
 import { describe, expect, it } from "vitest";
 // @ts-expect-error Vite's `?raw` suffix has no type declaration for this import
-import docker from "../../../docs/self-host-docker.md?raw";
+import runbook from "../../../docs/deployment-and-operations.md?raw";
 // The document as text, through Vite's `?raw` (the worker sandbox has no readable filesystem:
 // `readFileSync` of the same path fails there, which is why `probes.spec.ts` reads `index.ts` this
 // way too).
@@ -36,7 +36,7 @@ import { ROUTES } from "../../src/http/routes.generated";
 const flatten = (text: string): string => text.replace(/\s*\n\s*/g, " ");
 
 const DOC = flatten(document as unknown as string);
-const DOCKER = flatten(docker as unknown as string);
+const RUNBOOK = flatten(runbook as unknown as string);
 
 /**
  * Sentences that claim a 501 in the present tense. Past/hypothetical spellings are not claims
@@ -146,13 +146,13 @@ describe("docs/router.md's 501 claims", () => {
 	});
 });
 
-describe("docs/self-host-docker.md's 501 claims", () => {
+describe("docs/deployment-and-operations.md's 501 claims", () => {
 	// D524: this file carried the SAME class of false claim — `GET /backup.zip` "is not ported to v4
 	// yet … gets `501`" — and the guard read `v4/docs/router.md` only. Two properties, not one: every
-	// claim here must resolve to a route (no new named-unresolvable, which is why the walkthrough's
-	// sentences name `/labels` and `/stocktake`), and none of those routes may have a handler.
+	// claim here must resolve to a route (no new named-unresolvable, which is why the Worker runbook
+	// names `/labels`), and none of those routes may have a handler.
 	it("resolves every claim and names no route that has a handler", () => {
-		const claims = claimsIn(DOCKER);
+		const claims = claimsIn(RUNBOOK);
 		expect(claims.length).toBeGreaterThan(0);
 		const unresolvable = claims.filter((claim) => claim.handlers.length === 0).map((claim) => claim.sentence);
 		expect(unresolvable).toEqual([]);

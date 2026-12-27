@@ -1,53 +1,47 @@
-// Local emulation and test fixtures only. Never publish this config. See worker.json.
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "apotheke-v4",
-	"main": "src/index.ts",
-	"compatibility_date": "2026-10-29",
-	"compatibility_flags": ["nodejs_compat"],
-	"workers_dev": false,
-	"preview_urls": false,
-	"observability": { "enabled": true },
-
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "apotheke-v4-dev",
-			"database_id": "00000000-0000-0000-0000-000000000000"
-		}
-	],
-
-	"r2_buckets": [{ "binding": "BLOBS", "bucket_name": "apotheke-v4-blobs" }],
-
-	// D12: one Installation Durable Object per installation — scheduler, migration lock, and (under
-	// DB_DRIVER=sqlite only) the database. A SQLite-backed class, so `new_sqlite_classes` rather than
-	// `new_classes`; the tag is append-only, so the next class gets `v2`.
-	"durable_objects": {
-		"bindings": [{ "name": "INSTALLATION", "class_name": "Installation" }]
-	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Installation"] }],
-
-	"vars": {
-		"DB_DRIVER": "d1",
-		// Empty means "not an rqlite install". The real value is set by .env on self-host (§11).
-		"RQLITE_URL": "",
-		// username:password for a node started with -auth; empty for an unauthenticated node. A secret
-		// on self-host (§11 rule 4): it comes from .env, never from a committed file.
-		"RQLITE_AUTH": "",
-		// weak (default) | strong | none — rqlite's read level (§10 rule 8).
-		"RQLITE_READ_CONSISTENCY": "weak",
-		"APP_PASSWORD": "correct horse battery staple 2026",
-		"APP_KEY": "k+5r++/Wg74Gd/XmNDDEfN8Ob7Shh6pX8+usbXG4wPU=",
-		"APOTHEKE_CLOCK": "",
-		"APOTHEKE_HOSTED": "",
-		"PUBLIC_URL": "",
-		"CURRENCY": "EUR",
-		"TZ": "UTC",
-		"PAGE_SIZE": "60",
-		"SEED_DEFAULTS": "true",
-		"MAX_UPLOAD_MB": "20",
-		"IMAGE_FULL_MAX": "1600",
-		"IMAGE_THUMB_MAX": "480",
-		"EXPIRY_SOON_DAYS": "30"
-	}
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "apotheke-placeholder",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-29",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "apotheke-placeholder",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BLOBS",
+      "bucket_name": "apotheke-placeholder-private"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "INSTALLATION",
+        "class_name": "Installation"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Installation"
+      ]
+    }
+  ],
+  "vars": {
+    "DB_DRIVER": "d1",
+    "APOTHEKE_HOSTED": "1"
+  }
 }

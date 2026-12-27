@@ -24,6 +24,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { permsJson, ROLE_DEFAULTS } from "../../src/auth/permissions";
 import { manifestKey, RestoreUploads } from "../../src/backup/restores";
+import { D1Sql } from "../../src/db/d1";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
 import { type Sql, statement } from "../../src/db/sql";
@@ -64,6 +65,9 @@ const CONFIG: RouterConfig = {
 
 let n = 0;
 const fresh = (): Sql => {
+	if (env.DB_DRIVER === "d1") {
+		return new D1Sql(env.DB);
+	}
 	n += 1;
 	return durableObjectSql(
 		env.INSTALLATION.get(env.INSTALLATION.idFromName(`s4-confirm-api-${n}`)) as unknown as InstallationStub,
@@ -341,7 +345,7 @@ describe("POST /api/v1/restores/{id}/confirm", () => {
 		n += 1;
 		const name = `s4-alarm-${n}`;
 		const stub = env.INSTALLATION.get(env.INSTALLATION.idFromName(name));
-		const alarmSql = durableObjectSql(stub as unknown as InstallationStub);
+		const alarmSql = env.DB_DRIVER === "d1" ? sql : durableObjectSql(stub as unknown as InstallationStub);
 		await runMigrations(alarmSql);
 		await clearBucket();
 		const store = new RestoreUploads(new R2Blobs(env.BLOBS, INSTALLATION_ID), {
