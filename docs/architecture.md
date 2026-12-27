@@ -1,3 +1,5 @@
+> Historical v3 reference only. For v4 use the [Worker runbook](deployment-and-operations.md).
+
 # Architecture
 
 Apotheke 3.0 is a CodeIgniter 4 app ([ADR-001](adr/001-codeigniter4.md)). It serves every page, answers as the

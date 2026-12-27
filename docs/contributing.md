@@ -1,3 +1,5 @@
+> Historical v3 reference only. For v4 use the [Worker runbook](deployment-and-operations.md).
+
 # Contributing
 
 Pull requests are welcome. The short version is in [CONTRIBUTING.md](../CONTRIBUTING.md); this page explains the

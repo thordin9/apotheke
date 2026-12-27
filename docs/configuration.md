@@ -1,3 +1,5 @@
+> Historical v3 reference only. For v4 use the [Worker runbook](deployment-and-operations.md).
+
 # Configuration
 
 Apotheke reads its settings once per request (`Core\Config\ApothekeConfig`, with the loader in

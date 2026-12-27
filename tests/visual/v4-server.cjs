@@ -57,7 +57,7 @@ const freePort = () =>
  */
 const v4Vars = (env = {}) => {
 	const vars = {
-		DB_DRIVER: env.DB_DRIVER === 'd1' ? 'd1' : 'sqlite',
+		DB_DRIVER: env.DB_DRIVER === 'sqlite' ? 'sqlite' : 'd1',
 		APOTHEKE_CLOCK: isoClock(env.APOTHEKE_CLOCK),
 		APP_PASSWORD: env.APP_PASSWORD ?? '',
 		PUBLIC_URL: env.PUBLIC_URL ?? '',

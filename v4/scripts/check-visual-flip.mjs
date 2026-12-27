@@ -279,12 +279,10 @@ function selfTest() {
 	});
 	check("the harness boots v4 when E2E_APP says nothing", () => {
 		const harness = readFileSync(path.join(ROOT, "tests/visual/fixtures.ts"), "utf8");
-		return harness.includes("REQUESTED_APP === 'php' || (!REQUESTED_APP && DOCKER_IMAGE) ? 'php' : 'v4'");
+		return harness.includes("export const APP = 'v4';") && !harness.includes("node:child_process");
 	});
-	check("the baseline renderer still asks for v3", () => {
-		const renderer = readFileSync(path.join(ROOT, "scripts/update-snapshots.sh"), "utf8");
-		const workflow = readFileSync(path.join(ROOT, ".github/workflows/snapshots.yml"), "utf8");
-		return renderer.includes("-e E2E_APP=php") && /E2E_APP:\s*php/.test(workflow);
+	check("snapshots are read-only by default", () => {
+		return readFileSync(path.join(ROOT, "playwright.config.ts"), "utf8").includes("updateSnapshots: 'none'");
 	});
 
 	let failed = 0;

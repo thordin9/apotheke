@@ -46,3 +46,9 @@ updates:
     groups:
       worker:
         patterns: ['*']
+  - package-ecosystem: npm
+    directory: /ops/console
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build

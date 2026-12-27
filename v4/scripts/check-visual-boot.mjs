@@ -102,7 +102,7 @@ const SELFTEST = [
 			const pairs = vars.filter((_, i) => i % 2 === 1);
 			return (
 				vars.filter((v) => v === "--var").length === 6 &&
-				pairs.includes("DB_DRIVER:sqlite") &&
+				pairs.includes("DB_DRIVER:d1") &&
 				pairs.includes("APP_PASSWORD:") &&
 				pairs.includes("SEED_DEFAULTS:0")
 			);
@@ -122,9 +122,9 @@ const SELFTEST = [
 			const text = readFileSync(HARNESS, "utf8");
 			// The flip pins the direction, not just the import: before it this line asserted the
 			// opposite, and either direction is one word away from a green suite that measured
-			// nothing. `php` is the opt-out; the Docker image means v3 by construction.
+			// nothing. The Worker is the only supported runtime.
 			return text.includes("from './v4-server.cjs'")
-				&& text.includes("export const APP = REQUESTED_APP === 'php' || (!REQUESTED_APP && DOCKER_IMAGE) ? 'php' : 'v4';");
+				&& text.includes("export const APP = 'v4';");
 		},
 	},
 	{
@@ -143,7 +143,7 @@ const SELFTEST = [
 		},
 	},
 	{
-		name: "the harness reseeds v4 through the seam (reset calls restartV4 before the php seed)",
+		name: "the harness reseeds v4 through the seam (reset calls restartV4 without a php seed)",
 		ok: () => {
 			if (!existsSync(HARNESS)) return false;
 			// The block ends at its own closing bracket, not at a fixed offset: a window is a claim about
@@ -152,7 +152,7 @@ const SELFTEST = [
 			const body = resetBlock(readFileSync(HARNESS, "utf8"));
 			const restart = body.indexOf("server.restartV4");
 			const phpSeed = body.indexOf("fixture(server, 'seed'");
-			return body !== "" && restart !== -1 && phpSeed !== -1 && restart < phpSeed;
+			return body !== "" && restart !== -1 && phpSeed === -1;
 		},
 	},
 	{
@@ -246,7 +246,7 @@ async function main(argv) {
 		if (!login.text.includes('name="password"')) errors.push("/login has no password field");
 		if (login.csp === "") errors.push("/login carries no content-security-policy header");
 		const csrf = /name="csrf" value="([0-9a-f]*)"/.exec(login.text)?.[1] ?? "";
-		if (!/^[0-9a-f]{64}$/.test(csrf)) errors.push(`/login minted no csrf token (got ${JSON.stringify(csrf)})`);
+		if (!/^[0-9a-f]{64}$/.test(csrf)) errors.push("invalid login csrf");
 		if (login.cookies.length === 0) errors.push("/login set no session cookie, so no sign-in could follow");
 
 		// Signing in: the route, the csrf filter and the session rotation, over HTTP.
@@ -331,6 +331,17 @@ async function main(argv) {
 			if (denied.status !== 303 || denied.location !== "/login") {
 				errors.push(`second installation /account: ${denied.status} ${denied.location}, expected 303 /login`);
 			}
+			const second = await get(other.base, "/login");
+			const secondForm = new URLSearchParams(form);
+			secondForm.set("csrf", /name="csrf" value="([0-9a-f]+)"/.exec(second.text)?.[1] ?? "");
+			const auth = await fetch(`${other.base}/login`, {
+				method: "POST", body: secondForm, redirect: "manual",
+				headers: { cookie: jar([CONSENT, ...second.cookies]) },
+			});
+			const own = jar([CONSENT, ...second.cookies, ...auth.headers.getSetCookie()]);
+			const isolated = await get(other.base, "/item/1", own);
+			if (auth.status !== 303 || auth.headers.get("location") !== "/" || isolated.status !== 404 ||
+				isolated.text.includes("W1 inventory probe")) errors.push("second installation inventory not isolated");
 		} finally {
 			other.stop();
 		}
@@ -346,7 +357,7 @@ async function main(argv) {
 			return;
 		}
 		console.log(
-			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver d1); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 501 route.not_implemented (${missing}); no php process started.`,
+			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver d1); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 501 route.not_implemented (${missing}); item saved; ZIP downloaded; separate D1 session and inventory verified; no php process started.`,
 		);
 		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /labels -> ${missing}`);
 	} finally {

@@ -1,9 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/*
- * Visual end-to-end tests (dev only). Baselines are rendered in the official Playwright image
- * (see scripts/update-snapshots.sh and the CI "update-snapshots" job) so they match CI pixel for pixel.
- */
+// Archived v3 baselines are read-only. Even a missing baseline must fail, never be created.
 const CI = !!process.env.CI;
 const phones = {
   'webkit-iphone13': devices['iPhone 13'],
@@ -14,6 +11,7 @@ const phones = {
 
 export default defineConfig({
   testDir: 'tests/visual',
+  updateSnapshots: 'none',
   outputDir: 'tests/visual/results',
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFilePath}/{arg}{ext}',
   timeout: 45_000,
@@ -52,9 +50,5 @@ export default defineConfig({
     ...Object.entries(phones).map(([name, d]) => ({ name, use: { ...d, colorScheme: 'light' as const } })),
     // dark colour scheme: visual baselines + theme checks
     ...Object.entries(phones).map(([name, d]) => ({ name: name + '-dark', use: { ...d, colorScheme: 'dark' as const }, testMatch: /(visual[\w-]*|theme)\.spec\.ts/ })),
-    // same smoke subset against PostgreSQL
-    // smoke subset against the Docker image (nginx + php-fpm): E2E_DOCKER_IMAGE=apotheke:ci npx playwright test --project=docker-smoke
-    ...(process.env.E2E_DOCKER_IMAGE ? [{ name: 'docker-smoke', use: { ...phones['desktop-chromium'], colorScheme: 'light' as const }, grep: /@smoke/ }] : []),
-    { name: 'pgsql-smoke', use: { ...phones['desktop-chromium'], colorScheme: 'light' as const, dbDriver: 'pgsql' }, grep: /@smoke/ },
   ],
 });

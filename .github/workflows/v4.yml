@@ -49,6 +49,7 @@ jobs:
           cache: npm
           cache-dependency-path: v4/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       # S0.5: the route table in src/http/routes.generated.ts and its fixture are generated from the PHP

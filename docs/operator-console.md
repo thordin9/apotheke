@@ -1,3 +1,5 @@
+> Historical v3 reference only. For v4 use the [Worker runbook](deployment-and-operations.md).
+
 # Operator console: control-plane data
 
 The hosted service's operator console manages installations, plans and limits, subscriptions,

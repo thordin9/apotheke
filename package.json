@@ -7,9 +7,7 @@
     "test": "npm --prefix v4 test",
     "worker:dry-run": "npm --prefix v4 run worker:dry-run",
     "test:e2e": "playwright test",
-    "test:e2e:report": "playwright show-report tests/visual/report",
-    "test:e2e:update": "scripts/update-snapshots.sh",
-    "coverage:readme": "bash scripts/coverage.sh"
+    "test:e2e:report": "playwright show-report tests/visual/report"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.2",

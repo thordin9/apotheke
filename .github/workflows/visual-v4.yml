@@ -1,162 +1,34 @@
-name: Visual v4 instrument
-
-# The one-pixel control (D51): boots v4 through tests/visual/v4-server.cjs, renders /login in the
-# pinned Playwright build, compares the pixels against the committed v3 baseline, and proves the
-# comparison is alive and located by planting exactly one pixel at a known coordinate.
-#
-# It is an instrument, never a gate (D49): what it prints - how far v4's login is from the v3
-# baseline - is data for G1, not a required check. The step fails only when the instrument itself is
-# broken (no boot, no render, or a plant the comparison cannot locate).
-#
-# Why the push trigger on branches, when D51 said dispatch-only: a new workflow file cannot be
-# dispatched until it exists on the default branch, and main is frozen at 4a187d0f. So the trigger
-# that can actually be fired, and read, is a push to one of the branches listed below:
-# `v4/visual-instrument` for an instrument reading, `v4/g1-map` for the CI4_UNPORTED harvest (D49)
-# and for the flip, whose jobs can only fire where this file lives. The instrument and the map gate
-# nothing; each costs one run when someone asks for an instrument reading or a fresh map. The flip
-# job's conclusion is a verdict: it runs the suite on the default harness (v4, no `E2E_APP`) and fails
-# when a test other than the three named ones executes, or when the pixel comparator stops being
-# reachable.
-#
-# `experimental-v4` is in the push list because the flip changes the default harness for the branch of
-# record, and a verdict that cannot fire there certifies where the change was developed rather than
-# where it lives (D92). Only the flip runs on that branch - the instrument and the map carry an `if:`
-# that keeps them on their own - so a landing spends one job, not three.
-
+name: Worker visual checks
 on:
-  workflow_dispatch:
   push:
-    branches: [v4/visual-instrument, v4/g1-map, experimental-v4, main]
-
+    branches: [experimental-v4, main, v4/w1-workers]
+  pull_request:
+    branches: [experimental-v4, main]
 permissions:
   contents: read
-
 jobs:
-  instrument:
-    name: Boot v4, render /login, locate a planted pixel
-    # A reading is asked for on the instrument's own branch; a landing on the branch of record asks
-    # for the flip's verdict, not for two more readings (D92: the flip must fire where the flip
-    # lives, and only the flip).
-    if: github.event_name == 'workflow_dispatch' || (github.ref_name != 'experimental-v4' && github.ref_name != 'main')
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    container:
-      # The container the baselines were rendered in (scripts/update-snapshots.sh, snapshots.yml):
-      # a different browser build renders different pixels, and the comparison would be noise.
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-      options: --ipc=host
-    env:
-      CI: '1'
-      HOME: /root
-    steps:
-      - uses: actions/checkout@v7
-      - name: The container's Node is new enough for wrangler
-        run: |
-          node --version
-          node -e "const [a,b]=process.versions.node.split('.').map(Number); if (a < 22 || (a === 22 && b < 12)) { console.error('node ' + process.versions.node + ' is older than v4/package.json\'s engines (>=22.12.0)'); process.exit(1); }"
-      # The pinned @playwright/test for the comparison, and wrangler for the boot: two installs, one
-      # per package.json, because the visual harness belongs to the repo root and v4 to v4/.
-      - run: npm ci --no-audit --no-fund
-      - run: npm ci --no-audit --no-fund
-        working-directory: v4
-      - name: Self-test the instrument (no browser, no boot)
-        run: node v4/scripts/visual-v4-instrument.mjs --self-test
-      - name: Boot v4 through the harness's seam and locate the planted pixel
-        run: node v4/scripts/visual-v4-instrument.mjs
-      # G1's seeding step, exercised by the one spec whose page v4 serves today: the harness's `reset`
-      # now reseeds v4 through v4 (a wiped persist directory and v4's own migrate+seed on /readyz), so
-      # this test boots, resets, renders /login and completes. `--update-snapshots=all` is deliberate:
-      # the committed login baseline predates 1f86dd66's palette (D53/D55), so a comparison here would
-      # report the re-baseline rather than whether the reset ran - the step above is what compares pixels.
-      # A php process here would fail the step by itself: the container has none.
-      - name: One real spec under E2E_APP=v4 (the reset path)
-        env:
-          E2E_APP: v4
-        run: npx playwright test visual-login.spec.ts --project=desktop-chromium --update-snapshots=all --reporter=list
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: visual-v4-instrument
-          path: tests/visual/results/visual-v4-instrument/
-          if-no-files-found: warn
-          retention-days: 14
-
-  map:
-    # D49: the CI4_UNPORTED map comes from a run, never from a hand. This job boots v4 once per test,
-    # runs one device's copy of every spec against it, and lets v4/scripts/visual-v4-map.mjs turn each
-    # 501 (v4's answer for a page no slice has ported) and each refusing fixture into a map entry.
-    # One device is enough: the key is "<spec file>: <describe> > <title>", the same for every project.
-    #
-    # It never gates. The expected output of this run is a suite that is mostly skips and refusals, so
-    # a red here is a statement about the port, not about the change that triggered it.
-    name: Harvest the CI4_UNPORTED map under E2E_APP=v4
-    # Same rule as the instrument: the map is harvested on the map branch, and a push to the branch of
-    # record spends one job - the verdict - rather than three.
-    if: github.event_name == 'workflow_dispatch' || (github.ref_name != 'experimental-v4' && github.ref_name != 'main')
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-      options: --ipc=host
-    env:
-      CI: '1'
-      HOME: /root
-      E2E_APP: v4
-    steps:
-      - uses: actions/checkout@v7
-      - run: npm ci --no-audit --no-fund
-      - run: npm ci --no-audit --no-fund
-        working-directory: v4
-      - name: Run every spec against v4 and record what it answers
-        continue-on-error: true
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: tests/visual/v4-map-report.json
-        run: npx playwright test --project=desktop-chromium --retries=0 --reporter=json
-      - name: Harvest the map from the report
-        continue-on-error: true
-        run: node v4/scripts/visual-v4-map.mjs tests/visual/v4-map-report.json --write tests/visual/ci4-unported.proposed.json
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: visual-v4-map
-          path: |
-            tests/visual/v4-map-report.json
-            tests/visual/ci4-unported.proposed.json
-          if-no-files-found: warn
-          retention-days: 14
-
   flip:
-    # G1's last step, and the only job in this file whose conclusion is a verdict: the default is v4 (no
-    # `E2E_APP`), and this run is the evidence. v4/scripts/check-visual-flip.mjs reads its report and
-    # asserts the shape by name - three tests execute and pass, every other test is a key or a
-    # self-skip, and no test dies without a boot - then plants pixels into a committed baseline and
-    # requires the assertion to fail naming that baseline. That second half is the point: "zero diff
-    # on the pages v4 implements" is a threshold (D66, D67), and a comparator that cannot go red
-    # certifies nothing. Two baselines are compared today (login.png, not-found.png); the other 510
-    # belong to pages that still answer 501, so this is not a 512-baseline proof and does not read as
-    # one.
-    name: Flip gate - the default harness boots v4
-    runs-on: ubuntu-latest
+    name: Worker browser and pixel control
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-      options: --ipc=host
     env:
       CI: '1'
-      HOME: /root
     steps:
       - uses: actions/checkout@v7
-      - run: node --version
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
         working-directory: v4
+      - run: npx playwright install --with-deps chromium
       - name: Self-test the flip check (no browser, no boot)
         run: node v4/scripts/check-visual-flip.mjs --self-test
       - name: Run the suite on the default harness (no E2E_APP)
         continue-on-error: true
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/visual/flip-report.json
-        run: npx playwright test --project=desktop-chromium --retries=0 --reporter=json
+        run: npx playwright test --project=desktop-chromium --retries=0 --update-snapshots=none --reporter=json
       - name: The run's shape, by name
         run: node v4/scripts/check-visual-flip.mjs --report tests/visual/flip-report.json
       # D201: the control keeps every invocation's whole output in tests/visual/flip-control/
@@ -164,7 +36,16 @@ jobs:
       # pixel count is what a dead boot, a navigation timeout, a size mismatch and a real diff each
       # print. Three of those have fixes that touch nothing this step may change.
       - name: The comparator is reachable - planted baselines go red, unplanted stays green
-        run: node v4/scripts/check-visual-flip.mjs --control
+        # Plant pixels only in a throwaway copy, not the checked-out baselines.
+        run: |
+          scratch=$(mktemp -d)
+          git archive HEAD | tar -x -C "$scratch"
+          ln -s "$PWD/node_modules" "$scratch/node_modules"
+          ln -s "$PWD/v4/node_modules" "$scratch/v4/node_modules"
+          cd "$scratch"
+          node v4/scripts/check-visual-flip.mjs --control
+      - if: always()
+        run: test -z "$(git status --porcelain -- tests/visual/__screenshots__)"
       # The paths are the ones the harness writes, not Playwright's default `test-results`: package
       # `outputDir` is tests/visual/results (playwright.config.ts:17), so the old path here matched no
       # file and `if-no-files-found: warn` swallowed that - which is how 9340f514's failing invocation

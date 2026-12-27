@@ -1,3 +1,5 @@
+> Historical v3 reference only. For v4 use the [Worker runbook](deployment-and-operations.md).
+
 # Testing
 
 > **Scope.** This page describes `main`, which keeps the whole v3 PHP test system until cutover. On
