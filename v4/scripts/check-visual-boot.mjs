@@ -11,7 +11,7 @@
 // What it asserts, and why each one is here:
 //   * the process it starts is wrangler and not php - the seam's whole point, asserted on the argv
 //     the seam actually ran, with a negative case so the predicate cannot pass by never matching;
-//   * `/healthz` 200 `.ok === true` with `.driver === "sqlite"` - workerd is up;
+//   * `/healthz` 200 `.ok === true` with `.driver === "d1"` - workerd is up;
 //   * `/readyz` 200 - the app's own migration and seed phase completed over HTTP, against a temp
 //     `--persist-to` directory nobody else built, which is what makes a per-worker catalog possible;
 //   * `/login` 200, HTML, a password field, and a `content-security-policy` header - the one page v4
@@ -228,13 +228,13 @@ async function main(argv) {
 	let server;
 	const started = Date.now();
 	try {
-		server = await startV4({ dataDir, env: { APP_PASSWORD: PASSWORD, TZ: "Europe/Athens" } });
+		server = await startV4({ dataDir, env: { DB_DRIVER: "d1", APP_PASSWORD: PASSWORD, TZ: "Europe/Athens" } });
 		const ready = Date.now() - started;
 
 		const health = await get(server.base, "/healthz");
 		const healthJson = health.status === 200 ? JSON.parse(health.text) : {};
 		if (healthJson.ok !== true) errors.push(`/healthz answered ${health.status} ${health.text}`);
-		if (healthJson.driver !== "sqlite") errors.push(`/healthz reports driver ${healthJson.driver}, not sqlite`);
+		if (healthJson.driver !== "d1") errors.push(`/healthz reports driver ${healthJson.driver}, not d1`);
 
 		const readyz = await get(server.base, "/readyz");
 		if (readyz.status !== 200) errors.push(`/readyz answered ${readyz.status} after startV4 resolved: ${readyz.text}`);
@@ -305,6 +305,17 @@ async function main(argv) {
 		const account = await get(server.base, "/account", signedIn);
 		if (account.status !== 200) errors.push(`/account answered ${account.status} as a signed-in admin, not 200`);
 
+		// Same admin and local key, separate installation state: the first session must not cross.
+		const other = await startV4({ dataDir: path.join(dataDir, "other"), env: { DB_DRIVER: "d1", APP_PASSWORD: PASSWORD } });
+		try {
+			const denied = await get(other.base, "/account", signedIn);
+			if (denied.status !== 303 || denied.location !== "/login") {
+				errors.push(`second installation /account: ${denied.status} ${denied.location}, expected 303 /login`);
+			}
+		} finally {
+			other.stop();
+		}
+
 		if (!noPhp([server.command, ...server.args])) errors.push(`the seam ran a php process: ${server.command}`);
 
 		for (const e of errors) console.error(`visual-boot:check: ${e}`);
@@ -316,7 +327,7 @@ async function main(argv) {
 			return;
 		}
 		console.log(
-			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver sqlite); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 501 route.not_implemented (${missing}); no php process started.`,
+			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver d1); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 501 route.not_implemented (${missing}); no php process started.`,
 		);
 		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /labels -> ${missing}`);
 	} finally {

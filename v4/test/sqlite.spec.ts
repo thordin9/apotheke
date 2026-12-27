@@ -3,7 +3,7 @@
 // client of it.
 //
 // Why this file exists. Every behavioural spec in this suite already runs on this driver —
-// `wrangler.jsonc` sets `DB_DRIVER=sqlite` — so its contract was covered by inheritance and the
+// `vitest.config.ts` sets `DB_DRIVER=sqlite` — so its contract was covered by inheritance and the
 // facts below were asserted nowhere (no spec referenced `changes` except the rqlite ones). They are
 // the facts a handler can get wrong, and three are differences from the other two backends rather
 // than properties of SQLite:

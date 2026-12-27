@@ -1,9 +1,4 @@
-// Apotheke v4 workspace (plan §5 S0.2). Nothing here is deployed from this branch: no routes, no
-// custom domains, no containers. The Worker exists so `wrangler dev` boots a real workerd and the
-// v4.yml jobs have something to probe and test.
-//
-// compatibility_date and nodejs_compat are shared with edge/wrangler.jsonc on purpose (plan §3);
-// a test in S0.3 fails if the two dates drift.
+// Local emulation and test fixtures only. Never publish this config. See worker.json.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "apotheke-v4",
@@ -14,13 +9,6 @@
 	"preview_urls": false,
 	"observability": { "enabled": true },
 
-	// Backend selection (plan §10): hosted is D1 through `env.DB`, self-host is rqlite through
-	// RQLITE_URL, single-process self-host is local DO SQLite. Local dev and CI run on the D1
-	// emulator, which is SQLite under workerd.
-	//
-	// D8 decides one D1 database per installation, so hosted resolves the binding per request from
-	// the control plane rather than declaring it here. This entry is the local dev/test binding and
-	// the placeholder S0.7 fills in; the id is a documented dummy, not an account resource.
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -29,8 +17,6 @@
 		}
 	],
 
-	// Files, media and backups (plan §3, §10). Keys stay `installations/<installation>/…`, so an
-	// existing bucket needs no migration. The disk bucket under /data is the self-host backend.
 	"r2_buckets": [{ "binding": "BLOBS", "bucket_name": "apotheke-v4-blobs" }],
 
 	// D12: one Installation Durable Object per installation — scheduler, migration lock, and (under
@@ -41,12 +27,8 @@
 	},
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Installation"] }],
 
-	// Config vars are the PHP app's names (plan §11), so one `.env.example` describes both runtimes.
-	// `APP_PASSWORD` and `APP_KEY` here are the local dev/test values, never a real secret: the key
-	// is the base64 of a SHA-256 of a sentence that says so. Self-host sets both in `.env`; hosted
-	// sets them as Worker secrets.
 	"vars": {
-		"DB_DRIVER": "sqlite",
+		"DB_DRIVER": "d1",
 		// Empty means "not an rqlite install". The real value is set by .env on self-host (§11).
 		"RQLITE_URL": "",
 		// username:password for a node started with -auth; empty for an unauthenticated node. A secret

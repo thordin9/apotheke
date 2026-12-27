@@ -392,7 +392,7 @@ describe("the system section", () => {
 		);
 		expect(COMPAT_FLAGS).toEqual(["nodejs_compat"]);
 
-		// The driver and its storage: this Worker runs under `DB_DRIVER=sqlite` (wrangler.jsonc), so
+		// The driver and its storage: this Worker runs under `DB_DRIVER=sqlite` (vitest.config.ts), so
 		// the storage is the installation's own Durable Object.
 		expect(env.DB_DRIVER).toBe("sqlite");
 		expect(text).toContain(

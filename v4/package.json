@@ -3,12 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Apotheke v4: the app on workerd. Not deployed from this branch (plan §5 S0.2).",
+  "description": "Apotheke on Cloudflare Workers, D1 and R2",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --local",
     "test": "vitest run",
     "routes:check": "node scripts/gen-routes.mjs --check",
     "routes": "node scripts/gen-routes.mjs",
@@ -28,7 +28,8 @@
     "flip:check": "node scripts/check-visual-flip.mjs",
     "visual-boot:check": "node scripts/check-visual-boot.mjs",
     "cores:check": "node scripts/check-core-dumps.mjs",
-    "perf:p95": "node scripts/p95-harness.mjs"
+    "perf:p95": "node scripts/p95-harness.mjs",
+    "worker:dry-run": "wrangler deploy --dry-run --config worker.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

@@ -26,7 +26,7 @@ name: Visual v4 instrument
 on:
   workflow_dispatch:
   push:
-    branches: [v4/visual-instrument, v4/g1-map, experimental-v4]
+    branches: [v4/visual-instrument, v4/g1-map, experimental-v4, main]
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
     # A reading is asked for on the instrument's own branch; a landing on the branch of record asks
     # for the flip's verdict, not for two more readings (D92: the flip must fire where the flip
     # lives, and only the flip).
-    if: github.event_name == 'workflow_dispatch' || github.ref_name != 'experimental-v4'
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != 'experimental-v4' && github.ref_name != 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     container:
@@ -92,7 +92,7 @@ jobs:
     name: Harvest the CI4_UNPORTED map under E2E_APP=v4
     # Same rule as the instrument: the map is harvested on the map branch, and a push to the branch of
     # record spends one job - the verdict - rather than three.
-    if: github.event_name == 'workflow_dispatch' || github.ref_name != 'experimental-v4'
+    if: github.event_name == 'workflow_dispatch' || (github.ref_name != 'experimental-v4' && github.ref_name != 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     container:

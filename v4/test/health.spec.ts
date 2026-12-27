@@ -10,7 +10,7 @@ describe("/healthz", () => {
 
 	it("reports the configured driver", async () => {
 		const res = await SELF.fetch("http://apotheke-v4.test/healthz");
-		// wrangler.jsonc sets DB_DRIVER=sqlite for local dev and CI; S0.7/S0.8 keep the var name.
+		// vitest.config.ts pins DB_DRIVER=sqlite for parity; S0.7/S0.8 keep the var name.
 		expect(await res.json()).toMatchObject({ driver: "sqlite" });
 	});
 

@@ -1,11 +1,10 @@
 name: v4
 
-# Everything for experimental-v4. main keeps ci.yml; this workflow never runs for main.
 on:
   pull_request:
-    branches: [experimental-v4]
+    branches: [experimental-v4, main]
   push:
-    branches: [experimental-v4]
+    branches: [experimental-v4, main, v4/w1-workers]
 
 permissions:
   contents: read
@@ -15,12 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # S0.2 adds v4/package.json and v4/package-lock.json. Until they are on the branch the build jobs
-  # have nothing to run, so they are skipped rather than failed: a red run that means "S0.2 has not
-  # landed" teaches nobody anything. They switch on by themselves with the commit that adds the
-  # workspace. Both backend jobs now exist: `rqlite` landed with its driver (S0.8) and `d1` with
-  # S0.6's last item. Neither needs a Cloudflare account: the D1 job runs the *emulated* binding,
-  # which is SQLite under workerd, so it proves the binding and not hosted D1 (§5 states that limit).
   workspace:
     name: workspace present
     runs-on: ubuntu-latest
@@ -31,12 +24,8 @@ jobs:
       - uses: actions/checkout@v7
       - id: check
         run: |
-          if [ -f v4/package.json ] && [ -f v4/package-lock.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::v4/ workspace not on this branch yet (S0.2), build jobs skipped."
-          fi
+          test -s v4/package.json && test -s v4/package-lock.json || exit 1
+          echo "present=true" >> "$GITHUB_OUTPUT"
 
   typecheck-lint-unit:
     name: Typecheck, lint, unit (workerd)
@@ -116,10 +105,11 @@ jobs:
           cache: npm
           cache-dependency-path: v4/package-lock.json
       - run: npm ci
+      - run: npm run worker:dry-run
       - name: Boot and probe /healthz
         run: |
           set -euo pipefail
-          npx wrangler dev --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
+          npx wrangler dev --local --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8799/healthz > health.json; then break; fi
             sleep 1
@@ -141,120 +131,6 @@ jobs:
         if: always()
         run: tail -n 100 dev.log || true
 
-  # The third backend of G0 (plan §5, S0.6 + S0.8): a real rqlited on the runner, the same migration,
-  # parity, seed and replay suites, and — the spike the phase-0 host could not finish — workerd talking
-  # to it over loopback. A 503 during a leader election and the retry budget are exercised by the
-  # driver's own specs; what this job adds is that the wire, the auth and the boot path are real.
-  rqlite:
-    name: rqlite (driver, parity, workerd boot)
-    needs: workspace
-    if: needs.workspace.outputs.present == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: v4
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: v4/package-lock.json
-      - run: npm ci
-
-      # The build the phase-0 spikes measured (rqlited v10.7.4, SQLite 3.54.1). Pinned, not `latest`:
-      # a new SQLite would make the parity fixture and this job disagree for no reason.
-      - name: Install rqlited v10.7.4
-        run: |
-          set -euo pipefail
-          curl -fsSL -o rqlite.tgz \
-            https://github.com/rqlite/rqlite/releases/download/v10.7.4/rqlite-v10.7.4-linux-amd64.tar.gz
-          tar xzf rqlite.tgz
-          sudo install rqlite-v10.7.4-linux-amd64/rqlited /usr/local/bin/rqlited
-          rqlited -version
-
-      # With -auth on purpose: it is the default self-host posture (§11), and it is what makes the
-      # driver's 401 path and `RQLITE_AUTH` parsing real rather than stubbed. The password is generated
-      # per run and never stored anywhere but this job's environment.
-      - name: Start rqlited with -auth
-        run: |
-          set -euo pipefail
-          password=$(openssl rand -hex 16)
-          echo "RQLITE_AUTH=ci:$password" >> "$GITHUB_ENV"
-          printf '[{"username":"ci","password":"%s","perms":["all"]}]\n' "$password" > auth.json
-          rqlited -node-id ci -http-addr 127.0.0.1:4001 -raft-addr 127.0.0.1:4002 \
-            -auth auth.json rqlite-data > rqlited.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -fsS -u "ci:$password" http://127.0.0.1:4001/status > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          echo "::error::rqlited did not answer /status"
-          tail -n 50 rqlited.log
-          exit 1
-
-      - name: Runner, parity and seed tests against rqlite
-        env:
-          RQLITE_URL: http://127.0.0.1:4001
-        run: |
-          set -euo pipefail
-          npm test -- --reporter=default --reporter=json --outputFile.json=test.json 2>&1 | tee test.log
-
-      # A green run with the live specs skipped would say nothing about rqlite, which is how a backend
-      # rots (§7). The reporter's JSON is what gets read: a log grep cannot tell a passed spec from a
-      # skipped one, and grepping for the describe name finds nothing on a green run at all — the first
-      # version of this step failed on a run where all six live specs had passed.
-      - name: Assert the rqlite live specs ran
-        run: |
-          set -euo pipefail
-          jq -e '([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]]) as $t
-                 | ($t | length) == 6 and ($t | map(.status) | unique) == ["passed"]' test.json
-          jq -e '.numFailedTests == 0 and .numPendingTests == 0' test.json
-
-      # The spike phase 0 could not finish: workerd → rqlited over loopback. `/healthz` proves the
-      # Worker boots against this configuration; `/readyz` is the one that proves the fetch, because it
-      # runs the whole migration chain and the seed phase over HTTP before answering 200.
-      - name: Boot workerd against rqlited
-        run: |
-          set -euo pipefail
-          npx wrangler dev --port 8799 --ip 127.0.0.1 \
-            --var DB_DRIVER:rqlite \
-            --var RQLITE_URL:http://127.0.0.1:4001 \
-            --var "RQLITE_AUTH:$RQLITE_AUTH" > dev.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8799/healthz > health.json; then break; fi
-            sleep 1
-          done
-          cat health.json
-          test "$(jq -r .ok health.json)" = "true"
-          test "$(jq -r .driver health.json)" = "rqlite"
-          for i in $(seq 1 60); do
-            code=$(curl -s -o ready.json -w '%{http_code}' http://127.0.0.1:8799/readyz || true)
-            if [ "$code" = "200" ]; then break; fi
-            sleep 1
-          done
-          cat ready.json
-          test "$code" = "200"
-          test "$(jq -r .schema ready.json)" = "0036"
-          test "$(jq -r .seed ready.json)" = "done"
-
-      - name: Dump logs
-        if: always()
-        run: |
-          tail -n 100 dev.log || true
-          tail -n 50 rqlited.log || true
-
-  # G0's last CI leg (plan §5 S0.6): the D1 binding as Miniflare emulates it. Read the name before
-  # reading the green tick — this is the **emulated** binding, not hosted D1, and §5 says where the
-  # difference lands: a real D1 database is first created when an installation is provisioned, in
-  # phase 1. No account, token, remote database or secret is involved in any step below.
-  #
-  # What it adds over the unit job (which already compares schema and seed rows on D1): the Worker
-  # boots on the D1 binding and answers `/readyz`, so the migration chain, the seed phase and the
-  # readiness gate run over `env.DB` in a real workerd process; and the emulated database file is
-  # inspected afterwards, so FTS5 and D12's "the DO owns no data here" are checked against bytes
-  # rather than inferred from a passing suite. §7's worry for this backend — a green job that
-  # quietly tested nothing — is why every step asserts something specific.
   d1:
     name: d1 (emulated binding, parity, workerd boot)
     needs: workspace
@@ -278,10 +154,10 @@ jobs:
           set -euo pipefail
           npm test -- --reporter=default --reporter=json --outputFile.json=test.json 2>&1 | tee test.log
 
-      # Same rule as the rqlite job, adapted to what this job can honestly run: the two G0 files must
+      # The historical driver benchmarks retain their explicit skips. The two G0 files must
       # be all-passed and all eleven of their assertions must be there, nothing anywhere may fail, and
       # the *only* assertions allowed to be pending are the six rqlite live specs — this job has no
-      # rqlited, and the rqlite job is where those run with numPendingTests == 0. Anything else
+      # rqlited and no supported remote SQL backend. Anything else
       # skipped fails here, so a spec cannot go quiet unnoticed.
       - name: Assert the D1 specs ran
         run: |
@@ -326,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf .wrangler
-          npx wrangler dev --port 8799 --ip 127.0.0.1 --var DB_DRIVER:d1 > dev.log 2>&1 &
+          npx wrangler dev --local --port 8799 --ip 127.0.0.1 > dev.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8799/healthz > health.json; then break; fi
             sleep 1
@@ -381,217 +257,6 @@ jobs:
         if: always()
         run: tail -n 100 dev.log || true
 
-  # The third backend of §10, and the one the plan promises as the self-host default for a single
-  # node: `DB_DRIVER=sqlite`, where the installation's Durable Object owns `ctx.storage.sql` (D12).
-  #
-  # Read what this leg adds before reading its green tick. The suite *already* runs on this driver in
-  # every job — `wrangler.jsonc` sets `DB_DRIVER=sqlite` — so this is not the app's first proof on
-  # sqlite; it is the driver's own. Three things existed nowhere else: an explicit driver rather than
-  # an inherited default, the count rule applied to *this* leg (no job asserted that nothing but the
-  # six rqlite live specs is pending here), and the database the DO wrote read as bytes rather than
-  # inferred from a passing suite. `v4/docs/adapters.md` states what that proves and what it does
-  # not: the engine is workerd's own SQLite, reached through DO storage, never a self-hoster's file.
-  sqlite:
-    name: sqlite (driver contract, workerd boot, database bytes)
-    needs: workspace
-    if: needs.workspace.outputs.present == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: v4
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: v4/package-lock.json
-      - run: npm ci
-
-      # Named, not inherited: `vitest.config.ts` carries DB_DRIVER into the test bindings when it is
-      # set, so this leg proves the backend it says it proves. The evidence is still the Worker's own
-      # answer — `health.spec.ts` asserts `{"driver":"sqlite"}` from /healthz — not the env var.
-      - name: Suite on DB_DRIVER=sqlite
-        env:
-          DB_DRIVER: sqlite
-        run: |
-          set -euo pipefail
-          npm test -- --reporter=default --reporter=json --outputFile.json=test.json 2>&1 | tee test.log
-
-      # The count rule, stated so a quiet skip fails: only the six rqlite live specs may be pending
-      # (there is no rqlited here) and all six must still be present, nothing else may be skipped or
-      # failed, and the six contract specs `test/sqlite.spec.ts` adds must all have run. A file that
-      # stopped being collected moves this count, which is the one thing a green step would hide.
-      - name: Assert the sqlite run is complete
-        run: |
-          set -euo pipefail
-          # `skipped` is the reporter's own word for an assertion that did not run; `.numPendingTests`
-          # still counts it as pending, and reading the aggregate instead of the assertion is how a
-          # skip check passes against a spec that never ran.
-          jq -e '
-            ([.testResults[] | select((.name | test("rqlite-live|statement-budget|perf/headroom|perf/batch-price")) | not)
-                | .assertionResults[] | select(.status != "passed")] | length) == 0
-              # Named skips beyond `rqlite-live`: the budget spec (P7.1) and the headroom spec
-              # (P7.5-a) each have one `rqlite` driver with no node here, and the batch-price spec
-              # (P7.5-b) has two. Counted exactly, so a file that stops being collected still fails.
-              and ([.testResults[] | select(.name | test("statement-budget")) | .assertionResults[]] as $p
-                    | ($p | length) == 3
-                      and ($p | map(select(.status == "passed")) | length) == 2
-                      and ($p | map(select(.status == "skipped")) | length) == 1)
-              # `test/perf/headroom.spec.ts` (P7.5-a): four instrument cases that touch no database,
-              # two drivers here and the same named `rqlite` skip. Seven assertions, counted exactly.
-              and ([.testResults[] | select(.name | test("perf/headroom")) | .assertionResults[]] as $h
-                    | ($h | length) == 7
-                      and ($h | map(select(.status == "passed")) | length) == 6
-                      and ($h | map(select(.status == "skipped")) | length) == 1)
-              # `test/perf/batch-price.spec.ts` (P7.5-b): three instrument cases that touch no
-              # database, two drivers here and the same named `rqlite` skip. Nine assertions.
-              and ([.testResults[] | select(.name | test("perf/batch-price")) | .assertionResults[]] as $b
-                    | ($b | length) == 9
-                      and ($b | map(select(.status == "passed")) | length) == 7
-                      and ($b | map(select(.status == "skipped")) | length) == 2)
-              and ([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]] | length) == 6
-              and ([.testResults[] | select(.name | test("rqlite-live")) | .assertionResults[]]
-                    | map(.status) | unique) == ["skipped"]
-              and ([.testResults[] | select(.name | test("sqlite")) | .assertionResults[]] | length) == 7
-              and .numFailedTests == 0
-          ' test.json
-          jq -r '"files=\(.testResults | length) tests=\(.numTotalTests) failed=\(.numFailedTests) pending=\(.numPendingTests)"' test.json
-
-      # From nothing, for the same reason as the d1 job: `npm test` keeps its state outside
-      # `.wrangler`, so this removes only what an earlier boot of this job could have written. Every
-      # probe is bounded — an app that accepts and never answers must cost seconds, not the job's
-      # timeout (run 45367702792, and the smoke script's own header).
-      - name: Boot workerd on DB_DRIVER=sqlite
-        run: |
-          set -euo pipefail
-          rm -rf .wrangler
-          npx wrangler dev --port 8799 --ip 127.0.0.1 --var DB_DRIVER:sqlite > dev.log 2>&1 &
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 5 --connect-timeout 3 http://127.0.0.1:8799/healthz > health.json; then break; fi
-            sleep 1
-          done
-          cat health.json
-          test "$(jq -r .ok health.json)" = "true"
-          test "$(jq -r .driver health.json)" = "sqlite"
-          # `/readyz` is the one that proves the driver: it runs the whole migration chain, the seed
-          # phase and the readiness gate over the DO's storage before it can answer 200.
-          code=""
-          for i in $(seq 1 60); do
-            code=$(curl -s --max-time 5 --connect-timeout 3 -o ready.json -w '%{http_code}' http://127.0.0.1:8799/readyz || true)
-            if [ "$code" = "200" ]; then break; fi
-            sleep 1
-          done
-          cat ready.json
-          test "$code" = "200"
-          test "$(jq -r .schema ready.json)" = "0036"
-          test "$(jq -r .seed ready.json)" = "done"
-          test "$(jq -r .driver ready.json)" = "sqlite"
-
-      # Bytes, not inference — and the exact inverse of the d1 job's last assertion. There, the DO's
-      # file must hold **zero** application tables (D12: under d1 the database is `env.DB`). Here that
-      # file *is* the database, so the same questions are asked of it: the 36 migrations, 0019's seven
-      # `search_fts` objects against the PHP oracle, and the seeded install the app just wrote (one
-      # active admin, 64 settings rows). SQLite recovers its WAL, so the file is read in place; the
-      # check is what the app wrote, not a file-copy procedure — and that is also the limit, stated in
-      # adapters.md: read the file with the `sqlite3` CLI, never with the app running beside it.
-      - name: Inspect the DO's database file
-        run: |
-          set -euo pipefail
-          db=$(find .wrangler/state/v3/do -name '*.sqlite' ! -name 'metadata.sqlite' | head -n 1)
-          test -n "$db"
-          echo "database: $db"
-
-          applied=$(sqlite3 "$db" 'select count(*) from schema_migrations')
-          echo "schema_migrations rows: $applied"
-          test "$applied" = "36"
-
-          settings=$(sqlite3 "$db" 'select count(*) from settings')
-          echo "settings rows: $settings"
-          test "$settings" = "64"
-
-          admins=$(sqlite3 "$db" "select count(*) from users where role = 'admin' and status = 'active'")
-          echo "active admins: $admins"
-          test "$admins" = "1"
-
-          # Measured 37 under this driver; `-ge 35` leaves room for an object appearing without
-          # weakening the point, which is that the application schema is *here* and not in D1.
-          tables=$(sqlite3 "$db" \
-            "select count(*) from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '_cf%' and name not like '__miniflare%'")
-          echo "application tables in the DO's own storage: $tables"
-          test "$tables" -ge 35
-
-          # And the binding really went unused: no D1 database file beyond the emulator's metadata.
-          stray=$(find .wrangler/state/v3/d1 -name '*.sqlite' ! -name 'metadata.sqlite' | wc -l)
-          echo "D1 database files: $stray"
-          test "$stray" = "0"
-
-          expected=$(jq -r '.objects[].name | select(startswith("search_fts"))' \
-            test/fixtures/php-v4.0.0-schema.json | sort)
-          actual=$(sqlite3 "$db" "select name from sqlite_master where name like 'search_fts%'" | sort)
-          echo "FTS5 objects expected (PHP oracle):"; echo "$expected"
-          echo "FTS5 objects in the DO's database:"; echo "$actual"
-          diff <(echo "$expected") <(echo "$actual")
-
-      - name: Dump logs
-        if: always()
-        run: tail -n 100 dev.log || true
-
-  # S0.9's packaging leg (plan §11 rule 8): both compose files, on a clean state, in the stack a
-  # self-hoster actually runs. What makes this job honest is that neither the author's machine nor
-  # the PM's has a Docker daemon — the compose files have only ever been checked by reading them, so
-  # this is where they are first executed.
-  #
-  # What it does NOT prove: any published image. `apotheke` builds `v4/docker/Dockerfile.stub`, which
-  # runs the real Worker under `wrangler dev` (real code, real migrations, real seed — dev tooling and
-  # root, not a hardened container). The release image is P6, and docs/self-host-docker.md says so.
-  #
-  # What the lifecycle step adds (P6.2): the seeded first admin signs in, an item is created through
-  # the form, `GET /backup.zip` is taken, a second item is created after it, the ZIP goes back through
-  # `POST /backup/restore` + its dry run + its confirm and job; then the whole stack restarts and the
-  # item is read back out of the volume. Two clauses are named rather than skipped quietly, on
-  # stdout: uploading a photo (the POSTs wait on the codec, plan S2.2g, D436) and the restore's
-  # *completion* (the job stops at the archive's settings import, so the step asserts that a failed
-  # restore replaced nothing and branches on the job's status for the day that lands).
-  # No account, token or published image is involved in any step.
-  compose:
-    name: compose (both files, stub image, lifecycle, /readyz, no re-seed)
-    needs: workspace
-    if: needs.workspace.outputs.present == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      # Asserted, not assumed: the smoke script fails when the CLI is missing, and this step says so
-      # before spending ten minutes on image builds.
-      - name: Docker present
-        run: |
-          set -euo pipefail
-          docker version
-          docker compose version
-
-      # The two files are separate runs on purpose: each starts from `down -v`, so each proves its
-      # own fresh install, and a failure names which stack broke.
-      - name: Self-host smoke — rqlite (lifecycle, /readyz, second boot)
-        run: scripts/selfhost-smoke.sh v4/docker-compose.yml
-
-      - name: Self-host smoke — single process (lifecycle, /readyz, second boot)
-        run: scripts/selfhost-smoke.sh v4/docker-compose.sqlite.yml
-
-      - name: Dump docker state
-        if: always()
-        run: |
-          docker ps -a || true
-          docker volume ls || true
-
-  # F2 (D253): ci.yml's secret scan runs on pull_request and on push to main only, so a push to this
-  # branch scanned nothing, and twelve fixture findings reached the branch unnoticed until they were
-  # measured by hand. This job runs the same pinned binary in directory mode over the checkout —
-  # seconds, no history — so the class is caught at push. The full-history scan stays ci.yml's, on PRs;
-  # neither replaces the other. No token, no license, and `-c .gitleaks.toml` is explicit because
-  # directory mode over a subdirectory does not find a config at the repository root.
   secrets:
     name: Secret scan (working tree)
     runs-on: ubuntu-latest

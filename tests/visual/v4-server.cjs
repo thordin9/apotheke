@@ -53,13 +53,11 @@ const freePort = () =>
 /**
  * `wrangler dev --var KEY:VALUE` pairs for the app environment the harness asks for.
  *
- * `DB_DRIVER` is fixed to `sqlite`: local `wrangler dev` has the D1 emulator and nothing else, so a
- * pgsql project under `E2E_APP=v4` would be sqlite in v4's eyes. That is stated rather than papered
- * over - the pgsql project keeps the v3 app until v4 has an rqlite boot for the harness to use.
+ * Historical snapshots use SQLite. The Worker boot check also exercises the actual D1 binding.
  */
 const v4Vars = (env = {}) => {
 	const vars = {
-		DB_DRIVER: 'sqlite',
+		DB_DRIVER: env.DB_DRIVER === 'd1' ? 'd1' : 'sqlite',
 		APOTHEKE_CLOCK: isoClock(env.APOTHEKE_CLOCK),
 		APP_PASSWORD: env.APP_PASSWORD ?? '',
 		PUBLIC_URL: env.PUBLIC_URL ?? '',

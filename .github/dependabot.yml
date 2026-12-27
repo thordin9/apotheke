@@ -38,11 +38,11 @@ updates:
       frontend:
         patterns: ['*']
   - package-ecosystem: npm
-    directory: /edge
+    directory: /v4
     schedule:
       interval: weekly
     commit-message:
       prefix: ci
     groups:
-      edge:
+      worker:
         patterns: ['*']
