@@ -141,7 +141,7 @@ const contentLength = (request: Request): number => {
 };
 
 /* ------------------------------------------------------------------------------------------------
- * Host (HostFilter): IP literals, localhost and *.localhost always pass; anything else must be
+ * Host (HostFilter): IP literals, localhost and *.localhost always pass; anything else must
  * match the host in the Worker binding PUBLIC_URL. The Worker does not read ALLOWED_HOSTS.
  * ---------------------------------------------------------------------------------------------- */
 
