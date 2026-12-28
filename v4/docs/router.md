@@ -153,9 +153,10 @@ then:
 - **`POST /login` signs the user in**, as v3 does, since S1.2: the CSRF token, the per-address and
   per-account throttle, the password check and `session_regenerate_id(true)` on success. `/logout` and
   `/consent` answer with it. A fetch asking for JSON still gets JSON on a 405 (`WantsJson`).
-- **`/healthz` and `/readyz` are answered before the chain**, in `src/index.ts`. `/healthz` is the
-  container probe (§11 rule 7) and must answer 200 whatever a filter thinks of the Host header; the
-  legacy `/health` alias goes through the chain like any other route.
+- **`/healthz` and `/readyz` are answered before the chain**, in `src/index.ts`. `/healthz`
+  reports Worker liveness without checking D1, R2, or installation readiness. `/readyz` checks
+  installation boot, which can migrate and seed D1. The legacy `/health` alias still goes through
+  the chain like any other route.
 - **`/register` answers, page and POST (P7.4).** `SignInController::register()` and
   `AuthViews::register()`: registration closed is the error page at 404 with v3's sentence, a signed-in
   visitor is 303 `/`, the page is v3's byte for byte, and a POST is the page's own CSRF (419), then the
