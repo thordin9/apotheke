@@ -302,8 +302,7 @@ const api: Filter = {
 		for (const [name, value] of Object.entries(apiHeaders(ctx.config.https))) {
 			headers.set(name, value);
 		}
-		// No CORS headers: `CORS_ALLOWED_ORIGINS` is not in v4's environment contract (§11), so the
-		// list is empty and the PHP side sends none either — the self-hosted default.
+		// No CORS headers: the Worker does not read `CORS_ALLOWED_ORIGINS` or allowlist third-party origins.
 		return new Response(response.body, { status: response.status, headers });
 	},
 	deferred: "CORS_ALLOWED_ORIGINS is not in v4's env contract; the list is empty as it is by default",
@@ -743,8 +742,7 @@ const apiCsrfRefusal = (ctx: Ctx): Response | null => {
 		return refuse();
 	}
 	// `Origin` is required here (unlike the pages, where its absence leaves the token to decide):
-	// it must be this request's own origin or `PUBLIC_URL`'s. `CORS_ALLOWED_ORIGINS` is not in v4's
-	// environment contract (§11), so the list is empty and no third origin is allowed.
+	// It must match the request origin or `PUBLIC_URL` origin; there is no third-party allowlist.
 	const origin = normaliseOrigin(ctx.request.headers.get("origin") ?? "");
 	if (origin === "" || !ownOrigins(ctx).includes(origin)) {
 		return refuse();
