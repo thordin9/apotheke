@@ -4,14 +4,11 @@
 // `blockConcurrencyWhile` at boot (D12), so "seed pending" is a state that exists only inside one
 // boot. Two consequences worth writing down:
 //
-//   - `/healthz` never consults this. It says "the process is up", so a database that is still
-//     electing a leader — or an install whose seed was refused — must not restart-loop the compose
-//     stack (§11 rule 7). The self-host healthcheck probes `/healthz`, never `/readyz`.
+//   - `/healthz` reports Worker liveness even when installation boot fails.
 //   - `/readyz` is where the reason goes: 200 with the schema version, or 503 problem+json naming
 //     what is wrong. It is answered before the router (S0.5, `src/index.ts`), so it stays a bare
 //     probe that an unauthenticated caller can read — which is why the one code that can carry a
-//     driver's own text answers the same fixed sentence every other 5xx carries (D159). The compose
-//     stack still defaults to `/healthz`, because a 503 there means "still booting", not "restart me".
+//     driver's own text answers the same fixed sentence every other 5xx carries (D159).
 
 import { runMigrations, SchemaNewerThanCodeError, seedState } from "./db/migration-runner";
 import { KNOWN_VERSIONS } from "./db/migrations";
