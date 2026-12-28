@@ -233,9 +233,10 @@ then:
   batch, so two concurrent edits cannot both see a second manager. A refusal re-renders the page under
   Roles at v3's status (409 last manager, 409 admin, 409 built-in, 422 a bad name or move target, 404
   an unknown role); a fetch (`X-Requested-With: fetch`) gets `{ok, key}` or `{ok: false, error}`
-  instead, which is the one place v3 answers this controller as JSON.
-- **`ALLOWED_HOSTS` is not read.** It is not in v4's sixteen-name environment contract (§11), so
-  `hostcheck` accepts IP literals, `localhost`, `*.localhost` and `PUBLIC_URL`'s host only. A self-hoster
+- Set `PUBLIC_URL` to the canonical HTTPS URL in the installation’s Worker configuration,
+  as described in the [Worker runbook](../../docs/deployment-and-operations.md). `hostcheck`
+  accepts IP literals, `localhost`, `*.localhost`, and the host from `PUBLIC_URL`.
+  The Worker does not read `ALLOWED_HOSTS`, even though the legacy refusal text mentions it.
   who adds the name to `PUBLIC_URL` is fine; one who relies on `ALLOWED_HOSTS` is not, yet.
 
 ## Adding a route in P1/P2
