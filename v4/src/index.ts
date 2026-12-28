@@ -3,9 +3,7 @@
 // chain live in `./http` (S0.5); the page shell and `/login` in `./html` (S1.1). Every other page
 // is P2, and every page route without a handler still answers 501 rather than a pretend 200.
 //
-// `/healthz` must not touch a database backend, and must not consult readiness either: it is the
-// probe the self-host healthcheck and the compose start order use (§11 rule 7), so a database still
-// electing a leader — or an install whose seed was refused — must not restart-loop the app.
+// `/healthz` reports Worker liveness without consulting D1 or installation readiness.
 //
 // Everything else goes through the installation's boot gate (D12): if migrations or the seed phase
 // have not completed, the answer is a 503 and nothing else is served — the error page on a page path,
@@ -13,11 +11,8 @@
 // The reason goes to the log; `src/http/server-error.ts` says which page each site may draw (D157).
 // Handler code never talks to a driver directly; the DO owns that decision.
 //
-// `/healthz` and `/readyz` are answered *before* the router on purpose. `/healthz` is the container
-// probe (§11 rule 7) and must answer 200 whatever the filters would say about the Host header; and
-// `/readyz` is the one answer that must exist while the installation is not ready — it is answered
-// from the boot gate's own result. Every other path, the legacy `health` alias included, goes
-// through the chain (S0.5), so the route table stays the single list of what exists.
+// Both Worker probes bypass the router and its Host filter. `/readyz` reports the installation
+// boot result; legacy `/health` still goes through the router chain (S0.5).
 
 import type { InstallationStub } from "./db/do-sql";
 import { requestSql } from "./db/request-sql";
@@ -37,7 +32,7 @@ import { consentGiven, readPageData } from "./settings";
 export { Installation } from "./installation";
 
 /**
- * Self-host and local dev are one installation per process; hosted resolves this in S0.7. The name
+ * Each Worker has dedicated installation bindings. The name
  * itself lives beside the key prefix it produces (`src/platform/blobs.ts`), so the Durable Object this
  * file asks for and the `installations/<name>/` every blob is written under cannot drift apart.
  */
