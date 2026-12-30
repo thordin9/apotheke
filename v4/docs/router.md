@@ -182,8 +182,8 @@ then:
   byte for byte — status, the pinned headers and the JSON — against `test/fixtures/php-api.json`,
   which `scripts/gen-api-fixture.sh` captures from the PHP app's own routes, and the bodies are also
   checked against `docs/api/openapi.yaml`. Two named differences from v3 on this surface:
-  `CORS_ALLOWED_ORIGINS` is not in the Worker's environment contract (§11), so only the app's own
-  origin and `PUBLIC_URL`'s are accepted; and the Worker sends no `Expires`/`Pragma` headers, which
+  The Worker does not read `CORS_ALLOWED_ORIGINS` or allowlist third-party origins. Only the
+  request origin and `PUBLIC_URL` origin are accepted; the Worker sends no `Expires`/`Pragma` headers, which
   PHP sends because `session_start()` runs.
 - **The three permission-gated reads answer (Phase 2, D191/D198).** `GET /api/v1/users`,
   `/api/v1/roles` and `/api/v1/security` are `UsersController`'s, for the `users` permission: the
