@@ -141,9 +141,8 @@ const contentLength = (request: Request): number => {
 };
 
 /* ------------------------------------------------------------------------------------------------
- * Host (HostFilter): IP literals, localhost and *.localhost always pass; anything else must be
- * PUBLIC_URL's host. `ALLOWED_HOSTS` is not in v4's environment contract (§11), so it is not read
- * here — the walkthrough documents that limit.
+ * Host (HostFilter): IP literals, localhost and *.localhost always pass; anything else must
+ * match the host in the Worker binding PUBLIC_URL. The Worker does not read ALLOWED_HOSTS.
  * ---------------------------------------------------------------------------------------------- */
 
 /** Legacy `request_host_refuse()`, verbatim; it never repeats the name that was sent. */
