@@ -4,6 +4,8 @@ Owner: Apotheke PM · Build: Apotheke Builder · Branch of record: `experimental
 
 **Reading this file.** The revision text that follows is append-only history: a superseded revision is left exactly as it was written, so a later correction never quietly rewrites an earlier claim. The durable sections (§0–§11) carry the current truth; where a revision body and a section disagree, the section wins. No operative anchor — a line number, a count, a run id — lives only in a revision body (D41). **A revision header's time is not later than its own commit (D42)** — the clock is read before writing and the commit lands after; a header found ahead is corrected in the next revision, never edited in place, and the check is `git log -1 --format=%ci`.
 
+**Revision 271 at 12:18 EET on 2026-12-30** — Record readiness handoff and W1 documentation PRs. See §5 G7.
+
 **Revision 270 at 12:00 EET on 2026-12-28** — W1: remove the retired §11 cross-references from the Worker CORS guidance. See §5 W1.
 
 **Revision 269 at 09:00 EET on 2026-12-28** — W1 canonical-host guidance still describes retired self-hosting. See §5 W1.
@@ -1456,6 +1458,8 @@ What the measurement says, re-derived from each run's own table rather than from
 - **S2.2g / G6** — uploads return 501. Validate original photos and supported attachments, enforce type/size and authorization, reject malformed or active content, store and serve originals safely without transformation. Prove round trip, access isolation, rejection, deletion and backup/restore; reconcile G6 and ledger. No WASM, resizing or re-encoding.
 - **P6 / D185** — hosted writes lack limits. Provisioning sets per-installation quotas; app enforces them on all affected write paths including imports. Prove HostedLimitsTest parity (16 methods), boundary and concurrent adds, safe refusal on unreadable hosted limits, isolation and unchanged self-host behavior. No invented defaults.
 - **G7** — resolve blockers, run full Playwright matrix on the final v4 candidate without changing baselines, verify CI and merge readiness including freeze workflow. PM verifies results before non-force merge. No deployment or data migration.
+
+**Handoff (2026-12-30):** Notify Stathis when all gates pass and wait for his go-ahead before switching `main`. No release, deployment, traffic shift or data movement. W1 host and CORS wording fixes are under hosted review in #392 and #393; behavior is unchanged.
 
 **Gate G7:** E2E 100% green on `experimental-v4` with unmodified baselines, and Stathis says go. Merging `main` ←
 `experimental-v4` is the release decision, not a build decision.
