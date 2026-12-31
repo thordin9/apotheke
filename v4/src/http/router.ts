@@ -45,6 +45,7 @@ import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
 import { itemSave } from "../catalog/item-save-page";
+import { photoAdd } from "../media/photo-add";
 import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
@@ -308,6 +309,7 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// The last two rows of the item surface; every photo and attachment POST stays 501 until the
 	// codec (D436).
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::delete/$1", itemDelete],
+	["\\Apotheke\\Catalog\\Controllers\\PhotoController::add/$1", photoAdd],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::undoAction", itemUndo],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).
