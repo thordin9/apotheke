@@ -61,7 +61,7 @@ export const emptyFormPost = (): FormPost => new Fields(new Map());
 /** The two halves of a parsed body: the fields, and any uploaded files by field name. */
 export interface FormBody {
 	readonly post: FormPost;
-	readonly files: ReadonlyMap<string, File>;
+	readonly files: readonly (readonly [string, File])[];
 }
 
 /**
@@ -74,7 +74,7 @@ export interface FormBody {
  */
 export const formBody = async (request: Request): Promise<FormBody> => {
 	const collected = new Map<string, string[]>();
-	const files = new Map<string, File>();
+	const files: [string, File][] = [];
 	const bracketed: string[] = [];
 	const type = (request.headers.get("content-type") ?? "").toLowerCase();
 	if (!type.includes("application/x-www-form-urlencoded") && !type.includes("multipart/form-data")) {
@@ -84,7 +84,7 @@ export const formBody = async (request: Request): Promise<FormBody> => {
 		const form = await request.formData();
 		for (const [name, value] of form.entries()) {
 			if (typeof value !== "string") {
-				files.set(name, value);
+				files.push([name, value]);
 				continue;
 			}
 			const base = bracketBase(name);

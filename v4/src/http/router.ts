@@ -294,9 +294,7 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::star/$1", favouriteStar],
 	["\\Apotheke\\Favourites\\Controllers\\FavouriteController::clearRecent", favouriteClearRecent],
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
-	// `routes.generated.ts:50` and `:126`. After S2.2e-2 the rows still 501 on this surface are save
-	// (`:183`), delete (`:184`) and undo (`:185`), and every photo and attachment POST until the
-	// decoder (D436).
+	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
 	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
 	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
@@ -306,8 +304,6 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// and `RoutePermission::need()`'s `/save` rule picks `edit` when the form posts an id).
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::save", itemSave],
 	// P2 S2.2e-4, D473: delete and undo — `routes.generated.ts:184` (`delete`) and `:185` (`edit`).
-	// The last two rows of the item surface; every photo and attachment POST stays 501 until the
-	// codec (D436).
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::delete/$1", itemDelete],
 	["\\Apotheke\\Catalog\\Controllers\\PhotoController::add/$1", photoAdd],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::undoAction", itemUndo],
@@ -476,6 +472,7 @@ export const routeRequest = async (
 		if (chain.includes("sessioncsrf") || chain.includes("formfields")) {
 			const body = await formBody(request.clone());
 			ctx.post = body.post;
+			ctx.uploads = body.files;
 			for (const [name, file] of body.files) {
 				ctx.files.set(name, file);
 			}
