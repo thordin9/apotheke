@@ -200,7 +200,7 @@ const send = async (
 ): Promise<Routed> => {
 	const request = new Request(`http://localhost${path}`, {
 		method: init.method ?? "GET",
-		...(init.body ? {body:init.body}:{}),
+		...(init.body ? { body: init.body } : {}),
 		headers: { ...(init.headers ?? {}), cookie: init.cookie ?? CONSENTED },
 	});
 	const session = await openSession({
@@ -285,13 +285,34 @@ describe("media serve, replayed against v3's own answers", () => {
 	});
 
 	it("round trips an authorized JPEG original unchanged", async () => {
- await sql.batch([{sql:"INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"}]);
- const bytes=Uint8Array.from(atob("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q=="),c=>c.charCodeAt(0));
- const body=new FormData(); body.append("photos[]",new File([bytes],"original.jpg",{type:"image/jpeg"}));
- expect((await send(sql,blobs,"/item/1/photos",{method:"POST",cookie:admin,headers:{"x-csrf-token":CSRF},body})).status).toBe(303);
- const [row]=await sql.all({sql:"SELECT file FROM item_photos WHERE item_id=1"});
- const get=await send(sql,blobs,`/media/full/${row?.file}`,{cookie:admin}); expect(get.status).toBe(200); expect(get.body).toEqual(bytes);
- });
+		await sql.batch([
+			{
+				sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+			},
+		]);
+		const bytes = Uint8Array.from(
+			atob(
+				"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q==",
+			),
+			(c) => c.charCodeAt(0),
+		);
+		const body = new FormData();
+		body.append("photos[]", new File([bytes], "original.jpg", { type: "image/jpeg" }));
+		expect(
+			(
+				await send(sql, blobs, "/item/1/photos", {
+					method: "POST",
+					cookie: admin,
+					headers: { "x-csrf-token": CSRF },
+					body,
+				})
+			).status,
+		).toBe(303);
+		const [row] = await sql.all({ sql: "SELECT file FROM item_photos WHERE item_id=1" });
+		const get = await send(sql, blobs, `/media/full/${row?.file}`, { cookie: admin });
+		expect(get.status).toBe(200);
+		expect(get.body).toEqual(bytes);
+	});
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
 		for (const answer of ANSWERS) {

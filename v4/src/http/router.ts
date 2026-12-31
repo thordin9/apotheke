@@ -45,7 +45,6 @@ import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
 import { itemSave } from "../catalog/item-save-page";
-import { photoAdd } from "../media/photo-add";
 import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
@@ -65,6 +64,7 @@ import {
 import { importIndex, importPage } from "../import-export/import-page";
 import { apiJobShow } from "../jobs/api";
 import { themeSave } from "../layout/theme-route";
+import { photoAdd } from "../media/photo-add";
 import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
 import type { Blobs } from "../platform/blobs";
