@@ -74,17 +74,7 @@ const UNRESOLVABLE = [
  * like UNRESOLVABLE: a key these do not cover is still a finding, and a recorded title no key uses
  * is stale.
  */
-const DYNAMIC_KEYS = [
-	{
-		file: "manage.spec.ts",
-		at: "test(`add, rename, default, delete-with-move${",
-		titles: [
-			"manage categories \u203a add, rename, default, delete-with-move",
-			"manage locations \u203a add, rename, default, delete-with-move @smoke",
-		],
-		why: "one describe per managed kind, and only the locations case carries @smoke",
-	},
-];
+const DYNAMIC_KEYS = [];
 
 /** Blank a span in place, keeping newlines so offsets and line numbers still line up. */
 function blank(masked, from, to) {
