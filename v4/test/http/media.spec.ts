@@ -284,7 +284,7 @@ describe("media serve, replayed against v3's own answers", () => {
 		blobs = stored();
 	});
 
-	it("round trips an authorized JPEG original unchanged", async () => {
+	it("validates the whole photo batch before writing and round trips both originals in order", async () => {
 		await sql.batch([
 			{
 				sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
@@ -296,22 +296,39 @@ describe("media serve, replayed against v3's own answers", () => {
 			),
 			(c) => c.charCodeAt(0),
 		);
-		const body = new FormData();
-		body.append("photos[]", new File([bytes], "original.jpg", { type: "image/jpeg" }));
-		expect(
-			(
-				await send(sql, blobs, "/item/1/photos", {
-					method: "POST",
-					cookie: admin,
-					headers: { "x-csrf-token": CSRF },
-					body,
-				})
-			).status,
-		).toBe(303);
-		const [row] = await sql.all({ sql: "SELECT file FROM item_photos WHERE item_id=1" });
-		const get = await send(sql, blobs, `/media/full/${row?.file}`, { cookie: admin });
-		expect(get.status).toBe(200);
-		expect(get.body).toEqual(bytes);
+		// Insert a legal JPEG comment to distinguish the second original without changing its pixels.
+		const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...bytes.slice(2));
+		const upload = (parts: Uint8Array<ArrayBuffer>[], cookie = admin) => {
+			const body = new FormData();
+			for (const part of parts)
+				body.append("photos[]", new File([part], "original.jpg", { type: "image/jpeg" }));
+			return send(sql, blobs, "/item/1/photos", {
+				method: "POST",
+				cookie,
+				headers: { "x-csrf-token": CSRF },
+				body,
+			});
+		};
+		const rows = () =>
+			sql.all({ sql: "SELECT file,position FROM item_photos WHERE item_id=1 ORDER BY position" });
+		const before = await blobs.list();
+		const denied = await upload([bytes], `${CONSENT_COOKIE}=v1`);
+		expect(denied.status).toBe(303);
+		expect(denied.headers.get("location")).toContain("/login");
+		expect((await upload([bytes, bytes.slice(0, -2)])).status).toBe(422);
+		expect(await rows()).toEqual([]);
+		expect(await blobs.list()).toEqual(before);
+		expect(blobs.puts.length).toBe(0);
+		expect((await upload([bytes, other])).status).toBe(303);
+		const saved = await rows();
+		expect(saved.map((r) => r.position)).toEqual([0, 1]);
+		for (const [i, row] of saved.entries()) {
+			const path = `/media/full/${row.file}`;
+			const get = await send(sql, blobs, path, { cookie: admin });
+			expect(get.status).toBe(200);
+			expect(get.body).toEqual([bytes, other][i]);
+			expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
+		}
 	});
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
