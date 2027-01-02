@@ -1,8 +1,11 @@
+import { ActivityLogger } from "../activity/logger";
 import { validPhotoName } from "../backup/dump";
 import { settingsFor } from "../catalog/item-page";
 import { statement } from "../db/sql";
 import type { Ctx } from "../http/filters";
+import { clockFrom } from "../platform/clock";
 import { originalType } from "./original";
+import { passivePdf } from "./passive-pdf";
 import { mediaStore } from "./serve";
 
 const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
@@ -12,8 +15,8 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 	if (!files.length) return new Response(null, { status: 415 });
 	const id = Number(ctx.path.split("/")[2]);
 	const db = ctx.session.sql;
-	if (!(await db.all(statement("SELECT id FROM items WHERE id=?", [id]))).length)
-		return new Response(null, { status: 404 });
+	const [item] = await db.all(statement("SELECT name FROM items WHERE id=?", [id]));
+	if (!item) return new Response(null, { status: 404 });
 	const values = await (await settingsFor(ctx)).values();
 	const maxMb = Math.min(
 		ctx.config.maxUploadMb,
@@ -23,16 +26,24 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 	const [count] = await db.all(statement(`SELECT COUNT(*) AS n FROM ${table} WHERE item_id=?`, [id]));
 	if (Number(count?.n) + files.length > Number(attachment ? values.attach_max_per_item : values.max_photos))
 		return new Response(null, { status: 422 });
-	if (attachment && values.attach_types === "pdf") return new Response(null, { status: 415 });
 	const prefix = attachment ? "files/" : "images/";
 	const originals = [];
 	for (const [, file] of files) {
-		if (!(attachment ? ["image/jpeg", "image/png", "image/webp"] : ["image/jpeg"]).includes(file.type))
+		if (attachment && values.attach_types === "images" && file.type === "application/pdf")
+			return new Response(null, { status: 415 });
+		if (attachment && values.attach_types === "pdf" && file.type !== "application/pdf")
+			return new Response(null, { status: 415 });
+		if (
+			!(attachment ? ["image/jpeg", "image/png", "image/webp", "application/pdf"] : ["image/jpeg"]).includes(
+				file.type,
+			)
+		)
 			return new Response(null, { status: 415 });
 		if (file.size > maxMb * 1048576) return new Response(null, { status: 413 });
 		const bytes = new Uint8Array(await file.arrayBuffer());
-		const ext = originalType(bytes);
-		if (!ext || file.type !== `image/${ext === "jpg" ? "jpeg" : ext}`)
+		const pdf = file.type === "application/pdf";
+		const ext = pdf ? (passivePdf(bytes) ? "pdf" : null) : originalType(bytes);
+		if (!ext || (!pdf && file.type !== `image/${ext === "jpg" ? "jpeg" : ext}`))
 			return new Response(null, { status: 422 });
 		const base =
 			(file.name.split(/[\\/]/).pop() ?? "")
@@ -53,24 +64,36 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 			await blobs.put(`${prefix}${name}`, bytes);
 			written.push(`${prefix}${name}`);
 		}
-		await db.batch(
-			attachment
-				? originals.map(({ name, display, bytes, mime }) =>
+		const unit = attachment
+			? originals.map(({ name, display, bytes, mime }) =>
+					statement(
+						"INSERT INTO item_attachments(item_id,file,name,mime,size,created_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)",
+						[id, name, display, mime, bytes.length],
+					),
+				)
+			: [
+					...originals.map(({ name }) =>
 						statement(
-							"INSERT INTO item_attachments(item_id,file,name,mime,size,created_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)",
-							[id, name, display, mime, bytes.length],
+							"INSERT INTO item_photos(item_id,file,position,created_at) SELECT ?,?,COALESCE(MAX(position)+1,0),CURRENT_TIMESTAMP FROM item_photos WHERE item_id=?",
+							[id, name, id],
 						),
-					)
-				: [
-						...originals.map(({ name }) =>
-							statement(
-								"INSERT INTO item_photos(item_id,file,position,created_at) SELECT ?,?,COALESCE(MAX(position)+1,0),CURRENT_TIMESTAMP FROM item_photos WHERE item_id=?",
-								[id, name, id],
-							),
-						),
-						statement("UPDATE items SET image=COALESCE(image,?) WHERE id=?", [originals[0]?.name, id]),
-					],
-		);
+					),
+					statement("UPDATE items SET image=COALESCE(image,?) WHERE id=?", [originals[0]?.name, id]),
+				];
+		if (attachment) {
+			const history = new ActivityLogger(
+				() => ctx.actor?.username || null,
+				clockFrom(ctx.config.appClock).stamp(),
+			);
+			for (const { display } of originals)
+				history.queue(unit, {
+					itemId: id,
+					itemName: String(item.name),
+					action: "attachment",
+					details: { change: "added", file: display },
+				});
+		}
+		await db.batch(unit);
 	} catch (error) {
 		await Promise.all(written.map((key) => blobs.delete(key)));
 		throw error;

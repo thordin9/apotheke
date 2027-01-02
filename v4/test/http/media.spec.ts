@@ -62,6 +62,7 @@ import { CONSENT_COOKIE } from "../../src/session/consent";
 import { sessionEpoch } from "../../src/session/epoch";
 import { openSession } from "../../src/session/request";
 import { writeSession } from "../../src/session/store";
+import passiveDocument from "../fixtures/passive.pdf?raw";
 import fixture from "../fixtures/php-media.json";
 import { MemoryBlobs } from "../helpers/blobs";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
@@ -399,6 +400,54 @@ describe("media serve, replayed against v3's own answers", () => {
 				expect(got.body).toEqual(data);
 				expect(got.headers.get("content-type")).toBe(mime);
 			}
+			await sql.batch([
+				{
+					sql: "INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('attach_types','\"pdf\"',CURRENT_TIMESTAMP)",
+				},
+			]);
+			const beforePdf = await sourceBlobs.list();
+			const rowsBefore = await sql.all({ sql: "SELECT id FROM item_attachments ORDER BY id" });
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
+			).toBe(415);
+			const pdfBody = (text: string) => {
+				const body = new FormData();
+				body.append("files[]", new File([text], "receipt.pdf", { type: "application/pdf" }));
+				return body;
+			};
+			for (const bad of [
+				"%PDF-1.4",
+				passiveDocument.replace("/Pages 2", "/Forms 2"),
+				passiveDocument.replace("/Catalog", "/OpenAction"),
+				passiveDocument.replace("0000000009", "0000000010"),
+				passiveDocument + "trailing",
+			]) {
+				expect(
+					(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: pdfBody(bad) })).status,
+				).toBe(422);
+			}
+			expect(await sourceBlobs.list()).toEqual(beforePdf);
+			expect(await sql.all({ sql: "SELECT id FROM item_attachments ORDER BY id" })).toEqual(rowsBefore);
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: pdfBody(passiveDocument) }))
+					.status,
+			).toBe(303);
+			const [pdfRow] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime='application/pdf'" });
+			const pdfPath = `/attachment/${pdfRow?.id}`;
+			expect(
+				await sql.all({
+					sql: "SELECT details FROM activity WHERE action='attachment' AND details LIKE '%receipt.pdf%'",
+				}),
+			).toEqual([{ details: JSON.stringify({ change: "added", file: "receipt.pdf" }) }]);
+			await sql.batch([
+				{ sql: "UPDATE settings SET value=? WHERE name='attach_types'", params: [JSON.stringify("images")] },
+			]);
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: pdfBody(passiveDocument) }))
+					.status,
+			).toBe(415);
+			const pdfBytes = new TextEncoder().encode(passiveDocument);
+			expect((await send(sql, sourceBlobs, pdfPath, { cookie: admin })).body).toEqual(pdfBytes);
 			const download = `/attachment/${attached?.id}`;
 			const att = await send(sql, sourceBlobs, download, { cookie: admin });
 			expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
@@ -434,6 +483,7 @@ describe("media serve, replayed against v3's own answers", () => {
 				},
 				{ settings: false, sha256: await sha256(archive) },
 			);
+			expect((await send(target, targetBlobs, pdfPath, { cookie: targetCookie })).body).toEqual(pdfBytes);
 			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
 			for (const [i, row] of saved.entries())
 				expect(
