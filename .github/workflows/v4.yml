@@ -38,8 +38,7 @@ jobs:
         working-directory: v4
     steps:
       # D37's ledger reconciles its retired rows against the commit that deleted them, which needs
-      # history. Full depth here only: every other job keeps the default shallow checkout, and 110 MB
-      # is a fair price for the rule that matters most in this file.
+      # history. The secret scan also needs all refs.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -276,6 +275,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Install gitleaks 8.30.1
         run: |
           set -euo pipefail
@@ -296,3 +298,5 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Scan the working tree
         run: gitleaks dir . -c .gitleaks.toml --redact --no-banner --exit-code 1
+      - name: Scan the history of all fetched refs
+        run: gitleaks git . --log-opts='--all' -c .gitleaks.toml --redact --no-banner --exit-code 1
