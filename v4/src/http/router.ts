@@ -44,7 +44,7 @@ import { apiBranding } from "../branding";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
-import { itemSave } from "../catalog/item-save-page";
+import { itemSave, refused } from "../catalog/item-save-page";
 import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { listIndex, listStats } from "../catalog/list-page";
 import { settingsImport } from "../control-panel/data";
@@ -52,6 +52,7 @@ import { settingsExport } from "../control-panel/export";
 import { controlPanelHome } from "../control-panel/home";
 import { HANDLED_SECTIONS, sectionReset, sectionSave, sectionShow } from "../control-panel/sections";
 import { API_SECTIONS, apiSettingsIndex, apiSettingsShow } from "../control-panel/settings-api";
+import { QuotaExceeded } from "../db/quotas";
 import { favouriteClearRecent, favouriteStar } from "../favourites/controller";
 import type { PageSettings } from "../html/page";
 import {
@@ -83,7 +84,7 @@ import { afterChain, beforeChain, refusalAfterChain } from "./chain";
 import { type Ctx, DEFERRED, FILTERS } from "./filters";
 import { emptyFormPost, formBody } from "./form";
 import { healthHandler } from "./health";
-import { problem } from "./problem";
+import { isApi, problem } from "./problem";
 import { allowedMethods, catchAllRoute, effectiveMethod, matchRoute } from "./route-table";
 import { uploadCheckHandler } from "./upload-check";
 
@@ -507,7 +508,16 @@ export const routeRequest = async (
 	}
 
 	const handler = HANDLERS.get(route?.handler ?? catchAll?.handler ?? "") ?? notPorted;
-	const answered = runAfter(ctx, await handler(ctx), afterChain(path));
+	let answer: Response;
+	try {
+		answer = await handler(ctx);
+	} catch (error) {
+		if (!(error instanceof QuotaExceeded)) throw error;
+		answer = isApi(ctx.path)
+			? problem(ctx.path, ctx.config.https, 422, "validation.failed", error.message)
+			: refused(ctx, error.status, error.message);
+	}
+	const answered = runAfter(ctx, answer, afterChain(path));
 	// `HEAD` is answered from the GET route (`headasget`, which is why `effectiveMethod` maps it) and its
 	// answer has no body, while its headers are the GET's — that is what a web server does, and what v3
 	// answered: `HEAD /labels.css` is 200, `text/css`, empty (`tests/Unit/Ci4BrandingHttpTest.php:467`).

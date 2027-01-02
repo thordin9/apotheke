@@ -620,7 +620,7 @@
    "dataProviders": 9,
    "state": "scheduled",
    "target": "P6",
-   "note": "re-targeted to P6 (D182, D185): no ceiling is read anywhere in v4/src - config.hosted (src/platform/config.ts:19-20,87) only gates sign-in, registration and the first-admin claim. Phase 6 names the quota obligation and G6 asserts where the ceilings are supplied and that a hosted install refuses the add that exceeds one. The three Postgres parallel-add methods (:230, :248, :265) are dropped inside the row: v4 never speaks Postgres.",
+   "note": "D591 review pending. v4/test/quotas.spec.ts covers hosted policy, transactional ceilings, concurrency on emulated D1 in place of PostgreSQL, settings, imports and sign-in. See also v4/test/http/media.spec.ts and v4/scripts/check-hosted-quotas.mjs. Keep scheduled until acceptance.",
    "kind": "retired"
   },
   {

@@ -12,6 +12,7 @@
 
 import { runMigrations, SchemaNewerThanCodeError, seedState } from "./db/migration-runner";
 import { KNOWN_VERSIONS } from "./db/migrations";
+import { installQuotas } from "./db/quotas";
 import { runSeeds, SeedRefusedError } from "./db/seed";
 import type { Sql } from "./db/sql";
 import { errorText, logServerError, SERVER_ERROR } from "./http/server-error";
@@ -41,7 +42,10 @@ export const schemaVersion = (): string => KNOWN_VERSIONS[KNOWN_VERSIONS.length 
 /** Migrate, seed, and say whether the installation may serve. Never throws: the answer is the result. */
 export const prepareInstallation = async (sql: Sql, config: AppConfig, now: string): Promise<ReadyResult> => {
 	try {
+		if (config.hosted && !config.limits)
+			return { ok: false, code: "backend", detail: "Hosted policy unavailable" };
 		const run = await runMigrations(sql, { now });
+		if (config.hosted && config.limits) await installQuotas(sql, config.limits);
 		await runSeeds(sql, { config, now, fresh: run.fresh });
 		const seed = await seedState(sql);
 		if (seed !== "done") {

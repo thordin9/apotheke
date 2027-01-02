@@ -5,6 +5,7 @@
 // SQLite are handled here — `meta.changes` / `meta.last_row_id` for results, and the fact that a
 // statement has at most 100 bound parameters (§10 rule 3, ADR-002's cap).
 
+import { quotaError } from "./quotas";
 import type { Row, Sql, Statement, StatementResult } from "./sql";
 
 /** §10 rule 3: one statement binds at most this many parameters. The binding, not SQLite's 999. */
@@ -57,7 +58,9 @@ export class D1Sql implements Sql {
 
 			return s.params === undefined ? p : p.bind(...s.params);
 		});
-		const results = await this.db.batch<Row>(prepared);
+		const results = await this.db.batch<Row>(prepared).catch((error: unknown) => {
+			throw quotaError(error);
+		});
 
 		return results.map((r) => ({
 			changes: r.meta.changes ?? null,

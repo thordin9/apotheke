@@ -61,3 +61,37 @@ jobs:
             tests/visual/results/
           if-no-files-found: warn
           retention-days: 14
+
+  matrix:
+    name: Worker Playwright matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      PLAYWRIGHT_JSON_OUTPUT_NAME: tests/visual/matrix-report.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: v4
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Run every configured project with read-only baselines
+        run: npx playwright test --retries=0 --update-snapshots=none --reporter=list,json
+      - name: Report executed and excluded cases for release review
+        if: always()
+        run: node v4/scripts/matrix-summary.mjs
+      - name: Verify screenshot tree
+        if: always()
+        run: test -z "$(git status --porcelain -- tests/visual/__screenshots__)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: worker-playwright-matrix
+          path: |
+            tests/visual/matrix-report.json
+            tests/visual/results/
+          if-no-files-found: error
+          retention-days: 14

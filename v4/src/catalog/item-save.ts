@@ -28,10 +28,7 @@
 //
 // What is NOT here, named rather than hidden:
 //
-//   * `HostedLimits` (`$this->limits->guard()`/`lockKeys()` `:157`, `:166-168`). v4 has no hosted plan
-//     (D298: `HostedLimits::off()` is its only state), so the plan's item and photo limits have no
-//     value to enforce. `hosted()` stays, because the CONTROLLER's refusal is decided from the driver
-//     and the d1 job can reach it.
+//   * D591 enforces installation counts on the D1 tables, including composed import batches.
 //   * `ReadCache`: `get()` is one read per call (S2.2e-1's named divergence), and v3's `$old` read
 //     inside the unit is a read before the batch here — the same class as D430's rule.
 

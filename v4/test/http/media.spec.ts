@@ -51,6 +51,7 @@ import { D1Sql } from "../../src/db/d1";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
 import { KNOWN_VERSIONS } from "../../src/db/migrations";
+import { installQuotas } from "../../src/db/quotas";
 import type { Sql } from "../../src/db/sql";
 import { type RouterConfig, routeRequest } from "../../src/http/router";
 import { byteRange, mediaKey, noneMatch } from "../../src/media/serve";
@@ -696,6 +697,39 @@ describe("media serve, replayed against v3's own answers", () => {
 		expect((await store.list()).sort()).toEqual([...keys, `images/${replacement}`].sort());
 		expect((await send(db, store, `/media/full/${replacement}`, { cookie })).body).toEqual(other);
 	});
+	it("cleans up R2 after plan refusal on cover and extra photo writes", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const cookie = await sessionCookie(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		await db.batch([
+			{
+				sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(99,'already here',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+			},
+		]);
+		const keys = await store.list();
+		await installQuotas(db, { photos: { hard: 0 } });
+		try {
+			for (const path of ["/save", "/item/99/photos"]) {
+				const body = new FormData();
+				body.set("name", "blocked cover");
+				body.append("photo", new File([jpeg], "photo.jpg", { type: "image/jpeg" }));
+				const response = await send(db, store, path, {
+					method: "POST",
+					cookie,
+					headers: { "x-csrf-token": CSRF, Accept: "application/json" },
+					body,
+				});
+				expect(response.status).toBe(422);
+				expect(new TextDecoder().decode(response.body)).toContain("Your plan allows 0 photos.");
+				expect(await store.list()).toEqual(keys);
+				expect(await db.all({ sql: "SELECT id FROM items WHERE name='blocked cover'" })).toEqual([]);
+			}
+		} finally {
+			await installQuotas(db, {});
+		}
+	}, 30000);
 	it("concurrent photo adds share the last slot without stray originals (D1/R2)", async () => {
 		const db = new D1Sql(env.DB);
 		await runMigrations(db);

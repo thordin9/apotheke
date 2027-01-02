@@ -14,10 +14,12 @@
 
 import type { ReadConsistency } from "../db/rqlite";
 import type { ConfigVars, DatabaseVars } from "../env";
+import { type Limits, readLimits } from "./limits";
 
 export interface AppConfig {
 	/** `APOTHEKE_HOSTED`: sign-in is on for a hosted installation even without APP_PASSWORD. */
 	readonly hosted: boolean;
+	readonly limits?: Limits | null;
 	readonly appPassword: string;
 	/** Trailing `/` removed, as `config_load()` does. */
 	readonly publicUrl: string;
@@ -142,6 +144,7 @@ const currency = (raw: string | undefined): string => {
 
 export const loadConfig = (env: ConfigVars): AppConfig => ({
 	hosted: flag(env.APOTHEKE_HOSTED),
+	...(flag(env.APOTHEKE_HOSTED) ? { limits: readLimits(env.APOTHEKE_LIMITS) } : {}),
 	appPassword: env.APP_PASSWORD ?? "",
 	publicUrl: (env.PUBLIC_URL ?? "").replace(/\/+$/, ""),
 	currency: currency(env.CURRENCY),

@@ -290,7 +290,10 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 			try {
 				if (file) {
 					if (file.type !== "image/jpeg") return new Response(null, { status: 415 });
-					if (file.size > ctx.config.maxUploadMb * 1048576) return new Response(null, { status: 413 });
+					const maxMb = ctx.config.hosted
+						? Math.min(ctx.config.maxUploadMb, Number(values.max_upload_mb))
+						: ctx.config.maxUploadMb;
+					if (file.size > maxMb * 1048576) return new Response(null, { status: 413 });
 					const bytes = new Uint8Array(await file.arrayBuffer());
 					if (originalType(bytes) !== "jpg") return new Response(null, { status: 422 });
 					newImage = crypto.randomUUID().replaceAll("-", "") + ".jpg";
