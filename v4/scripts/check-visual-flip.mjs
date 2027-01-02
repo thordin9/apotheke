@@ -51,6 +51,15 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"search.spec.ts|ranked, highlighted, snippets and typo tolerance @smoke",
+	"search.spec.ts|works without JavaScript",
+	"list.spec.ts|filter sheet: location, category, tag, sort, chips and clear all",
+	"list.spec.ts|instant search, including Greek without accents @smoke",
+	"list.spec.ts|overview: tiles, range toggle, collapse persistence, tap to filter",
+	"manage.spec.ts|delete a location and leave its items unassigned",
+	"manage.spec.ts|add, rename, default, delete-with-move",
+	"manage.spec.ts|add, rename, default, delete-with-move @smoke",
+	"saved-filters.spec.ts|save, apply, rename and delete a filter combination @smoke",
 	"duplicate.spec.ts|duplicate with photos opens the edit form of the copy",
 	"errors.spec.ts|expired session (CSRF) shows a friendly page and changes nothing",
 	"favourites.spec.ts|star on a card, favourites chip and filter @smoke",

@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 89 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 80 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -115,16 +115,9 @@ and a test whose v4 boot died is a defect, never a key.
   - bulk QR labels › print labels for a selection; sizes from the Control Panel @smoke
 - `list.spec.ts`
   - empty catalog › the labels page has an empty state
-  - list, overview and search › filter sheet: location, category, tag, sort, chips and clear all
-  - list, overview and search › instant search, including Greek without accents @smoke
-  - list, overview and search › overview: tiles, range toggle, collapse persistence, tap to filter
 - `locations-nested.spec.ts`
   - nested locations › build a tree, filter by a parent, trail on the item page, move and delete @smoke
   - nested locations › search finds items in sub-locations; overview rolls counts up
-- `manage.spec.ts`
-  - delete a location and leave its items unassigned
-  - manage categories › add, rename, default, delete-with-move
-  - manage locations › add, rename, default, delete-with-move @smoke
 - `merge.spec.ts`
   - merge duplicates › cancel leaves both items
   - merge duplicates › pick a target, confirm, everything moves over @smoke
@@ -145,12 +138,8 @@ and a test whose v4 boot died is a defect, never a key.
   - roles & sign-in options › guest browsing: off by default, then look-only guests
   - roles & sign-in options › roles editor: custom role with granular permissions @smoke
   - roles & sign-in options › self-registration with admin approval
-- `saved-filters.spec.ts`
-  - saved filters › save, apply, rename and delete a filter combination @smoke
 - `search.spec.ts`
-  - full-text search › ranked, highlighted, snippets and typo tolerance @smoke
   - full-text search › shows the engine in System
-  - full-text search › works without JavaScript
 - `stocktake.spec.ts`
   - stocktake › tick, scan a misplaced item, finish with moves @smoke
   - stocktake › works without JavaScript
