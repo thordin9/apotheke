@@ -51,6 +51,9 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"item.spec.ts|quantity +/- on the item page",
+	"list.spec.ts|quantity +/- on a card",
+	"stock.spec.ts|set a level, badge on card + detail, +/- toggles it, tile and filter",
 	"barcode.spec.ts|manual lookup: unknown code → prefilled new item, then → the item @smoke",
 	"barcode.spec.ts|barcode field on the edit form",
 	"add.spec.ts|validation errors are shown inline",
