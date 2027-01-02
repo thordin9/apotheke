@@ -41,6 +41,7 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
+import { barcodePage, lookupBarcode } from "../catalog/barcode";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
@@ -300,6 +301,8 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
 	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
 	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
+	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::index", barcodePage],
+	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::lookup", lookupBarcode],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::create", itemCreate],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::edit/$1", itemEdit],
 	// P2 S2.2e-3, D460: the save — `routes.generated.ts:183` (`create`, not `edit`: v3's own table,

@@ -51,6 +51,8 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"barcode.spec.ts|manual lookup: unknown code → prefilled new item, then → the item @smoke",
+	"barcode.spec.ts|barcode field on the edit form",
 	"add.spec.ts|validation errors are shown inline",
 	"auth.spec.ts|login, wrong password, logout @smoke",
 	"attachments.spec.ts|wrong file type shows an error",
