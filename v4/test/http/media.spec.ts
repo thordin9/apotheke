@@ -381,6 +381,7 @@ describe("media serve, replayed against v3's own answers", () => {
 				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
 			).toBe(303);
 			const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
+			const imageAttachments = new Map<string, Uint8Array>();
 			for (const [mime, encoded] of [
 				[
 					"image/png",
@@ -396,7 +397,9 @@ describe("media serve, replayed against v3's own answers", () => {
 				body.append("files[]", new File([data], "original", { type: mime }));
 				expect((await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body })).status).toBe(303);
 				const [row] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime=?", params: [mime] });
-				const got = await send(sql, sourceBlobs, `/attachment/${row?.id}`, { cookie: admin });
+				const path = `/attachment/${row?.id}`;
+				imageAttachments.set(path, data);
+				const got = await send(sql, sourceBlobs, path, { cookie: admin });
 				expect(got.body).toEqual(data);
 				expect(got.headers.get("content-type")).toBe(mime);
 			}
@@ -483,6 +486,11 @@ describe("media serve, replayed against v3's own answers", () => {
 				},
 				{ settings: false, sha256: await sha256(archive) },
 			);
+			for (const [path, original] of imageAttachments) {
+				const restored = await send(target, targetBlobs, path, { cookie: targetCookie });
+				expect(restored.status).toBe(200);
+				expect(restored.body).toEqual(original);
+			}
 			expect((await send(target, targetBlobs, pdfPath, { cookie: targetCookie })).body).toEqual(pdfBytes);
 			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
 			for (const [i, row] of saved.entries())
