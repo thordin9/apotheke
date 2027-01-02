@@ -56,6 +56,7 @@ import { listIndex, listStats } from "../catalog/list-page";
 import { lending } from "../catalog/loans";
 import { mergePage } from "../catalog/merge";
 import { quantityPage } from "../catalog/quantity";
+import { stocktakePage } from "../catalog/stocktake-page";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
 import { controlPanelHome } from "../control-panel/home";
@@ -308,6 +309,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
+	["\\Apotheke\\Stocktake\\Controllers\\StocktakeController::index", stocktakePage],
+	["\\Apotheke\\Stocktake\\Controllers\\StocktakeController::take/$1", stocktakePage],
+	["\\Apotheke\\Stocktake\\Controllers\\StocktakeController::take/$1/$2", stocktakePage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::bulk", bulk],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::mergePage/$1", mergePage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::merge/$1", mergePage],

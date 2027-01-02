@@ -51,6 +51,10 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"visual-batch5.spec.ts|stocktake start and scan",
+	"qa-v2.spec.ts|stocktake of an empty location offers to add items there",
+	"stocktake.spec.ts|tick, scan a misplaced item, finish with moves @smoke",
+	"stocktake.spec.ts|works without JavaScript",
 	"control-panel.spec.ts|appearance: upload a PNG logo, then reset",
 	"item.spec.ts|photos: add several, reorder, set cover, delete",
 	"photos.spec.ts|drag to reorder; first photo becomes the cover",
@@ -150,6 +154,8 @@ const EXECUTED = [
 
 /** Exercise each desktop screenshot in the default run with and without a pixel change. */
 const COMPARED = [
+	{ file: path.join(SHOTS, "visual-batch5.spec.ts/stocktake-start.png"), spec: "visual-batch5.spec.ts", grep: "stocktake start and scan$" },
+	{ file: path.join(SHOTS, "visual-batch5.spec.ts/stocktake-scan.png"), spec: "visual-batch5.spec.ts", grep: "stocktake start and scan$" },
 	{ file: path.join(SHOTS, "visual-features.spec.ts/item-notes-attachments.png"), spec: "visual-features.spec.ts", grep: "and attachments$" },
 	{ file: path.join(SHOTS, "visual-login.spec.ts/login.png"), spec: "visual-login.spec.ts", grep: "login page" },
 	{ file: path.join(SHOTS, "visual.spec.ts/not-found.png"), spec: "visual.spec.ts", grep: "error page" },
