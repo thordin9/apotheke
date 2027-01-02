@@ -53,7 +53,7 @@ async function itemWithPhotos(app: any, page: Page): Promise<[number, number[]]>
   await app.go('/item/' + id);
   const csrf = await page.locator('meta[name=csrf]').getAttribute('content');
   for (const [n, rgb] of [['af-stored-1.jpg', [200, 40, 40]], ['af-stored-2.jpg', [40, 40, 200]]] as const) {
-    const f = app.image(n, rgb as [number, number, number]);
+    const f = await app.image(n, rgb as [number, number, number]);
     const r = await page.request.post('/item/' + id + '/photos', { headers: { 'X-Requested-With': 'fetch', Accept: 'application/json' },
       multipart: { csrf: csrf!, photos: { name: n, mimeType: 'image/jpeg', buffer: fs.readFileSync(f) } } });
     expect(r.ok()).toBe(true);
@@ -71,7 +71,7 @@ test.describe('AI autofill on demand', () => {
     await expect(page.locator('#itemform')).toHaveAttribute('data-autofill', '1');
     await expect(page.locator('#itemform')).not.toHaveAttribute('data-af-auto');
     await expect(page.locator('#af-analyze'), 'no photo yet: no button').toBeHidden();
-    await pick(page, app.image('af-od.jpg', [200, 80, 40]));
+    await pick(page, await app.image('af-od.jpg', [200, 80, 40]));
     await expect(page.locator('#pstatus')).toContainText('KB');
     await expect(page.locator('#af-analyze')).toBeVisible();
     await expect(page.locator('#af-analyze')).toBeEnabled();
@@ -99,7 +99,7 @@ test.describe('AI autofill on demand', () => {
     await configure(page, { auto: true });
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-auto', '1');
-    await pick(page, app.image('af-auto.jpg', [80, 200, 40]));
+    await pick(page, await app.image('af-auto.jpg', [80, 200, 40]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready: name');
     await expect(page.locator('#af-analyze'), 'the button stays for another try').toBeVisible();
   });
@@ -107,8 +107,8 @@ test.describe('AI autofill on demand', () => {
   test('upgraded install: migration 0025 turns auto-analyze off, nothing is analyzed on upload', async ({ app, page }) => {
     await configure(page, { auto: true });
     // back to a 2.3 database: autofill on, no 2.4 settings rows, 0025 not applied; then upgrade
-    app.exec("DELETE FROM settings WHERE name IN ('autofill_auto', 'autofill_model', 'autofill_image_size')");
-    app.exec("DELETE FROM schema_migrations WHERE version = '0025'");
+    await app.exec("DELETE FROM settings WHERE name IN ('autofill_auto', 'autofill_model', 'autofill_image_size')",
+      "DELETE FROM schema_migrations WHERE version = '0025'");
     // the upgrade: the next db() call (in the app the first request) applies 0025. Called directly, not through
     // bin/migrate.php: the CLI tools run as the data folder's owner, and this job's data folder is root's.
     app.migrate();
@@ -120,7 +120,7 @@ test.describe('AI autofill on demand', () => {
     const calls = counter(page);
     stub.clear();
     await app.go('/new');
-    await pick(page, app.image('af-upgraded.jpg', [120, 40, 160]));
+    await pick(page, await app.image('af-upgraded.jpg', [120, 40, 160]));
     await expect(page.locator('#af-analyze')).toBeVisible();
     await page.waitForTimeout(700);
     expect(calls.n, 'an upgraded install does not analyze on upload').toBe(0);
@@ -133,7 +133,7 @@ test.describe('AI autofill on demand', () => {
     await app.go(`/item/${id}/edit`);
     await expect(page.locator('#af-photos')).toBeVisible();
     await expect(page.locator('#af-photos .af-analyze')).toHaveCount(pids.length);
-    await pick(page, app.image('af-edit-new.jpg', [10, 150, 150]));
+    await pick(page, await app.image('af-edit-new.jpg', [10, 150, 150]));
     const picked = page.locator('#af-analyze'), first = page.locator(`#af-analyze-${pids[0]}`), last = page.locator(`#af-analyze-${pids[pids.length - 1]}`);
     stub.clear();
     await last.click();
@@ -143,7 +143,7 @@ test.describe('AI autofill on demand', () => {
     await expect(picked).toBeDisabled();
     await expect(page.locator('#af-status')).toHaveText('Analyzing photo…', { timeout: 5_000 });
     await first.click({ force: true });                       // disabled: does nothing
-    await pick(page, app.image('af-edit-new2.jpg', [150, 150, 10]));   // a new photo does not cancel a stored photo's analysis
+    await pick(page, await app.image('af-edit-new2.jpg', [150, 150, 10]));   // a new photo does not cancel a stored photo's analysis
     await expect(picked).toBeDisabled();
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready|nothing to fill in/, { timeout: 8_000 });
     for (const b of [picked, first, last]) await expect(b).toBeEnabled();
@@ -159,13 +159,13 @@ test.describe('AI autofill on demand', () => {
     // times: 1 – later requests are not intercepted at all (WebKit can lose a multipart body on route.continue())
     await page.route('**/autofill/suggest', route => route.fulfill({ json: { ok: true, code: 'ok', message: 'Suggestions from the photo', avg_latency_ms: null,
       suggestions: { name: 'Red hammer', category: null, tags: ['red', 'tool'], description: null } } }), { times: 1 });
-    await pick(page, app.image('af-second-1.jpg', [200, 30, 30]));
+    await pick(page, await app.image('af-second-1.jpg', [200, 30, 30]));
     await page.locator('#af-analyze').click();
     await expect(page.locator('#af-status')).toContainText('Suggestions ready: name, tags filled in');
     await expect(page.locator('#name')).toHaveValue('Red hammer');
     await expect(page.locator('#tags')).toHaveValue('red, tool');
     await expect(page.locator('textarea[name=notes]')).toHaveValue('');
-    await pick(page, app.image('af-second-2.jpg', [30, 30, 200]));
+    await pick(page, await app.image('af-second-2.jpg', [30, 30, 200]));
     await page.locator('#af-analyze').click();
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready: .*description/);
     await expect(page.locator('#af-status')).not.toContainText('name');
@@ -268,7 +268,7 @@ test.describe('AI autofill on demand', () => {
   test('Analyze keeps keyboard focus: it is not left on body when the run finishes', async ({ app, page }) => {
     await configure(page, { url: stub.base + '/d/1200' });
     await app.go('/new');
-    await pick(page, app.image('af-focus.jpg', [40, 90, 140]));
+    await pick(page, await app.image('af-focus.jpg', [40, 90, 140]));
     const btn = page.locator('#af-analyze');
     await expect(btn).toBeVisible();
     await expect(page.locator('#name')).toBeFocused();   // picking an empty form focuses the name; then we tab to Analyze
@@ -291,7 +291,7 @@ test.describe('AI autofill on demand', () => {
     stub.clear();
     const calls = counter(page);
     await app.go('/new');
-    await pick(page, app.image('af-switch.jpg', [60, 60, 60]));
+    await pick(page, await app.image('af-switch.jpg', [60, 60, 60]));
     await page.locator('#af-analyze').click();
     await expect(page.locator('#af-status')).toContainText('Model is warming up… retrying in', { timeout: 5_000 });
     await expect(page.locator('#af-analyze'), 'still the running analysis').toBeDisabled();
@@ -347,7 +347,7 @@ test.describe('AI autofill on demand', () => {
   test('a stored photo on the edit form only fills empty fields', async ({ app, page }) => {
     await configure(page);
     const [id, pids] = await itemWithPhotos(app, page);
-    app.exec(`UPDATE items SET notes = '' WHERE id = ${id}`);
+    await app.exec(`UPDATE items SET notes = '' WHERE id = ${id}`);
     const name = app.sql<{ name: string }>(`SELECT name FROM items WHERE id = ${id}`)[0].name;
     await app.go(`/item/${id}/edit`);
     await page.locator(`#af-analyze-${pids[0]}`).click();

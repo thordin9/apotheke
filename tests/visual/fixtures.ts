@@ -98,13 +98,14 @@ export class App {
     await expect(this.page.locator('#stats .tile').first()).toBeVisible();
   }
   /** A small deterministic JPEG/PNG on disk, for file inputs. */
-  image(name: string, rgb: [number, number, number], png = false): string {
-    throw new Error('The original upload fixture requires a Worker-compatible image');
+  async image(name: string, rgb: [number, number, number], png = false): Promise<string> {
+    const out = path.join(this.server.filesDir, name);
+    if (!fs.existsSync(out)) await require('./worker-image.cjs').writeImage(out, rgb, png);
+    return out;
   }
   /** Read committed rows without opening a writable connection to the emulator. */
   sql<T = Record<string, unknown>>(query: string): T[] {
     // Only inspect the single emulated D1 binding belonging to this test.
-    // Fixture mutations still need an explicit implementation through the binding.
     const dir = path.join(this.server.dataDir, 'v4/v3/d1/miniflare-D1DatabaseObject');
     const files = fs.readdirSync(dir).filter(name => /^[a-f0-9]{64}\.sqlite$/.test(name));
     if (files.length !== 1) throw Error('Expected exactly one local D1 database');
@@ -113,14 +114,21 @@ export class App {
       return db.prepare(query).all() as T[];
     } finally { db.close(); }
   }
-  /** Run one SQL statement through the app's own PHP. */
-  exec(statement: string) { fixture(this.server, 'exec', statement); }
+  /** Mutate only this test's local D1 binding, via the emulator. */
+  async exec(...statements: string[]) {
+    await require('./worker-demo.cjs').execute(this.server.dataDir, statements);
+  }
   /** Apply pending migrations, as the app's first request would. */
   migrate() { fixture(this.server, 'migrate'); }
   /** Create a category and make it the default. */
   defaultCategory(name: string) { fixture(this.server, 'default-category', name); }
   /** Store settings (name => value) through the app. */
-  settings(values: Record<string, unknown>) { fixture(this.server, 'settings', JSON.stringify(values)); }
+  async settings(values: Record<string, unknown>) {
+    await require('./worker-demo.cjs').settings(this.server.dataDir, values);
+  }
+  async media(...keys: string[]): Promise<Buffer[]> {
+    return require('./worker-demo.cjs').readMedia(this.server.dataDir, keys);
+  }
   async noOverflow() {
     const w = await this.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(w[0], 'no horizontal overflow').toBeLessThanOrEqual(w[1]);

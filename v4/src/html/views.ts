@@ -46,7 +46,7 @@ export const loginPage = (settings: PageSettings, view: LoginView): string => {
 
 	const body =
 		'<main class="wrap narrow login">\n' +
-		`  <div class="brand brand-lg">${brandLogo(56)}<span>${e(settings.appName)}</span></div>\n` +
+		`  <div class="brand brand-lg">${brandLogo(56, settings.logo)}<span>${e(settings.appName)}</span></div>\n` +
 		`  <p class="tagline">${e(ucfirst(settings.tagline))}</p>\n` +
 		'  <form method="post" action="/login" class="itemform" id="login-form">\n' +
 		`    <input type="hidden" name="csrf" value="${e(settings.csrf)}">\n` +
@@ -84,7 +84,7 @@ export const claimPage = (settings: PageSettings, view: ClaimView): string => {
 
 	const body =
 		'<main class="wrap narrow login">\n' +
-		`  <div class="brand brand-lg">${brandLogo(56)}<span>${e(settings.appName)}</span></div>\n` +
+		`  <div class="brand brand-lg">${brandLogo(56, settings.logo)}<span>${e(settings.appName)}</span></div>\n` +
 		'  <h1 class="tagline">Set up your Apotheke</h1>\n' +
 		'  <form method="post" action="/claim" class="itemform" id="claim-form">\n' +
 		`    <input type="hidden" name="csrf" value="${e(settings.csrf)}">\n` +
@@ -130,7 +130,7 @@ export const registerPage = (settings: PageSettings, view: RegisterView): string
 
 	const body =
 		'<main class="wrap narrow login">\n' +
-		`  <div class="brand brand-lg">${brandLogo(56)}<span>${e(settings.appName)}</span></div>\n` +
+		`  <div class="brand brand-lg">${brandLogo(56, settings.logo)}<span>${e(settings.appName)}</span></div>\n` +
 		'  <h1 class="tagline">Create an account</h1>\n' +
 		'  <form method="post" action="/register" class="itemform" id="reg-form">\n' +
 		`    <input type="hidden" name="csrf" value="${e(settings.csrf)}">\n` +

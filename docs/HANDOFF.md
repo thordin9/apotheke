@@ -64,62 +64,18 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 54 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 22 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
 A key is evaluated inside the test's fixtures: a spec that shells `php` itself skips in the spec,
 and a test whose v4 boot died is a defect, never a key.
 
-- `add.spec.ts`
-  - add item › library input, inline new location + category, "Save & new" keeps them
-  - add item › photo from the camera input, defaults, stepper, tags and custom fields @smoke
-- `control-panel.spec.ts`
-  - control panel › appearance: SVG logo is cleaned
-  - control panel › appearance: upload a PNG logo, then reset
-- `expiry.spec.ts`
-  - expiry / warranty › set a date, badges, tiles, filters, history @smoke
-  - expiry / warranty › without JavaScript the filter links still work
-- `import.spec.ts`
-  - CSV import › round-trips the CSV export
-  - CSV import › upload, map, preview with errors, import @smoke
-- `item.spec.ts`
-  - item actions › one Edit button; Delete kept apart on phones
-  - item page › detail page: photo gallery with arrows, counter and thumbnails @smoke
-  - item page › edit: change fields, replace and remove the cover photo
-  - item page › photos: add several, reorder, set cover, delete
-- `locations-nested.spec.ts`
-  - nested locations › build a tree, filter by a parent, trail on the item page, move and delete @smoke
-  - nested locations › search finds items in sub-locations; overview rolls counts up
-- `merge.spec.ts`
-  - merge duplicates › cancel leaves both items
-  - merge duplicates › pick a target, confirm, everything moves over @smoke
-- `photos.spec.ts`
-  - photo editing › drag to reorder; first photo becomes the cover
-  - photo editing › rotate + drag a crop on the canvas, save a new version @smoke
-  - photo editing › works without JavaScript: manual fields
-- `qa-fixes.spec.ts`
-  - QA fixes › /new has one field per name; the no-JS "new location" field is saved
-  - QA fixes › 375px: tile labels and the search placeholder are not cut off
-  - QA fixes › the camera button never covers the end of the page
 - `qa-v2.spec.ts`
-  - QA v2.0.0 follow-ups › new item: ★ explained, two columns on desktop, Save bar never covers a field
-  - QA v2.0.0 follow-ups › overview: collapsed on phones, open on wider screens
   - QA v2.0.0 follow-ups › stocktake of an empty location offers to add items there
-- `roles.spec.ts`
-  - roles & sign-in options › accounts off: everyone is an anonymous admin
-  - roles & sign-in options › guest browsing: off by default, then look-only guests
-  - roles & sign-in options › roles editor: custom role with granular permissions @smoke
-  - roles & sign-in options › self-registration with admin approval
 - `stocktake.spec.ts`
   - stocktake › tick, scan a misplaced item, finish with moves @smoke
   - stocktake › works without JavaScript
-- `undo.spec.ts`
-  - undo › bulk move, then undo; dismiss hides the bar
-  - undo › delete an item, then undo from the bar @smoke
-  - undo › edit, then undo
-- `users.spec.ts`
-  - users & roles › first admin, add a viewer, the viewer can only look @smoke
 - `visual-batch5.spec.ts`
   - visual: batch 5 features › CSV import preview
   - visual: batch 5 features › photo editor

@@ -283,6 +283,15 @@ const BODILESS_STATES = [
 	"wrongExtension",
 ];
 
+async function photoKeys(store: Blobs, name: string, expected: Uint8Array) {
+	const pointer = "originals/map/" + name.slice(0, 32);
+	const original = "originals/" + new TextDecoder().decode((await store.get(pointer)) ?? new ArrayBuffer(0));
+	expect(await store.get(original)).toEqual(expected.buffer);
+	const thumb = "thumbs/" + name;
+	expect(await store.head(thumb)).not.toBeNull();
+	return ["images/" + name, thumb, pointer, original];
+}
+
 describe("media serve, replayed against v3's own answers", () => {
 	let sql: Sql;
 	let admin: string;
@@ -343,7 +352,10 @@ describe("media serve, replayed against v3's own answers", () => {
 				const path = `/media/full/${row.file}`;
 				const get = await send(sql, sourceBlobs, path, { cookie: admin });
 				expect(get.status).toBe(200);
-				expect(get.body).toEqual([bytes, other][i]);
+				await photoKeys(sourceBlobs, String(row.file), i === 0 ? bytes : other);
+				expect(get.body).toEqual(
+					new Uint8Array((await sourceBlobs.get("images/" + row.file)) as ArrayBuffer),
+				);
 				expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
 			}
 			const attachments = new FormData();
@@ -506,10 +518,12 @@ describe("media serve, replayed against v3's own answers", () => {
 			}
 			expect((await send(target, targetBlobs, pdfPath, { cookie: targetCookie })).body).toEqual(pdfBytes);
 			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
-			for (const [i, row] of saved.entries())
+			for (const [i, row] of saved.entries()) {
+				await photoKeys(targetBlobs, String(row.file), i === 0 ? bytes : other);
 				expect(
 					(await send(target, targetBlobs, `/media/full/${row.file}`, { cookie: targetCookie })).body,
-				).toEqual([bytes, other][i]);
+				).toEqual(new Uint8Array((await sourceBlobs.get("images/" + row.file)) as ArrayBuffer));
+			}
 			expect((await send(sql, sourceBlobs, `/item/2/attachments/${attached?.id}/delete`, post)).status).toBe(
 				404,
 			);
@@ -667,10 +681,10 @@ describe("media serve, replayed against v3's own answers", () => {
 		const before = await rows();
 		expect(before).toMatchObject([{ file: image, position: 0 }]);
 		const checkBytes = async () => {
-			expect((await store.list()).sort()).toEqual([...keys, `images/${image}`].sort());
+			expect((await store.list()).sort()).toEqual([...keys, ...(await photoKeys(store, image, jpeg))].sort());
 			const download = await send(db, store, `/media/full/${image}`, { cookie });
 			expect(download.status).toBe(200);
-			expect(download.body).toEqual(jpeg);
+			expect(download.body).toEqual(new Uint8Array((await store.get("images/" + image)) as ArrayBuffer));
 		};
 		await checkBytes();
 		await db.batch([
@@ -694,8 +708,12 @@ describe("media serve, replayed against v3's own answers", () => {
 		expect(await db.all({ sql: "SELECT name,image FROM items WHERE id=?", params: [id] })).toEqual([
 			{ name: "Replacement", image: replacement },
 		]);
-		expect((await store.list()).sort()).toEqual([...keys, `images/${replacement}`].sort());
-		expect((await send(db, store, `/media/full/${replacement}`, { cookie })).body).toEqual(other);
+		expect((await store.list()).sort()).toEqual(
+			[...keys, ...(await photoKeys(store, replacement, other))].sort(),
+		);
+		expect((await send(db, store, `/media/full/${replacement}`, { cookie })).body).toEqual(
+			new Uint8Array((await store.get("images/" + replacement)) as ArrayBuffer),
+		);
 	});
 	it("cleans up R2 after plan refusal on cover and extra photo writes", async () => {
 		const db = new D1Sql(env.DB);
@@ -772,7 +790,10 @@ describe("media serve, replayed against v3's own answers", () => {
 			});
 			expect(rows.map((r) => r.position)).toEqual([0, 1, 2, 3]);
 			expect((await store.list()).sort()).toEqual(
-				[...priorKeys, ...rows.map((r) => `images/${r.file}`)].sort(),
+				[
+					...priorKeys,
+					...(await Promise.all(rows.map((r) => photoKeys(store, String(r.file), jpeg)))).flat(),
+				].sort(),
 			);
 			expect((await send(db, store, `/item/77/photos/${rows[3]?.id}/delete`, post)).status).toBe(303);
 		}

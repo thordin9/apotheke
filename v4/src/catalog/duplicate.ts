@@ -26,7 +26,14 @@ export async function copyPhoto(store: Blobs, source: string, destination: strin
 		const key = new TextDecoder().decode(pointer).trim();
 		if (!validOriginalName(key) || !(await store.head(`originals/${key}`)))
 			throw new UserError("Original unavailable.", 422);
-		await store.put(`originals/map/${destination.slice(0, 32)}`, key);
+		const stem = destination.slice(0, 32);
+		if (key.startsWith(source.slice(0, 32))) {
+			const original = await store.get("originals/" + key);
+			if (!original) throw new UserError("Original unavailable.", 422);
+			const copy = stem + key.slice(32);
+			await store.put("originals/map/" + stem, copy);
+			await store.put("originals/" + copy, original);
+		} else await store.put("originals/map/" + stem, key);
 	}
 }
 

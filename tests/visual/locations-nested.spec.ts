@@ -68,7 +68,7 @@ test.describe('nested locations', () => {
   });
 
   test('search finds items in sub-locations; overview rolls counts up', async ({ app, page }) => {
-    app.sql("UPDATE locations SET parent_id = (SELECT id FROM locations WHERE name = 'Attic') WHERE name IN ('box 2', 'box 10')");
+    await app.exec("UPDATE locations SET parent_id = (SELECT id FROM locations WHERE name = 'Attic') WHERE name IN ('box 2', 'box 10')");
     const attic = id(app, 'Attic');
     const expected = Number(app.sql(`SELECT COUNT(*) AS n FROM items i JOIN locations l ON l.id = i.location_id
       WHERE l.name IN ('Attic', 'box 2', 'box 10')`)[0].n);
