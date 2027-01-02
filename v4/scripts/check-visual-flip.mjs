@@ -51,6 +51,7 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"duplicate.spec.ts|duplicate with photos opens the edit form of the copy",
 	"errors.spec.ts|expired session (CSRF) shows a friendly page and changes nothing",
 	"favourites.spec.ts|star on a card, favourites chip and filter @smoke",
 	"favourites.spec.ts|recently viewed strip on the list",

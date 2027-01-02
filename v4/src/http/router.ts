@@ -43,6 +43,7 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import { barcodePage, lookupBarcode } from "../catalog/barcode";
+import { duplicate } from "../catalog/duplicate";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
@@ -303,6 +304,7 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::qty/$1", quantityPage],
+	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::duplicate/$1", duplicate],
 	["\\Apotheke\\Activity\\Controllers\\ActivityController::index", activityPage],
 	["\\Apotheke\\Lending\\Controllers\\LendingController::index", lending],
 	["\\Apotheke\\Lending\\Controllers\\LendingController::act/$1/$2", lending],

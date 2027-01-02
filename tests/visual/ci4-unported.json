@@ -21,7 +21,6 @@
  "data.spec.ts: labels, export, backup › QR labels: all locations, one location, per item, item label, print": "v4 answers 501 for / [run 45671253354]",
  "data.spec.ts: labels, export, backup › backup download, restore dry run, confirm @smoke": "v4 answers 501 for / [run 45671253354]",
  "data.spec.ts: labels, export, backup › restore rejects files that are not backups": "v4 answers 501 for /backup [run 45671253354]",
- "duplicate.spec.ts: duplicate item › duplicate with photos opens the edit form of the copy": "v4 answers 501 for /item/1 [run 45671253354]",
  "errors.spec.ts: friendly error pages › 404 for unknown pages and items": "v4 answers 501 for /item/999 [run 45671253354]",
  "expiry.spec.ts: expiry / warranty › set a date, badges, tiles, filters, history @smoke": "v4 answers 501 for /item/3/edit [run 45671253354]",
  "expiry.spec.ts: expiry / warranty › without JavaScript the filter links still work": "the `sql` fixture has no v4 equivalent [run 45671253354]",

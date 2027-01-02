@@ -76,6 +76,8 @@ export interface SaveOptions {
 	readonly existing: ItemFull | null;
 	readonly input: SaveInput;
 	readonly newImage?: string;
+	/** Duplicate keeps the remaining photos in the same creation batch. */
+	readonly additionalImages?: readonly string[];
 	readonly removeImage: boolean;
 	/** The clock's stamp, `gmdate('Y-m-d H:i:s')`. */
 	readonly now: string;
@@ -249,14 +251,19 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 			claimInsert(itemRef),
 			requireRef(itemRef),
 		);
-		if (options.newImage)
-			steps.push(
-				statement(`INSERT INTO item_photos(item_id,file,position,created_at) VALUES(${REF_ID},?,0,?)`, [
-					itemRef.ulid,
-					options.newImage,
-					now,
-				]),
-			);
+		if (options.newImage) {
+			const files = [options.newImage, ...(options.additionalImages ?? [])];
+			for (const [position, file] of files.entries()) {
+				steps.push(
+					statement(`INSERT INTO item_photos(item_id,file,position,created_at) VALUES(${REF_ID},?,?,?)`, [
+						itemRef.ulid,
+						file,
+						position,
+						now,
+					]),
+				);
+			}
+		}
 		const tagSteps: Statement[] = [];
 		await setTags(sql, itemRef, tags, now, tagSteps);
 		steps.push(...tagSteps);
