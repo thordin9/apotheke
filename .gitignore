@@ -34,3 +34,5 @@ writable/uploads/*
 !writable/uploads/index.html
 writable/debugbar/*
 !writable/debugbar/index.html
+
+/frontend/dist-hosted/

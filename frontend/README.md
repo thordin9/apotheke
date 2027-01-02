@@ -1,3 +1,11 @@
+## v4 hosted website
+
+Run `npm ci` and `npm run build:hosted` here. Publish only `dist-hosted/` as static assets on getapotheke.com once the separate app Worker has been verified. This output contains temporary redirects from /app and /app/*, including /app/sign-in. Remove any existing Worker route that would intercept those paths only when switching to the verified site. Keep the prior version for rollback.
+
+The site links to https://app.getapotheke.com and sends no application API requests. Verify the live links, redirects and consent isolation before retiring the old API host. Check traffic, service bindings, clients, workflows and DNS first. A clean static build alone cannot establish that the old host is unused.
+
+The default build and the SPA notes below are for legacy regression testing. Do not publish that output for v4.
+
 # Apotheke front end: styles and static assets
 
 This folder holds the design system the Apotheke web app (Svelte 5, step S1) and the
