@@ -64,7 +64,8 @@ import {
 import { importIndex, importPage } from "../import-export/import-page";
 import { apiJobShow } from "../jobs/api";
 import { themeSave } from "../layout/theme-route";
-import { photoAdd } from "../media/photo-add";
+import { attachmentDownload, attachmentRemove } from "../media/attachment";
+import { attachmentAdd, photoAdd } from "../media/photo-add";
 import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
 import type { Blobs } from "../platform/blobs";
@@ -306,6 +307,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-4, D473: delete and undo — `routes.generated.ts:184` (`delete`) and `:185` (`edit`).
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::delete/$1", itemDelete],
 	["\\Apotheke\\Catalog\\Controllers\\PhotoController::add/$1", photoAdd],
+	["\\Apotheke\\Catalog\\Controllers\\AttachmentController::add/$1", attachmentAdd],
+	["\\Apotheke\\Catalog\\Controllers\\AttachmentController::download/$1", attachmentDownload],
+	["\\Apotheke\\Catalog\\Controllers\\AttachmentController::remove/$1/$2", attachmentRemove],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::undoAction", itemUndo],
 	// P5 S6b.3, D275: the page, its two POSTs and the upload check (`backup-or-restore`, `restore`,
 	// `none`). The restore form is the API's own upload and confirm, in process (D261).

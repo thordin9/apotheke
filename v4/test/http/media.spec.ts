@@ -43,11 +43,18 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { permsJson, ROLE_DEFAULTS } from "../../src/auth/permissions";
+import { Backups } from "../../src/backup/create";
+import { restore } from "../../src/backup/restore-apply";
+import { settingsFor } from "../../src/backup/restore-settings";
+import { columnsOf } from "../../src/backup/restores-api";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
+import { KNOWN_VERSIONS } from "../../src/db/migrations";
 import type { Sql } from "../../src/db/sql";
 import { type RouterConfig, routeRequest } from "../../src/http/router";
 import { byteRange, mediaKey, noneMatch } from "../../src/media/serve";
+import { systemClock } from "../../src/platform/clock";
+import { loadConfig } from "../../src/platform/config";
 import { hashPassword } from "../../src/platform/passwords";
 import { CONSENT_COOKIE } from "../../src/session/consent";
 import { sessionEpoch } from "../../src/session/epoch";
@@ -329,6 +336,55 @@ describe("media serve, replayed against v3's own answers", () => {
 			expect(get.body).toEqual([bytes, other][i]);
 			expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
 		}
+		const attachments = new FormData();
+		attachments.append("files[]", new File([bytes], "manual.jpg", { type: "image/jpeg" }));
+		const post = { method: "POST", cookie: admin, headers: { "x-csrf-token": CSRF } };
+		expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: attachments })).status).toBe(303);
+		const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
+		const download = `/attachment/${attached?.id}`;
+		const att = await send(sql, blobs, download, { cookie: admin });
+		expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
+		expect(att.headers.get("content-security-policy")).toContain("sandbox");
+		expect(att.body).toEqual(bytes);
+		const target = fresh();
+		const targetBlobs = new MemoryBlobs();
+		await runMigrations(target);
+		await seedUsers(target);
+		const targetCookie = await sessionCookie(target);
+		expect((await send(target, targetBlobs, download, { cookie: targetCookie })).status).toBe(404);
+		const chunks: Uint8Array<ArrayBuffer>[] = [];
+		const backup = new Backups({
+			sql,
+			blobs,
+			originals: null,
+			config: loadConfig(env),
+			clock: systemClock,
+			driver: "sqlite",
+		});
+		await backup.create(async (part) => {
+			chunks.push(new Uint8Array(part));
+		});
+		const archive = new Uint8Array(await new Blob(chunks).arrayBuffer());
+		await restore(
+			{ size: archive.length, read: async (at, len) => archive.subarray(at, at + len) },
+			{
+				sql: target,
+				media: { data: targetBlobs, originals: null },
+				known: KNOWN_VERSIONS,
+				columns: (t) => columnsOf(target, t),
+				settings: settingsFor(target, () => null),
+			},
+			{ settings: false, sha256: await sha256(archive) },
+		);
+		expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
+		for (const [i, row] of saved.entries())
+			expect(
+				(await send(target, targetBlobs, `/media/full/${row.file}`, { cookie: targetCookie })).body,
+			).toEqual([bytes, other][i]);
+		expect((await send(sql, blobs, `/item/2/attachments/${attached?.id}/delete`, post)).status).toBe(404);
+		expect((await send(sql, blobs, `/item/1/attachments/${attached?.id}/delete`, post)).status).toBe(303);
+		expect((await send(sql, blobs, download, { cookie: admin })).status).toBe(404);
+		expect(await blobs.head(`files/${attached?.file}`)).toBeNull();
 	});
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
