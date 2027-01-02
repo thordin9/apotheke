@@ -15,8 +15,8 @@ test.describe('expiry / warranty', () => {
     await expect(page.locator('#history')).toContainText('Expires');
     await app.noOverflow();
 
-    app.sql("UPDATE items SET expires_on = '2026-06-01' WHERE id = 7");
-    app.sql("UPDATE items SET expires_on = '2027-06-01' WHERE id = 1");   // far away: no badge
+    await app.exec("UPDATE items SET expires_on = '2026-06-01' WHERE id = 7",
+      "UPDATE items SET expires_on = '2027-06-01' WHERE id = 1");   // far away: no badge
     await app.go('/');
     await expect(page.locator('.card[data-id="3"] .expbadge')).toHaveText('Expires in 5 days');
     await expect(page.locator('.card[data-id="7"] .expbadge')).toHaveText('Expired');
@@ -44,7 +44,7 @@ test.describe('expiry / warranty', () => {
   });
 
   test('without JavaScript the filter links still work', async ({ app, page }) => {
-    app.sql("UPDATE items SET expires_on = '2026-06-01' WHERE id IN (2, 4)");
+    await app.exec("UPDATE items SET expires_on = '2026-06-01' WHERE id IN (2, 4)");
     await app.go('/?exp=expired');
     await expect(page.locator('#grid .card')).toHaveCount(2);
     await expect(page.locator('#exp')).toHaveValue('expired');

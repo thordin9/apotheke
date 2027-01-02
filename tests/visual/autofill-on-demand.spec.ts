@@ -107,8 +107,8 @@ test.describe('AI autofill on demand', () => {
   test('upgraded install: migration 0025 turns auto-analyze off, nothing is analyzed on upload', async ({ app, page }) => {
     await configure(page, { auto: true });
     // back to a 2.3 database: autofill on, no 2.4 settings rows, 0025 not applied; then upgrade
-    app.exec("DELETE FROM settings WHERE name IN ('autofill_auto', 'autofill_model', 'autofill_image_size')");
-    app.exec("DELETE FROM schema_migrations WHERE version = '0025'");
+    await app.exec("DELETE FROM settings WHERE name IN ('autofill_auto', 'autofill_model', 'autofill_image_size')",
+      "DELETE FROM schema_migrations WHERE version = '0025'");
     // the upgrade: the next db() call (in the app the first request) applies 0025. Called directly, not through
     // bin/migrate.php: the CLI tools run as the data folder's owner, and this job's data folder is root's.
     app.migrate();
@@ -347,7 +347,7 @@ test.describe('AI autofill on demand', () => {
   test('a stored photo on the edit form only fills empty fields', async ({ app, page }) => {
     await configure(page);
     const [id, pids] = await itemWithPhotos(app, page);
-    app.exec(`UPDATE items SET notes = '' WHERE id = ${id}`);
+    await app.exec(`UPDATE items SET notes = '' WHERE id = ${id}`);
     const name = app.sql<{ name: string }>(`SELECT name FROM items WHERE id = ${id}`)[0].name;
     await app.go(`/item/${id}/edit`);
     await page.locator(`#af-analyze-${pids[0]}`).click();
