@@ -4,11 +4,8 @@
 // The flip is one line in tests/visual/fixtures.ts, so the interesting part is the evidence. Three
 // things have to be true of a run on the default harness, and none of them is a count:
 //
-//   1. The run's shape, by name. A v4 default run executes exactly three tests - the two whose pages
-//      v4 serves and the one that only reads /login - and every other test either skips itself or
-//      carries a CI4_UNPORTED key. So a fourth test executing, a keyed test passing, or a test dying
-//      without a boot is a finding here, and the names are in the message. A count would go stale the
-//      first time a page lands; a name says which fact changed.
+//   1. The default run must execute every test in EXECUTED and no others. A newly
+//      enabled journey needs a named entry, and each screenshot needs a comparator control.
 //   2. The comparator is reachable. "Zero diff on the pages v4 implements" is a threshold, not byte
 //      equality (D66, D67): a file has changed when more than 5,000 pixels differ. A comparator that
 //      cannot go red certifies nothing, so this plants pixels into a baseline and requires the run to
@@ -19,10 +16,8 @@
 //      within 5,000 px of the committed baseline, which is what "zero diff on the pages v4 implements"
 //      means at this threshold.
 //
-// What this does not prove, and the commit that flipped the default says so: which of the 512
-// baselines v4 reproduces. Only two are compared on desktop-chromium (login.png, not-found.png) -
-// every other baseline-owning test owns a page that still answers 501 and is a map key. The flip is
-// scoped to that, not to a re-render of the frozen half.
+// The controls cover the desktop Chromium baselines in COMPARED. Other projects
+// and journeys still require their own parity evidence.
 //
 // One rule is about the gate itself (D201). A red whose message carries no pixel count is not one
 // failure: a dead boot, a navigation timeout, a screenshot size mismatch and a comparator that never
@@ -51,18 +46,21 @@ const SHOTS = path.join(ROOT, "tests/visual/__screenshots__/desktop-chromium");
 const BUDGET = 5_000;
 
 /**
- * The three tests a v4 default run executes, as `<spec file>|<test title>`. Named, not counted: this
+ * The tests a v4 default run executes, as `<spec file>|<test title>`. Named, not counted: this
  * list changes only when a page starts working (which un-skips a test) or stops (which adds a key),
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"attachments.spec.ts|attach a PDF, download it, delete it",
+	"visual-features.spec.ts|notes (Markdown) and attachments",
 	"auth.spec.ts|login screen shows the logo",
 	"visual-login.spec.ts|login page",
 	"visual.spec.ts|error page",
 ];
 
-/** The two baselines that list above compares: the only screenshot assertions v4 can reach today. */
+/** Exercise each desktop screenshot in the default run with and without a pixel change. */
 const COMPARED = [
+	{ file: path.join(SHOTS, "visual-features.spec.ts/item-notes-attachments.png"), spec: "visual-features.spec.ts", grep: "and attachments$" },
 	{ file: path.join(SHOTS, "visual-login.spec.ts/login.png"), spec: "visual-login.spec.ts", grep: "login page" },
 	{ file: path.join(SHOTS, "visual.spec.ts/not-found.png"), spec: "visual.spec.ts", grep: "error page" },
 ];
@@ -94,7 +92,7 @@ export function flipVerdict(rows) {
 		executed.push(row);
 		const pair = pairOf(row);
 		if (row.kind === "dead") errors.push(`${pair} never had a live v4: ${row.why}`);
-		else if (!EXECUTED.includes(pair)) errors.push(`${pair} executed on the default harness and is not one of the three named tests (${row.kind}: ${row.why})`);
+		else if (!EXECUTED.includes(pair)) errors.push(`${pair} executed on the default harness and is not one of the named tests (${row.kind}: ${row.why})`);
 		else if (row.kind !== "served") errors.push(`${pair} ran but did not pass (${row.kind}: ${row.why})`);
 	}
 	for (const pair of EXECUTED) {
@@ -217,14 +215,20 @@ function selfTest() {
 		row("add.spec.ts", "add item", "skipped", "skipped"),
 	];
 
-	check("a run of the three named tests and skips is the flip", () => flipVerdict(good()).errors.length === 0);
-	check("a fourth test executing is named, not counted", () => {
+	check("a run of the named tests and skips is the flip", () => flipVerdict(good()).errors.length === 0);
+	check("an extra test executing is named, not counted", () => {
 		const rows = [...good(), row("barcode.spec.ts", "barcodes", "served")];
 		return flipVerdict(rows).errors.some((e) => e.includes("barcode.spec.ts|barcodes"));
 	});
+	for (const pair of ["attachments.spec.ts|attach a PDF, download it, delete it", "visual-features.spec.ts|notes (Markdown) and attachments"]) {
+		check(`D590 requires ${pair}`, () => {
+			const rows = good().filter((r) => pairOf(r) !== pair);
+			return flipVerdict(rows).errors.some((e) => e.includes(pair) && e.includes("did not run"));
+		});
+	}
 	check("a keyed test that passes is a finding: the map no longer matches the app", () => {
 		const rows = [...good(), row("add.spec.ts", "add item", "unported", "expected")];
-		return flipVerdict(rows).errors.some((e) => e.includes("add.spec.ts|add item") && e.includes("not one of the three"));
+		return flipVerdict(rows).errors.some((e) => e.includes("add.spec.ts|add item") && e.includes("not one of the named tests"));
 	});
 	check("a boot death is a defect, never a skip", () => {
 		const rows = [...good(), row("attachments.spec.ts", "notes", "dead", "unexpected", false)];

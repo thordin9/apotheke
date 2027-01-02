@@ -18,13 +18,7 @@
 //
 // The LAST case compares the end state — locations, categories, items, tags, item tags, photos,
 // activity and undo tokens — with the rows v3 left, so a divergence the HTTP answer cannot show stays
-// visible. There are exactly two, both named here and in `S2.2e-3`'s DoD:
-//
-//   * a posted photo is STORED by v3 and not by v4 (no codec, D436): the redirect is equal, the
-//     `item_photos` row for item 10 is not, and `items.image` for that item is `<stored>` against
-//     `null` (D461);
-//   * an undo token's 32 random hex is `<token>` on both sides by construction, so only its action,
-//     label, payload, files and expiry are compared.
+// visible. Only generated filenames and token IDs are normalized.
 
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -44,6 +38,7 @@ import { openSession } from "../../src/session/request";
 import { writeSession } from "../../src/session/store";
 import fixture from "../fixtures/php-save.json";
 import { SLOW_TEST_MS } from "../helpers/deadline";
+import { jpeg } from "../helpers/jpeg";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
 
 const NOW = 1_764_000_000;
@@ -414,7 +409,7 @@ const replayThrough = async (state: string): Promise<Played> => {
 		let body: BodyInit | undefined;
 		let contentType = "application/x-www-form-urlencoded";
 		if (request.photo) {
-			// D461: v4 stores nothing, so the bytes are only what makes the request a multipart POST.
+			// D590 admits a validated original without a codec.
 			const form = new FormData();
 			for (const [key, value] of request.form ?? []) {
 				form.append(key, value);
@@ -422,10 +417,7 @@ const replayThrough = async (state: string): Promise<Played> => {
 			if (request.csrf) {
 				form.append("csrf", TOKENS[request.who] ?? ADMIN_CSRF);
 			}
-			form.append(
-				"photo",
-				new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "posted.jpg", { type: "image/jpeg" }),
-			);
+			form.append("photo", new File([jpeg], "posted.jpg", { type: "image/jpeg" }));
 			body = form;
 			contentType = "";
 		} else if (request.form !== null) {
@@ -569,23 +561,18 @@ describe("the creates", () => {
 	);
 
 	it(
-		"stores no photo, where v3 stores one — the named divergence (D461)",
+		"saves the item and its JPEG cover together",
 		async () => {
 			const played = await replayThrough("saveCreatePhoto");
 			// v3's answer, byte for byte: the redirect and the headers are the same.
 			check("saveCreatePhoto", played.last);
 			expect(played.last.headers.get("location")).toBe("/?saved=13");
-			// The item itself IS saved: what is missing is the photo.
-			const item = await row(played.sql, "SELECT name, image FROM items WHERE id = 13");
+			const item = await row(played.sql, "SELECT name,image FROM items WHERE id=13");
 			expect(item?.name).toBe("Photographed thing");
-			expect(item?.image).toBeNull();
-			// v3 leaves one `item_photos` row for it; the capture keeps that visible, and v4 has none.
-			expect(FINAL.item_photos.filter((photo) => Number(photo.item_id) === 13)).toHaveLength(1);
-			const photos = await played.sql.all({ sql: "SELECT id FROM item_photos WHERE item_id = 13" });
-			expect(photos).toHaveLength(0);
-			// Its history says nothing about a photo, because there is no photo to undo.
-			const history = await row(played.sql, "SELECT details FROM activity WHERE item_id = 13");
-			expect(JSON.parse(String(history?.details))).toEqual({ location: "Garage", quantity: 1 });
+			expect(item?.image).toMatch(/^[a-f0-9]{32}\.jpg$/);
+			expect(await played.sql.all({ sql: "SELECT file,position FROM item_photos WHERE item_id=13" })).toEqual(
+				[{ file: item?.image, position: 0 }],
+			);
 		},
 		SLOW_TEST_MS,
 	);
@@ -816,7 +803,7 @@ describe("the refusals", () => {
 
 describe("the rows the sequence leaves", () => {
 	it(
-		"matches v3's end state, except for the photo v4 cannot store (D461)",
+		"matches v3's end state including the stored cover",
 		async () => {
 			// The sequence's last step: the end state is whatever the whole capture left.
 			const played = await replayThrough("saveCreatePhoto");
@@ -836,36 +823,19 @@ describe("the rows the sequence leaves", () => {
 			expect(await dump("SELECT item_id, tag_id FROM item_tags ORDER BY item_id, tag_id")).toEqual(
 				FINAL.item_tags,
 			);
-			// The photo divergence touches one item in three tables, and each is named here:
-			// v3 records `photo: true` on the create that stored a photo, v4 stores none so its
-			// history says nothing it cannot back with a row, and the photo row itself is absent.
-			const activity = await dump(
-				"SELECT item_id, item_name, action, details, actor FROM activity ORDER BY id",
+			expect(await dump("SELECT item_id,item_name,action,details,actor FROM activity ORDER BY id")).toEqual(
+				FINAL.activity,
 			);
-			const wantedActivity = FINAL.activity.map((entry) => {
-				if (Number(entry.item_id) !== 13) {
-					return { ...entry };
-				}
-				const details = JSON.parse(String(entry.details)) as Record<string, unknown>;
-				delete details.photo;
-				return { ...entry, details: JSON.stringify(details) };
-			});
-			expect(activity).toEqual(wantedActivity);
-
-			// The items: v3's row for row, with item 13's `image` being the photo v4 never stored.
 			const items = await dump(
-				`SELECT id, name, location_id, category_id, quantity, min_qty, expires_on, value_cents, notes, image,
-					serial, barcode, updated_at FROM items ORDER BY id`,
+				`SELECT id,name,location_id,category_id,quantity,min_qty,expires_on,value_cents,notes,image,serial,barcode,updated_at FROM items ORDER BY id`,
 			);
-			expect(items).toEqual(
-				FINAL.items.map((entry) => (Number(entry.id) === 13 ? { ...entry, image: null } : { ...entry })),
+			const cover = items.find((r) => r.id === 13)?.image;
+			expect(cover).toMatch(/^[a-f0-9]{32}\.jpg$/);
+			expect(items.map((r) => (r.id === 13 ? { ...r, image: "<stored>" } : r))).toEqual(FINAL.items);
+			const photos = await dump("SELECT id,item_id,file,position FROM item_photos ORDER BY id");
+			expect(photos.map((r) => (r.file === cover ? { ...r, file: "<stored>" } : r))).toEqual(
+				FINAL.item_photos,
 			);
-
-			// The photos: the seeded three minus the cover `remove_image` deleted, and NOT item 10's.
-			expect(await dump("SELECT id, item_id, file, position FROM item_photos ORDER BY id")).toEqual(
-				FINAL.item_photos.filter((photo) => Number(photo.item_id) !== 13).map((photo) => ({ ...photo })),
-			);
-
 			// The two tokens: v3's label, payload, files and expiry, under v4's own random token.
 			const tokens = await dump(
 				"SELECT action, label, payload, files, created_at, expires_at FROM undo_tokens ORDER BY action, label",

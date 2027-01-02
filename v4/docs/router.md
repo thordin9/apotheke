@@ -349,3 +349,17 @@ What a reading of v3 gets wrong, and the fixture catches: the manifest's first i
 86,400 s rather than `immutable`; and the refusal for a name that is not in `FILES` carries no
 `Content-Type` and no `Cache-Control` at all. `HEAD` on any route now answers the GET's headers with no
 body, which is what v3 and every web server do — the router strips it once, in `routeRequest`.
+
+### Original uploads
+
+Item photos accept JPEG. Attachments can admit JPEG, PNG and simple still WebP
+(one VP8 or VP8L chunk, not extended or animated WebP), PDF, or both groups,
+according to `attach_types`. Downloads preserve the uploaded bytes.
+
+PDF support is deliberately narrow, not a general PDF reader. The first profile
+admits one-page ASCII text PDFs (1.4–1.7, at most 1 MiB) with five ordered
+objects: catalog, page tree, page, a built-in Type 1 font, and an uncompressed
+text stream. It checks the allowed dictionaries and text operators, references,
+stream length, classic cross-reference offsets, trailer and end of file. Most
+PDF exports, including scans, multipage documents, compressed or encrypted
+files, forms, annotations and embedded files, do not match and are rejected.

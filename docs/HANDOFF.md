@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 112 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 110 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -77,7 +77,6 @@ and a test whose v4 boot died is a defect, never a key.
   - add item › validation errors are shown inline
 - `attachments.spec.ts`
   - notes and attachments › Markdown notes render safely @smoke
-  - notes and attachments › attach a PDF, download it, delete it
   - notes and attachments › wrong file type shows an error
 - `auth.spec.ts`
   - sign-in (APP_PASSWORD = account admin) › login, wrong password, logout @smoke
@@ -207,7 +206,6 @@ and a test whose v4 boot died is a defect, never a key.
   - visual: batch 4 features › favourites and recently viewed
   - visual: batch 4 features › labels for a selection
   - visual: batch 4 features › merge confirm
-  - visual: batch 4 features › notes (Markdown) and attachments
   - visual: batch 4 features › undo bar
 - `visual-settings.spec.ts`
   - visual: control panel › custom accent (terracotta)

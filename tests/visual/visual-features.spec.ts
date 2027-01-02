@@ -24,7 +24,7 @@ test.describe('visual: batch 4 features', () => {
     await page.request.post('/save', { headers: { Accept: 'application/json' }, form: { csrf, id: '1', name: 'Cordless drill', quantity: '1', location_id: '1',
       notes: '## Charging\n**Always** charge the battery *before* storing it.\n\n1. Remove the bit\n2. Charge for `90 min`\n\nManual: [makita.example](https://makita.example/manual)' } });
     const pdf = path.join(app.server.filesDir, 'drill-manual.pdf');
-    fs.writeFileSync(pdf, '%PDF-1.4\n%visual\n');
+    fs.copyFileSync(path.join(__dirname, '../../v4/test/fixtures/passive.pdf'), pdf);
     await page.request.post('/item/1/attachments', { headers: { Accept: 'application/json' }, multipart: { csrf, 'files[]': { name: 'drill-manual.pdf', mimeType: 'application/pdf', buffer: fs.readFileSync(pdf) } } });
     await app.go('/item/1');
     await page.locator('#notes').scrollIntoViewIfNeeded();

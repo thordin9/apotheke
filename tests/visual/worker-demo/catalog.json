@@ -1,0 +1,489 @@
+{
+  "locations": [
+    {
+      "id": 1,
+      "name": "Garage shelf",
+      "name_key": "garage shelf",
+      "is_default": 1,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "garage shelf",
+      "parent_id": null
+    },
+    {
+      "id": 2,
+      "name": "Κουτί 5",
+      "name_key": "κουτι 5",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "κουτι 000000000005",
+      "parent_id": null
+    },
+    {
+      "id": 3,
+      "name": "Attic",
+      "name_key": "attic",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "attic",
+      "parent_id": null
+    },
+    {
+      "id": 4,
+      "name": "box 2",
+      "name_key": "box 2",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "box 000000000002",
+      "parent_id": null
+    },
+    {
+      "id": 5,
+      "name": "box 10",
+      "name_key": "box 10",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "box 000000000010",
+      "parent_id": null
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "name": "Tools",
+      "name_key": "tools",
+      "is_default": 1,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "tools"
+    },
+    {
+      "id": 2,
+      "name": "Electronics",
+      "name_key": "electronics",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "electronics"
+    },
+    {
+      "id": 3,
+      "name": "Camping",
+      "name_key": "camping",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "camping"
+    },
+    {
+      "id": 4,
+      "name": "Kitchen",
+      "name_key": "kitchen",
+      "is_default": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "sort_key": "kitchen"
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "name": "Cordless drill",
+      "location_id": 1,
+      "quantity": 2,
+      "notes": "Makita 18V, 2 batteries.",
+      "image": "ce1864f62b1bc6781bc55355ae74f6fd.jpg",
+      "search": "cordless drill\nmakita 18v, 2 batteries.\nmkt-dhp482\n\ngarage\npower tools",
+      "created_at": "2026-06-15 09:00:00",
+      "updated_at": "2026-06-15 09:00:00",
+      "category_id": 1,
+      "sort_key": "cordless drill",
+      "value_cents": 18990,
+      "purchase_date": "2024-03-14",
+      "serial": "MKT-DHP482",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 2,
+      "name": "HDMI cables",
+      "location_id": 4,
+      "quantity": 5,
+      "notes": "",
+      "image": "6b16ffe89d9183942953a0dd417bb334.jpg",
+      "search": "hdmi cables\n\n\n\nav",
+      "created_at": "2026-06-14 08:50:00",
+      "updated_at": "2026-06-15 09:00:00",
+      "category_id": 2,
+      "sort_key": "hdmi cables",
+      "value_cents": null,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 3,
+      "name": "Camping stove",
+      "location_id": 3,
+      "quantity": 1,
+      "notes": "",
+      "image": "532b122bb501785aa1a44cc57e019d51.jpg",
+      "search": "camping stove\n\n\n",
+      "created_at": "2026-06-12 08:40:00",
+      "updated_at": "2026-06-12 08:40:00",
+      "category_id": 3,
+      "sort_key": "camping stove",
+      "value_cents": 4500,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 4,
+      "name": "Πρίζα πολύπριζο",
+      "location_id": 2,
+      "quantity": 3,
+      "notes": "Ελληνικά σημειώσεις",
+      "image": null,
+      "search": "πριζα πολυπριζο\nελληνικα σημειωσεισ\n\n",
+      "created_at": "2026-06-08 08:30:00",
+      "updated_at": "2026-06-08 08:30:00",
+      "category_id": 2,
+      "sort_key": "πριζα πολυπριζο",
+      "value_cents": null,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 5,
+      "name": "Cast iron pan",
+      "location_id": null,
+      "quantity": 1,
+      "notes": "",
+      "image": "fcee0585db3746dd201c9c945cb09e85.jpg",
+      "search": "cast iron pan\n\n\n",
+      "created_at": "2026-06-03 08:20:00",
+      "updated_at": "2026-06-03 08:20:00",
+      "category_id": 4,
+      "sort_key": "cast iron pan",
+      "value_cents": null,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 6,
+      "name": "Tent (2 person)",
+      "location_id": 3,
+      "quantity": 1,
+      "notes": "",
+      "image": null,
+      "search": "tent (2 person)\n\n\n\ngarage",
+      "created_at": "2026-05-26 08:10:00",
+      "updated_at": "2026-05-26 08:10:00",
+      "category_id": 3,
+      "sort_key": "tent (000000000002 person)",
+      "value_cents": null,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 7,
+      "name": "Screwdriver set",
+      "location_id": 1,
+      "quantity": 1,
+      "notes": "",
+      "image": "112e9719f1c7c10071b0ab3d0b2ec994.jpg",
+      "search": "screwdriver set\n\n\n\ngarage",
+      "created_at": "2026-05-11 08:00:00",
+      "updated_at": "2026-05-11 08:00:00",
+      "category_id": 1,
+      "sort_key": "screwdriver set",
+      "value_cents": 3450,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    },
+    {
+      "id": 8,
+      "name": "Headlamp",
+      "location_id": 5,
+      "quantity": 5,
+      "notes": "",
+      "image": "800be5052d04880def76a0b25f82af0a.jpg",
+      "search": "headlamp\n\n\n",
+      "created_at": "2026-03-27 07:50:00",
+      "updated_at": "2026-03-27 07:50:00",
+      "category_id": null,
+      "sort_key": "headlamp",
+      "value_cents": null,
+      "purchase_date": null,
+      "serial": "",
+      "min_qty": null,
+      "lent_to": null,
+      "lent_at": null,
+      "lent_due": null,
+      "expires_on": null,
+      "barcode": null,
+      "favourite": 0
+    }
+  ],
+  "item_photos": [
+    {
+      "id": 1,
+      "item_id": 1,
+      "file": "ce1864f62b1bc6781bc55355ae74f6fd.jpg",
+      "position": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 2,
+      "item_id": 1,
+      "file": "406e6d6a21e5d4b71d0db932df98e079.jpg",
+      "position": 1,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 3,
+      "item_id": 1,
+      "file": "d2f5a2046c15b16c84261adbae70054a.jpg",
+      "position": 2,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 4,
+      "item_id": 2,
+      "file": "6b16ffe89d9183942953a0dd417bb334.jpg",
+      "position": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 5,
+      "item_id": 3,
+      "file": "532b122bb501785aa1a44cc57e019d51.jpg",
+      "position": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 6,
+      "item_id": 5,
+      "file": "fcee0585db3746dd201c9c945cb09e85.jpg",
+      "position": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 7,
+      "item_id": 7,
+      "file": "112e9719f1c7c10071b0ab3d0b2ec994.jpg",
+      "position": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    },
+    {
+      "id": 8,
+      "item_id": 8,
+      "file": "800be5052d04880def76a0b25f82af0a.jpg",
+      "position": 0,
+      "created_at": "2026-06-15 09:00:00",
+      "version": 1,
+      "edited_at": null
+    }
+  ],
+  "tags": [
+    {
+      "id": 1,
+      "name": "Garage",
+      "name_key": "garage",
+      "sort_key": "garage",
+      "created_at": "2026-06-15 09:00:00"
+    },
+    {
+      "id": 2,
+      "name": "Power tools",
+      "name_key": "power tools",
+      "sort_key": "power tools",
+      "created_at": "2026-06-15 09:00:00"
+    },
+    {
+      "id": 3,
+      "name": "AV",
+      "name_key": "av",
+      "sort_key": "av",
+      "created_at": "2026-06-15 09:00:00"
+    }
+  ],
+  "item_tags": [
+    {
+      "item_id": 1,
+      "tag_id": 1
+    },
+    {
+      "item_id": 1,
+      "tag_id": 2
+    },
+    {
+      "item_id": 2,
+      "tag_id": 3
+    },
+    {
+      "item_id": 6,
+      "tag_id": 1
+    },
+    {
+      "item_id": 7,
+      "tag_id": 1
+    }
+  ],
+  "activity": [
+    {
+      "id": 1,
+      "item_id": 1,
+      "item_name": "Cordless drill",
+      "action": "created",
+      "details": "{\"location\":\"Garage shelf\",\"category\":\"Tools\",\"quantity\":2,\"photo\":true,\"tags\":[\"Garage\",\"Power tools\"]}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 2,
+      "item_id": 1,
+      "item_name": "Cordless drill",
+      "action": "photo",
+      "details": "{\"change\":\"added\",\"count\":2}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 3,
+      "item_id": 1,
+      "item_name": "Cordless drill",
+      "action": "photo",
+      "details": "{\"change\":\"added\",\"count\":3}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 4,
+      "item_id": 2,
+      "item_name": "HDMI cables",
+      "action": "created",
+      "details": "{\"location\":\"box 2\",\"category\":\"Electronics\",\"quantity\":4,\"photo\":true,\"tags\":[\"AV\"]}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 5,
+      "item_id": 3,
+      "item_name": "Camping stove",
+      "action": "created",
+      "details": "{\"location\":\"Attic\",\"category\":\"Camping\",\"quantity\":1,\"photo\":true}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 6,
+      "item_id": 4,
+      "item_name": "Πρίζα πολύπριζο",
+      "action": "created",
+      "details": "{\"location\":\"Κουτί 5\",\"category\":\"Electronics\",\"quantity\":3}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 7,
+      "item_id": 5,
+      "item_name": "Cast iron pan",
+      "action": "created",
+      "details": "{\"category\":\"Kitchen\",\"quantity\":1,\"photo\":true}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 8,
+      "item_id": 6,
+      "item_name": "Tent (2 person)",
+      "action": "created",
+      "details": "{\"location\":\"Attic\",\"category\":\"Camping\",\"quantity\":1,\"tags\":[\"Garage\"]}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 9,
+      "item_id": 7,
+      "item_name": "Screwdriver set",
+      "action": "created",
+      "details": "{\"location\":\"Garage shelf\",\"category\":\"Tools\",\"quantity\":1,\"photo\":true,\"tags\":[\"Garage\"]}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 10,
+      "item_id": 8,
+      "item_name": "Headlamp",
+      "action": "created",
+      "details": "{\"location\":\"box 10\",\"quantity\":5,\"photo\":true}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    },
+    {
+      "id": 11,
+      "item_id": 2,
+      "item_name": "HDMI cables",
+      "action": "quantity",
+      "details": "{\"from\":4,\"to\":5}",
+      "created_at": "2026-06-15 09:00:00",
+      "actor": null
+    }
+  ]
+}

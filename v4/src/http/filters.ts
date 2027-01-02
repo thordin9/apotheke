@@ -109,6 +109,7 @@ export interface Ctx {
 	 * `sessioncsrf`, so this is where an upload lands rather than a second `formData()` in the handler.
 	 */
 	readonly files: Map<string, File>;
+	uploads?: readonly (readonly [string, File])[];
 	/** Filter names in the order they ran — the order test reads this. */
 	readonly trace: string[];
 	/** Filters that declared themselves deferred on this request. */
