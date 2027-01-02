@@ -368,7 +368,7 @@
    "dataProviders": 6,
    "state": "scheduled",
    "target": "P4",
-   "note": "photo metadata is the media slice",
+   "note": "D590 covers replacement rollback and shared-file retention. Edit and copy cases remain open. See v4/docs/photo-test-mapping.md.",
    "kind": "retired"
   },
   {
@@ -1565,7 +1565,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P4",
-   "note": "photo metadata parity",
+   "note": "D590 covers upload and deletion. Full route parity remains open. See v4/docs/photo-test-mapping.md.",
    "kind": "retired"
   },
   {
@@ -1637,7 +1637,7 @@
    "dataProviders": 0,
    "state": "scheduled",
    "target": "P4",
-   "note": "photo races",
+   "note": "D590 covers concurrent adds at the count limit. Edit and decode races remain open. See v4/docs/photo-test-mapping.md.",
    "kind": "retired"
   },
   {

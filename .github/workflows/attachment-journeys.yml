@@ -1,7 +1,8 @@
 name: Worker attachment journeys
 on:
   push:
-    branches: [v4/d590-originals]
+    branches: [v4/d590-originals, experimental-v4]
+  workflow_dispatch:
   pull_request:
     branches: [experimental-v4, main]
 permissions:
