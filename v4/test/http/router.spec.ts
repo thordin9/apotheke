@@ -289,10 +289,10 @@ describe("the answers phase 0 is allowed to give", () => {
 
 	it("answers 501 for a route whose controller is not ported, and names the handler", async () => {
 		// No page route is left unported since P7.4, and every `/api` route has a handler — so the
-		// arm that answers 501 is reached through a route whose permission is checked: `/stocktake` with
+		// arm that answers 501 is reached through a route whose permission is checked: `/settings/autofill` with
 		// sign-in off, where v3's anonymous admin passes every check and the unported controller is
 		// what answers. It is the same `notPorted` handler the table has always fallen back to.
-		const response = await routeRequest(new Request("http://localhost/stocktake"), {
+		const response = await routeRequest(new Request("http://localhost/settings/autofill"), {
 			...CONFIG,
 			signInEnabled: false,
 			login: { registrationOpen: false, guestBrowsing: false },
@@ -300,7 +300,7 @@ describe("the answers phase 0 is allowed to give", () => {
 		expect(response.response.status).toBe(501);
 		const body = (await response.response.json()) as { detail: string; code: string };
 		expect(body.code).toBe("route.not_implemented");
-		expect(body.detail).toContain("StocktakeController::index");
+		expect(body.detail).toContain("ControlPanelController::show/autofill");
 	});
 
 	it("refuses POST /login without consent, and 419s it without a token once consent is present", async () => {

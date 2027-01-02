@@ -1,12 +1,8 @@
 {
- "qa-v2.spec.ts: QA v2.0.0 follow-ups › stocktake of an empty location offers to add items there": "v4 answers 501 for /locations [run 45671253354]",
- "stocktake.spec.ts: stocktake › tick, scan a misplaced item, finish with moves @smoke": "v4 answers 501 for / [run 45671253354]",
- "stocktake.spec.ts: stocktake › works without JavaScript": "v4 answers 501 for /stocktake [run 45677452961]",
  "visual-batch5.spec.ts: visual: batch 5 features › CSV import preview": "v4 answers 501 for /import [run 45671253354]",
  "visual-batch5.spec.ts: visual: batch 5 features › photo editor": "v4 answers 501 for /item/1/photos/1/edit [run 45671253354]",
  "visual-batch5.spec.ts: visual: batch 5 features › roles editor and registration": "v4 answers 501 for /settings/password [run 45671253354]",
  "visual-batch5.spec.ts: visual: batch 5 features › search with highlights": "v4 answers 501 for / [run 45671253354]",
- "visual-batch5.spec.ts: visual: batch 5 features › stocktake start and scan": "v4 answers 501 for /stocktake [run 45671253354]",
  "visual-features.spec.ts: visual: batch 4 features › favourites and recently viewed": "v4 answers 501 for / [run 45671253354]",
  "visual-features.spec.ts: visual: batch 4 features › labels for a selection": "v4 answers 501 for /labels [run 45671253354]",
  "visual-features.spec.ts: visual: batch 4 features › merge confirm": "v4 answers 501 for /new [run 45671253354]",

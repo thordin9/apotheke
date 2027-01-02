@@ -15,7 +15,7 @@ bash v4/scripts/gates.sh
 npm run test:e2e -- --update-snapshots=none
 ```
 
-Check the bundle names `DB` (D1), `BLOBS` (R2), `IMAGES` (Cloudflare Images), `INSTALLATION` (Durable Object), and `DB_DRIVER=d1`. The dry run uploads nothing. The boot probe creates disposable local installations, logs into one, checks account and inventory pages, and rejects its session in the other. The D1 CI boot checks schema 0036, seed completion, FTS objects and absence of application tables in the DO. The historical parity suite also tests other drivers; these are not deployment options. For a signed-in admin, `/stocktake` answers 501 and is not a supported workflow. Verify that `/labels` renders printable QR labels. Skips are not evidence of browser coverage.
+Check the bundle names `DB` (D1), `BLOBS` (R2), `IMAGES` (Cloudflare Images), `INSTALLATION` (Durable Object), and `DB_DRIVER=d1`. The dry run uploads nothing. The boot probe creates disposable local installations, logs into one, checks account and inventory pages, and rejects its session in the other. The D1 CI boot checks schema 0036, seed completion, FTS objects and absence of application tables in the DO. The historical parity suite also tests other drivers; these are not deployment options. For a signed-in admin, `/settings/autofill` answers 501 and is not a supported workflow. Verify that `/labels` renders printable QR labels. Skips are not evidence of browser coverage.
 
 ## Before any production work
 
