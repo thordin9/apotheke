@@ -48,6 +48,7 @@ import { itemShow } from "../catalog/item-page";
 import { itemSave, refused } from "../catalog/item-save-page";
 import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { listIndex, listStats } from "../catalog/list-page";
+import { quantityPage } from "../catalog/quantity";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
 import { controlPanelHome } from "../control-panel/home";
@@ -299,6 +300,7 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
+	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::qty/$1", quantityPage],
 	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::index", barcodePage],
 	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::lookup", lookupBarcode],
 	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
