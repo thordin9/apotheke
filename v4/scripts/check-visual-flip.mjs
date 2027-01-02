@@ -51,6 +51,9 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"theme.spec.ts|Auto / Light / Dark is applied instantly and persists @smoke",
+	"theme.spec.ts|works without JavaScript (form POST)",
+	"value.spec.ts|overview totals, sort by value, editing a price @smoke",
 	"search.spec.ts|ranked, highlighted, snippets and typo tolerance @smoke",
 	"search.spec.ts|works without JavaScript",
 	"list.spec.ts|filter sheet: location, category, tag, sort, chips and clear all",

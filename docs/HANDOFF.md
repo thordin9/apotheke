@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 80 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 77 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -143,17 +143,12 @@ and a test whose v4 boot died is a defect, never a key.
 - `stocktake.spec.ts`
   - stocktake › tick, scan a misplaced item, finish with moves @smoke
   - stocktake › works without JavaScript
-- `theme.spec.ts`
-  - theme switch › Auto / Light / Dark is applied instantly and persists @smoke
-  - theme switch › works without JavaScript (form POST)
 - `undo.spec.ts`
   - undo › bulk move, then undo; dismiss hides the bar
   - undo › delete an item, then undo from the bar @smoke
   - undo › edit, then undo
 - `users.spec.ts`
   - users & roles › first admin, add a viewer, the viewer can only look @smoke
-- `value.spec.ts`
-  - purchase price and value totals › overview totals, sort by value, editing a price @smoke
 - `visual-batch5.spec.ts`
   - visual: batch 5 features › CSV import preview
   - visual: batch 5 features › photo editor
