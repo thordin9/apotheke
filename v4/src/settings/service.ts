@@ -21,10 +21,6 @@
 //
 // Cut, each with an owner (D290) — and none of them is stubbed:
 //
-//   * **hosted** — `isHosted()` `:95`, `hostedProblem()` `:104`, the hosted branches of `values()`
-//     `:520-522` and of the two sign-in questions (`:291`, `:309`). P6's, and `HostedLimits` has no v4
-//     subject. `save()` therefore has no `hostedProblem()` step, which is exactly v3's behaviour on a
-//     self-hosted install (`HostedLimits::off()`), not a narrowing.
 //   * **`resetSection('appearance')`** `:354-369` — carried whole since S2.1d-e-b (D364): its branch
 //     `:360-364` appends `logo`, clears the brand store (`BrandStore::clear()`) and stores `logo` empty
 //     before the section's own defaults, which is four statements and one order. The store arrives as
@@ -186,13 +182,8 @@ const castValue = (value: unknown): unknown => {
 	return value;
 };
 
-/**
- * `hostedProblem()` `:104-127` at `HostedLimits::off()` (D298): v3 returns null for a self-hosted
- * install at `:106-108`, before it reads the plan, so this is v3's answer rather than a stub. The two
- * hosted answers — ignored when the plan fixes the key, an error when it merely ceilings it — need
- * `HostedLimits` and are P6's (D185); `import()` keeps the call site so there is one place for them.
- */
-const hostedProblem = (): string | null => null;
+const HOSTED_URL = "http://autofill.internal";
+const cappedKeys = ["max_upload_mb", "attach_max_mb"];
 
 /** Legacy `autofill_normalise_url()`: trailing slashes off, scheme and host lower-cased. */
 export const normaliseUrl = (raw: string): string =>
@@ -208,6 +199,16 @@ export const normaliseUrl = (raw: string): string =>
  * are its cache, and every write drops them.
  */
 export const openSettings = (deps: SettingsDeps): Settings => {
+	const hosted = deps.config.hosted;
+	const bytes = deps.config.limits?.import_file_bytes?.hard;
+	const ceiling = hosted && bytes !== undefined ? Math.floor(bytes / 1048576) : undefined;
+	const hostedProblem = (key: string, value: SettingValue): string | null => {
+		if (!hosted) return null;
+		if (key === "autofill_url" && value !== "" && value !== HOSTED_URL) return "Set by your hosting plan.";
+		if (ceiling !== undefined && cappedKeys.includes(key) && Number(value) > ceiling)
+			return `Your plan allows at most ${ceiling}.`;
+		return null;
+	};
 	let cache: Record<string, SettingValue> | null = null;
 	let rawRows: Rows | null = null;
 	let tokenCleared = false;
@@ -262,6 +263,8 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 			}
 			out[key] = schema().default(key, deps.config);
 		}
+		if (hosted) out.autofill_url = HOSTED_URL;
+		if (ceiling !== undefined) for (const key of cappedKeys) out[key] = Math.min(Number(out[key]), ceiling);
 		cache = out;
 		return out;
 	};
@@ -277,6 +280,10 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 
 	const store = async (input: Readonly<Record<string, SettingValue>>, guard?: Guard): Promise<boolean> => {
 		if (Object.keys(input).length === 0) return false;
+		for (const [key, value] of Object.entries(input)) {
+			const problem = hostedProblem(key, value);
+			if (problem) throw new UserError(problem, 422);
+		}
 		const moves = Object.hasOwn(input, "autofill_url") && !Object.hasOwn(input, "autofill_token");
 		const oldUrl = moves ? String((await values()).autofill_url ?? "") : "";
 		const encoded: Record<string, string> = {};
@@ -333,7 +340,7 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 		const ignored: string[] = [];
 		for (const [name, raw] of Object.entries(file)) {
 			const key = String(name);
-			if (!schema().has(key) || schema().isProtected(key)) {
+			if ((hosted && key === "autofill_url") || !schema().has(key) || schema().isProtected(key)) {
 				ignored.push(key);
 				continue;
 			}
@@ -351,9 +358,7 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 				errors[key] = error.message;
 				continue;
 			}
-			// `hostedProblem()` `:441-447`: null on a self-hosted install, which is v4's only state
-			// (D298), so the value is always stored here.
-			const problem = hostedProblem();
+			const problem = hostedProblem(key, valid);
 			if (problem !== null) {
 				errors[key] = problem;
 				continue;
@@ -393,7 +398,10 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 			tokenCleared = false;
 			for (const [key, value] of Object.entries(raw)) {
 				try {
-					ok[key] = schema().validate(key, value);
+					const valid = schema().validate(key, value);
+					const problem = hostedProblem(key, valid);
+					if (problem) errors[key] = problem;
+					else ok[key] = valid;
 				} catch (error) {
 					if (!(error instanceof UserError)) throw error;
 					errors[key] = error.message;
@@ -431,7 +439,11 @@ export const openSettings = (deps: SettingsDeps): Settings => {
 			}
 			const values: Record<string, SettingValue> = {};
 			for (const key of keys) {
-				values[key] = schema().default(key, deps.config);
+				if (hosted && key === "autofill_url") continue;
+				const value = schema().default(key, deps.config);
+				if (ceiling !== undefined && cappedKeys.includes(key)) {
+					if (ceiling > 0) values[key] = Math.min(Number(value), ceiling);
+				} else values[key] = value;
 			}
 			await store(values);
 		},

@@ -179,6 +179,7 @@ export interface UploadFile {
 }
 
 export interface ImportsOptions {
+	readonly fileLimit?: number | undefined;
 	readonly sql: Sql;
 	readonly blobs: Blobs;
 	/** The app clock's instant (`APOTHEKE_CLOCK` or the wall clock). */
@@ -393,6 +394,7 @@ export class Imports {
 		if (file === null || file.error !== 0) {
 			throw new UserError("Choose a CSV file to import.", 422);
 		}
+		this.checkPlan(Math.max(file.size, file.bytes.byteLength));
 		if (file.size > MAX_BYTES) {
 			throw new UserError("That file is larger than 5 MB.", 422);
 		}
@@ -484,7 +486,13 @@ export class Imports {
 		if (csv === null) {
 			throw new UserError("The uploaded file is gone – upload it again.", 410);
 		}
+		this.checkPlan(csv.byteLength);
 		return parse(new Uint8Array(csv));
+	}
+	private checkPlan(bytes: number): void {
+		const hard = this.options.fileLimit;
+		if (hard !== undefined && bytes > hard)
+			throw new UserError(`Your plan allows at most ${hard} bytes per import.`, 422);
 	}
 
 	/** `Imports::setMapping()`: save the mapping and options chosen in the form. */

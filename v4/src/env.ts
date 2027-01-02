@@ -15,6 +15,7 @@ export interface ConfigVars {
 	readonly APOTHEKE_CLOCK?: string;
 	/** Hosted: sign-in is on even before APP_PASSWORD is set. */
 	readonly APOTHEKE_HOSTED?: string;
+	readonly APOTHEKE_LIMITS?: unknown;
 	readonly PUBLIC_URL?: string;
 	readonly CURRENCY?: string;
 	readonly TZ?: string;

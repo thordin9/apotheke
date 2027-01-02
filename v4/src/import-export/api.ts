@@ -47,7 +47,7 @@ import { wake } from "../jobs/trigger";
 import { INSTALLATION_ID, R2Blobs } from "../platform/blobs";
 import { todayIn } from "../platform/calendar";
 import { clockFrom } from "../platform/clock";
-import { CONFIG_DEFAULTS } from "../platform/config";
+import { CONFIG_DEFAULTS, loadConfig } from "../platform/config";
 import { formulaLike } from "./cells";
 import { lines } from "./export";
 import {
@@ -153,6 +153,7 @@ export const importsFor = async (ctx: Ctx): Promise<Imports> => {
 	const { createMissing, zone } = await importSettings(ctx.session.sql);
 	const actor = ctx.actor;
 	return new Imports({
+		fileLimit: loadConfig(env).limits?.import_file_bytes?.hard,
 		sql: ctx.session.sql,
 		blobs: new R2Blobs(env.BLOBS, INSTALLATION_ID),
 		now: clockFrom(ctx.config.appClock).now(),

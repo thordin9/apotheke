@@ -3,6 +3,7 @@ import { validPhotoName } from "../backup/dump";
 import { settingsFor } from "../catalog/item-page";
 import { refused, wantsJson } from "../catalog/item-save-page";
 import { guard, isGuardFailure } from "../db/guard";
+import { QuotaExceeded } from "../db/quotas";
 import { statement } from "../db/sql";
 import type { Ctx } from "../http/filters";
 import { clockFrom } from "../platform/clock";
@@ -25,7 +26,11 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 	const values = await (await settingsFor(ctx)).values();
 	const maxMb = Math.min(
 		ctx.config.maxUploadMb,
-		attachment ? Number(values.attach_max_mb) : ctx.config.maxUploadMb,
+		attachment
+			? Number(values.attach_max_mb)
+			: ctx.config.hosted
+				? Number(values.max_upload_mb)
+				: ctx.config.maxUploadMb,
 	);
 	const table = attachment ? "item_attachments" : "item_photos";
 	const [count] = await db.all(statement(`SELECT COUNT(*) AS n FROM ${table} WHERE item_id=?`, [id]));
@@ -108,6 +113,7 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 		]);
 	} catch (error) {
 		await Promise.all(written.map((key) => blobs.delete(key)));
+		if (error instanceof QuotaExceeded) return refused(ctx, error.status, error.message);
 		if (isGuardFailure(error)) return overLimit(400);
 		throw error;
 	}

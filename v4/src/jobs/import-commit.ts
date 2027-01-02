@@ -54,6 +54,7 @@ const castInt = (v: unknown): number => {
 export const importsForJob = async (deps: ImportCommitDeps): Promise<Imports> => {
 	const { createMissing, zone } = await importSettings(deps.sql);
 	return new Imports({
+		fileLimit: deps.config.limits?.import_file_bytes?.hard,
 		sql: deps.sql,
 		blobs: deps.blobs,
 		now: (deps.clock ?? systemClock).now(),

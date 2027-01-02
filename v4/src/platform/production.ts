@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { readLimits } from "./limits";
 import { decodeKey } from "./secrets";
 
 // Compare decoded bytes so optional prefixes and padding cannot disguise the public fixture.
@@ -8,6 +9,7 @@ export const configured = async (env: Env): Promise<boolean> => {
 	if (env.LOCAL_EMULATION === "1" && !env.APOTHEKE_HOSTED) {
 		return true;
 	}
+	if (!readLimits(env.APOTHEKE_LIMITS)) return false;
 	const key = decodeKey(env.APP_KEY);
 	if (!key || !env.APP_PASSWORD?.trim() || env.DB_DRIVER !== "d1" || env.APOTHEKE_HOSTED !== "1") {
 		return false;
