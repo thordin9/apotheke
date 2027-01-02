@@ -558,6 +558,8 @@ describe("media serve, replayed against v3's own answers", () => {
 				{ image: saved[1]?.file },
 			]);
 		},
+		// Each case boots a second installation and restores a full backup before checking deletion.
+		30_000,
 	);
 	it("deleting photo rows keeps bytes needed by another item or a pending undo", async () => {
 		const name = "7".repeat(32) + ".jpg";
