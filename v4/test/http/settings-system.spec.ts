@@ -7,8 +7,7 @@
 //
 // This is the one settings page that is NOT a port: `SystemInfo::rows()` `:33-61` describes a runtime
 // v4 does not have (a data directory, a `config.php`, `PHP_VERSION`, a database user and password), so
-// D387 decides the row set — four kept, three replaced, five dropped, and `Search engine` absent until
-// P3/P4 rather than printed as "none". The oracle is therefore used in two ways:
+// D387 decides the row set — four kept, three replaced, five dropped. Search now reports the active engine. The oracle is therefore used in two ways:
 //
 //   * FRAGMENTS of the capture, byte for byte and taken out of it rather than typed: the card's
 //     skeleton, the `systable` line, the `Version` row (which v4 prints identically), each kept
@@ -343,7 +342,7 @@ describe("the system section", () => {
 		}
 	});
 
-	it("drops the rows a Worker cannot answer, and does not print `Search engine` at all", async () => {
+	it("drops the rows a Worker cannot answer, and reports the active search engine", async () => {
 		const { text } = await send(sql, "/settings/system", { cookie: admin });
 		for (const label of [
 			// replaced: their values describe a filesystem, a file and a PHP version
@@ -356,12 +355,10 @@ describe("the system section", () => {
 			"Database user",
 			"Schema",
 			"Database password",
-			// absent: no search subsystem before P3/P4, and "none" would read as a defect (D276)
-			"Search engine",
 		]) {
 			expect(text, label).not.toContain(`<th scope="row">${label}</th>`);
 		}
-		expect(text).not.toContain('id="search-engine"');
+		expect(text).toContain('id="search-engine">fts5</code>');
 		expect(text).not.toContain("SQLite FTS5");
 	});
 
