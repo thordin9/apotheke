@@ -3,8 +3,8 @@
 //
 // The item history as HTML (plan §5 S2.2e-1): `modules/Activity/Views/ActivityView.php`, 197 lines —
 // `FIELDS` `:18`, `ICONS` `:20`, `time()` `:75-88`, `text()` `:91-140` and `items()` `:143-157`. The
-// page arm (`page()` `:160-190`) belongs to `/activity`, which stays 501; only the list the item page
-// prints is ported here.
+// page arm (`page()` `:160-190`) belongs to `/activity`, implemented in page.ts. The list the item page
+// prints is shared with that page.
 //
 // `time()` is `j M Y, <time_format>` in the `timezone` setting: a stored UTC `Y-m-d H:i:s` read in the
 // app's zone. Both formats are enums (`settings/definitions.ts`), so `H:i` and `g:i A` are the only

@@ -20,6 +20,7 @@
 // what makes the fail-closed promise checkable: no route in the table answers 2xx except the ones a
 // slice has named here.
 
+import { activityPage } from "../activity/page";
 import { accountHandler, accountSignOutHandler } from "../auth/account-routes";
 import { apiMe, apiSessionCreate, apiSessionDelete, apiSessionShow } from "../auth/api-session";
 import { resolveActor } from "../auth/permission";
@@ -48,6 +49,7 @@ import { itemShow } from "../catalog/item-page";
 import { itemSave, refused } from "../catalog/item-save-page";
 import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { listIndex, listStats } from "../catalog/list-page";
+import { lending } from "../catalog/loans";
 import { quantityPage } from "../catalog/quantity";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
@@ -301,6 +303,9 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::qty/$1", quantityPage],
+	["\\Apotheke\\Activity\\Controllers\\ActivityController::index", activityPage],
+	["\\Apotheke\\Lending\\Controllers\\LendingController::index", lending],
+	["\\Apotheke\\Lending\\Controllers\\LendingController::act/$1/$2", lending],
 	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::index", barcodePage],
 	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::lookup", lookupBarcode],
 	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and

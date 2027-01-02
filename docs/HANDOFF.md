@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 98 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 90 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -101,32 +101,21 @@ and a test whose v4 boot died is a defect, never a key.
   - duplicate item › duplicate with photos opens the edit form of the copy
 - `errors.spec.ts`
   - friendly error pages › 404 for unknown pages and items
-  - friendly error pages › expired session (CSRF) shows a friendly page and changes nothing
 - `expiry.spec.ts`
   - expiry / warranty › set a date, badges, tiles, filters, history @smoke
   - expiry / warranty › without JavaScript the filter links still work
-- `favourites.spec.ts`
-  - favourites and recently viewed › recently viewed strip on the list
-  - favourites and recently viewed › star on a card, favourites chip and filter @smoke
-  - favourites and recently viewed › star works without JavaScript
-- `history.spec.ts`
-  - item history and recent activity @smoke
 - `import.spec.ts`
   - CSV import › round-trips the CSV export
   - CSV import › upload, map, preview with errors, import @smoke
 - `item.spec.ts`
   - item actions › one Edit button; Delete kept apart on phones
-  - item page › delete asks for confirmation @smoke
   - item page › detail page: photo gallery with arrows, counter and thumbnails @smoke
   - item page › edit: change fields, replace and remove the cover photo
   - item page › photos: add several, reorder, set cover, delete
 - `labels.spec.ts`
   - bulk QR labels › a location with its sub-locations
   - bulk QR labels › print labels for a selection; sizes from the Control Panel @smoke
-- `lending.spec.ts`
-  - lending › lend, badges, filters, Lent page, return @smoke
 - `list.spec.ts`
-  - empty catalog › shows the empty state with a call to action
   - empty catalog › the labels page has an empty state
   - list, overview and search › filter sheet: location, category, tag, sort, chips and clear all
   - list, overview and search › instant search, including Greek without accents @smoke

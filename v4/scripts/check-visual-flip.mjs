@@ -51,6 +51,14 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"errors.spec.ts|expired session (CSRF) shows a friendly page and changes nothing",
+	"favourites.spec.ts|star on a card, favourites chip and filter @smoke",
+	"favourites.spec.ts|recently viewed strip on the list",
+	"favourites.spec.ts|star works without JavaScript",
+	"history.spec.ts|item history and recent activity @smoke",
+	"item.spec.ts|delete asks for confirmation @smoke",
+	"list.spec.ts|shows the empty state with a call to action",
+	"lending.spec.ts|lend, badges, filters, Lent page, return @smoke",
 	"item.spec.ts|quantity +/- on the item page",
 	"list.spec.ts|quantity +/- on a card",
 	"stock.spec.ts|set a level, badge on card + detail, +/- toggles it, tile and filter",

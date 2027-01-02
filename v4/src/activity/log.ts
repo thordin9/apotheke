@@ -5,8 +5,8 @@
 // `:9`, `PAGE_MAX` `:11`, `clampPage()` `:24-27` and `list()` `:32-47`.
 //
 // The item page asks for page 1 and at most 10 entries and decides `historyMore` from the extra row
-// (`ItemController::show()` `:66`), so the clamp exists here for the `/activity` page that will use
-// `list()` later — v3 has one reader for both, and porting half of it would be a second one.
+// (`ItemController::show()` `:66`), so the clamp exists here for the `/activity` page that uses
+// `list()` — v3 has one reader for both, and porting half of it would be a second one.
 //
 // `LIMIT per + 1` is the whole trick: one more row than asked for tells the caller there is a next
 // page, which is why `ItemView::item()` gets `array_slice($hist, 0, 10)` and `count($hist) > 10`.
