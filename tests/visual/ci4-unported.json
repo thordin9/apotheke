@@ -1,8 +1,6 @@
 {
  "add.spec.ts: add item › library input, inline new location + category, \"Save & new\" keeps them": "v4 answers 501 for /new [run 45671253354]",
  "add.spec.ts: add item › photo from the camera input, defaults, stepper, tags and custom fields @smoke": "v4 answers 501 for / [run 45671253354]",
- "barcode.spec.ts: barcodes › barcode field on the edit form": "the `sql` fixture has no v4 equivalent [run 45671253354]",
- "barcode.spec.ts: barcodes › manual lookup: unknown code → prefilled new item, then → the item @smoke": "v4 answers 501 for /barcode [run 45671253354]",
  "bulk.spec.ts: bulk actions › select mode: pick cards, move, tag, select all, delete with confirm": "v4 answers 501 for / [run 45671253354]",
  "control-panel.spec.ts: control panel › appearance: SVG logo is cleaned": "v4 answers 501 for /settings [run 45671253354]",
  "control-panel.spec.ts: control panel › appearance: accent preset, live preview, contrast warning": "v4 answers 501 for /settings [run 45671253354]",

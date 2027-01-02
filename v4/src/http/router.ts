@@ -41,6 +41,7 @@ import {
 } from "../backup/restores-api";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
+import { barcodePage, lookupBarcode } from "../catalog/barcode";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
@@ -298,6 +299,8 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
+	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::index", barcodePage],
+	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::lookup", lookupBarcode],
 	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
 	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::create", itemCreate],

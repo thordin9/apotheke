@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 103 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 101 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -74,9 +74,6 @@ and a test whose v4 boot died is a defect, never a key.
 - `add.spec.ts`
   - add item › library input, inline new location + category, "Save & new" keeps them
   - add item › photo from the camera input, defaults, stepper, tags and custom fields @smoke
-- `barcode.spec.ts`
-  - barcodes › barcode field on the edit form
-  - barcodes › manual lookup: unknown code → prefilled new item, then → the item @smoke
 - `bulk.spec.ts`
   - bulk actions › select mode: pick cards, move, tag, select all, delete with confirm
 - `control-panel.spec.ts`

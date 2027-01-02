@@ -20,6 +20,9 @@ const ALLOW_VERBS: readonly string[] = ["GET", "POST", "PUT", "PATCH", "DELETE",
 /** A path as CI4 matches it: `/` stays `/`, everything else loses its surrounding slashes. */
 export const matchPath = (path: string): string => (path === "/" ? "/" : path.replace(/^\/+|\/+$/g, ""));
 
+// Route the entire suffix through the generated lookup row and its view permission.
+const routeKey = (path: string) => (path.startsWith("/barcode/") ? "barcode/lookup" : matchPath(path));
+
 const compiled = new Map<string, RegExp>();
 
 const patternFor = (path: string): RegExp => {
@@ -48,7 +51,7 @@ const byMethod = (method: string): readonly RouteRow[] => ROUTES.filter((route) 
 
 /** The route the router dispatches on, or null. The /api catch-all is never it (see `catchAllRoute`). */
 export const matchRoute = (method: string, path: string): RouteRow | null => {
-	const uri = matchPath(path);
+	const uri = routeKey(path);
 	const candidates = byMethod(effectiveMethod(method));
 	// First match wins, as `RouteCollection::getRoutes()` order does: declared order, top to bottom.
 	for (const route of candidates) {
@@ -61,7 +64,7 @@ export const matchRoute = (method: string, path: string): RouteRow | null => {
 
 /** The `/api` fallback (`ApiController::notFound`), when this path is under /api and unmatched. */
 export const catchAllRoute = (method: string, path: string): RouteRow | null => {
-	const uri = matchPath(path);
+	const uri = routeKey(path);
 	for (const route of byMethod(effectiveMethod(method))) {
 		if (route.catchAll && patternFor(route.path).test(uri)) {
 			return route;
@@ -72,7 +75,7 @@ export const catchAllRoute = (method: string, path: string): RouteRow | null => 
 
 /** The methods another verb would take this path with, for a 405's `Allow` — GET implies HEAD. */
 export const allowedMethods = (path: string): readonly string[] => {
-	const uri = matchPath(path);
+	const uri = routeKey(path);
 	const allow: string[] = [];
 	for (const verb of ALLOW_VERBS) {
 		const matches = ROUTES.some(
