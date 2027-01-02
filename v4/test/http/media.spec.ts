@@ -47,12 +47,14 @@ import { Backups } from "../../src/backup/create";
 import { restore } from "../../src/backup/restore-apply";
 import { settingsFor } from "../../src/backup/restore-settings";
 import { columnsOf } from "../../src/backup/restores-api";
+import { D1Sql } from "../../src/db/d1";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
 import { KNOWN_VERSIONS } from "../../src/db/migrations";
 import type { Sql } from "../../src/db/sql";
 import { type RouterConfig, routeRequest } from "../../src/http/router";
 import { byteRange, mediaKey, noneMatch } from "../../src/media/serve";
+import { type Blobs, INSTALLATION_ID, R2Blobs } from "../../src/platform/blobs";
 import { systemClock } from "../../src/platform/clock";
 import { loadConfig } from "../../src/platform/config";
 import { hashPassword } from "../../src/platform/passwords";
@@ -176,7 +178,7 @@ const sessionCookie = async (sql: Sql): Promise<string> => {
 	return `${CONSENTED}; apothekesid=${sid}`;
 };
 
-const configFor = (blobs: MemoryBlobs): RouterConfig => ({
+const configFor = (blobs: Blobs): RouterConfig => ({
 	publicUrl: "",
 	https: false,
 	hosted: false,
@@ -196,7 +198,7 @@ interface Routed {
 /** One request through the real chain, with the captured request headers and nothing else. */
 const send = async (
 	sql: Sql,
-	blobs: MemoryBlobs,
+	blobs: Blobs,
 	path: string,
 	init: {
 		readonly method?: string;
@@ -291,145 +293,170 @@ describe("media serve, replayed against v3's own answers", () => {
 		blobs = stored();
 	});
 
-	it("validates the whole photo batch before writing and round trips both originals in order", async () => {
-		await sql.batch([
-			{
-				sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
-			},
-		]);
-		const bytes = Uint8Array.from(
-			atob(
-				"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q==",
-			),
-			(c) => c.charCodeAt(0),
-		);
-		// Insert a legal JPEG comment to distinguish the second original without changing its pixels.
-		const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...bytes.slice(2));
-		const upload = (parts: Uint8Array<ArrayBuffer>[], cookie = admin) => {
-			const body = new FormData();
-			for (const part of parts)
-				body.append("photos[]", new File([part], "original.jpg", { type: "image/jpeg" }));
-			return send(sql, blobs, "/item/1/photos", {
-				method: "POST",
-				cookie,
-				headers: { "x-csrf-token": CSRF },
-				body,
-			});
-		};
-		const rows = () =>
-			sql.all({ sql: "SELECT id,file,position FROM item_photos WHERE item_id=1 ORDER BY position" });
-		const before = await blobs.list();
-		const denied = await upload([bytes], `${CONSENT_COOKIE}=v1`);
-		expect(denied.status).toBe(303);
-		expect(denied.headers.get("location")).toContain("/login");
-		expect((await upload([bytes, bytes.slice(0, -2)])).status).toBe(422);
-		expect(await rows()).toEqual([]);
-		expect(await blobs.list()).toEqual(before);
-		expect(blobs.puts.length).toBe(0);
-		expect((await upload([bytes, other])).status).toBe(303);
-		const saved = await rows();
-		expect(saved.map((r) => r.position)).toEqual([0, 1]);
-		for (const [i, row] of saved.entries()) {
-			const path = `/media/full/${row.file}`;
-			const get = await send(sql, blobs, path, { cookie: admin });
-			expect(get.status).toBe(200);
-			expect(get.body).toEqual([bytes, other][i]);
-			expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
-		}
-		const attachments = new FormData();
-		attachments.append("files[]", new File([bytes], "manual.jpg", { type: "image/jpeg" }));
-		const post = { method: "POST", cookie: admin, headers: { "x-csrf-token": CSRF } };
-		const prior = await blobs.list();
-		await sql.batch([{ sql: "UPDATE users SET role='viewer' WHERE username_key='admin'" }]);
-		expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: attachments })).status).toBe(403);
-		await sql.batch([
-			{ sql: "UPDATE users SET role='admin' WHERE username_key='admin'" },
-			{
-				sql: "INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('attach_max_mb','1',CURRENT_TIMESTAMP)",
-			},
-		]);
-		for (const [part, status] of [
-			[new File([new Uint8Array(1048577)], "big.jpg", { type: "image/jpeg" }), 413],
-			[new File(["plain"], "bad.jpg", { type: "image/jpeg" }), 422],
-			[new File(["plain"], "plain.txt", { type: "text/plain" }), 415],
-		] as const) {
-			const mixed = new FormData();
-			mixed.append("files[]", new File([bytes], "valid.jpg", { type: "image/jpeg" }));
-			mixed.append("files[]", part);
-			expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: mixed })).status).toBe(status);
-		}
-		expect(await blobs.list()).toEqual(prior);
-		expect(await sql.all({ sql: "SELECT id FROM item_attachments" })).toEqual([]);
-		expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: attachments })).status).toBe(303);
-		const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
-		for (const [mime, encoded] of [
-			[
-				"image/png",
-				"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAD/AP8A/6C9p5MAAAAHdElNRQfrAQILIxsfp/G2AAAAFklEQVQI12P8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNy0wMS0wMlQxMTozNToyNyswMDowMIHXUcwAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjctMDEtMDJUMTE6MzU6MjcrMDA6MDDwiulwAAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI3LTAxLTAyVDExOjM1OjI3KzAwOjAwp5/IrwAAAABJRU5ErkJggg==",
-			],
-			[
-				"image/webp",
-				"UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=",
-			],
-		] as const) {
-			const data = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-			const body = new FormData();
-			body.append("files[]", new File([data], "original", { type: mime }));
-			expect((await send(sql, blobs, "/item/1/attachments", { ...post, body })).status).toBe(303);
-			const [row] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime=?", params: [mime] });
-			const got = await send(sql, blobs, `/attachment/${row?.id}`, { cookie: admin });
-			expect(got.body).toEqual(data);
-			expect(got.headers.get("content-type")).toBe(mime);
-		}
-		const download = `/attachment/${attached?.id}`;
-		const att = await send(sql, blobs, download, { cookie: admin });
-		expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
-		expect(att.headers.get("content-security-policy")).toContain("sandbox");
-		expect(att.body).toEqual(bytes);
-		const target = fresh();
-		const targetBlobs = new MemoryBlobs();
-		await runMigrations(target);
-		await seedUsers(target);
-		const targetCookie = await sessionCookie(target);
-		expect((await send(target, targetBlobs, download, { cookie: targetCookie })).status).toBe(404);
-		const chunks: Uint8Array<ArrayBuffer>[] = [];
-		const backup = new Backups({
-			sql,
-			blobs,
-			originals: null,
-			config: loadConfig(env),
-			clock: systemClock,
-			driver: "sqlite",
-		});
-		await backup.create(async (part) => {
-			chunks.push(new Uint8Array(part));
-		});
-		const archive = new Uint8Array(await new Blob(chunks).arrayBuffer());
-		await restore(
-			{ size: archive.length, read: async (at, len) => archive.subarray(at, at + len) },
-			{
-				sql: target,
-				media: { data: targetBlobs, originals: null },
-				known: KNOWN_VERSIONS,
-				columns: (t) => columnsOf(target, t),
-				settings: settingsFor(target, () => null),
-			},
-			{ settings: false, sha256: await sha256(archive) },
-		);
-		expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
-		for (const [i, row] of saved.entries())
+	it.each(["sqlite", "d1"] as const)(
+		"validates upload batches, scoped deletion and backup round-trip (%s)",
+		async (driver) => {
+			const sourceBlobs: Blobs = driver === "d1" ? new R2Blobs(env.BLOBS, INSTALLATION_ID) : blobs;
+			if (driver === "d1") {
+				sql = new D1Sql(env.DB);
+				await runMigrations(sql);
+				await seedUsers(sql);
+				admin = await sessionCookie(sql);
+			}
+
+			await sql.batch([
+				{
+					sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+				},
+			]);
+			const bytes = Uint8Array.from(
+				atob(
+					"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q==",
+				),
+				(c) => c.charCodeAt(0),
+			);
+			// Insert a legal JPEG comment to distinguish the second original without changing its pixels.
+			const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...bytes.slice(2));
+			const upload = (parts: Uint8Array<ArrayBuffer>[], cookie = admin) => {
+				const body = new FormData();
+				for (const part of parts)
+					body.append("photos[]", new File([part], "original.jpg", { type: "image/jpeg" }));
+				return send(sql, sourceBlobs, "/item/1/photos", {
+					method: "POST",
+					cookie,
+					headers: { "x-csrf-token": CSRF },
+					body,
+				});
+			};
+			const rows = () =>
+				sql.all({ sql: "SELECT id,file,position FROM item_photos WHERE item_id=1 ORDER BY position" });
+			const before = await sourceBlobs.list();
+			const denied = await upload([bytes], `${CONSENT_COOKIE}=v1`);
+			expect(denied.status).toBe(303);
+			expect(denied.headers.get("location")).toContain("/login");
+			expect((await upload([bytes, bytes.slice(0, -2)])).status).toBe(422);
+			expect(await rows()).toEqual([]);
+			expect(await sourceBlobs.list()).toEqual(before);
+			if (sourceBlobs instanceof MemoryBlobs) expect(sourceBlobs.puts).toHaveLength(0);
+			expect((await upload([bytes, other])).status).toBe(303);
+			const saved = await rows();
+			expect(saved.map((r) => r.position)).toEqual([0, 1]);
+			for (const [i, row] of saved.entries()) {
+				const path = `/media/full/${row.file}`;
+				const get = await send(sql, sourceBlobs, path, { cookie: admin });
+				expect(get.status).toBe(200);
+				expect(get.body).toEqual([bytes, other][i]);
+				expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
+			}
+			const attachments = new FormData();
+			attachments.append("files[]", new File([bytes], "manual.jpg", { type: "image/jpeg" }));
+			const post = { method: "POST", cookie: admin, headers: { "x-csrf-token": CSRF } };
+			const prior = await sourceBlobs.list();
+			await sql.batch([{ sql: "UPDATE users SET role='viewer' WHERE username_key='admin'" }]);
 			expect(
-				(await send(target, targetBlobs, `/media/full/${row.file}`, { cookie: targetCookie })).body,
-			).toEqual([bytes, other][i]);
-		expect((await send(sql, blobs, `/item/2/attachments/${attached?.id}/delete`, post)).status).toBe(404);
-		expect((await send(sql, blobs, `/item/1/attachments/${attached?.id}/delete`, post)).status).toBe(303);
-		expect((await send(sql, blobs, download, { cookie: admin })).status).toBe(404);
-		expect(await blobs.head(`files/${attached?.file}`)).toBeNull();
-		expect((await send(sql, blobs, `/item/1/photos/${saved[0]?.id}/delete`, post)).status).toBe(303);
-		expect((await send(sql, blobs, `/media/full/${saved[0]?.file}`, { cookie: admin })).status).toBe(404);
-		expect(await rows()).toEqual([{ ...saved[1], position: 0 }]);
-		expect(await sql.all({ sql: "SELECT image FROM items WHERE id=1" })).toEqual([{ image: saved[1]?.file }]);
-	});
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
+			).toBe(403);
+			await sql.batch([
+				{ sql: "UPDATE users SET role='admin' WHERE username_key='admin'" },
+				{
+					sql: "INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('attach_max_mb','1',CURRENT_TIMESTAMP)",
+				},
+			]);
+			for (const [part, status] of [
+				[new File([new Uint8Array(1048577)], "big.jpg", { type: "image/jpeg" }), 413],
+				[new File(["plain"], "bad.jpg", { type: "image/jpeg" }), 422],
+				[new File(["plain"], "plain.txt", { type: "text/plain" }), 415],
+			] as const) {
+				const mixed = new FormData();
+				mixed.append("files[]", new File([bytes], "valid.jpg", { type: "image/jpeg" }));
+				mixed.append("files[]", part);
+				expect((await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: mixed })).status).toBe(
+					status,
+				);
+			}
+			expect(await sourceBlobs.list()).toEqual(prior);
+			expect(await sql.all({ sql: "SELECT id FROM item_attachments" })).toEqual([]);
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
+			).toBe(303);
+			const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
+			for (const [mime, encoded] of [
+				[
+					"image/png",
+					"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAD/AP8A/6C9p5MAAAAHdElNRQfrAQILIxsfp/G2AAAAFklEQVQI12P8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNy0wMS0wMlQxMTozNToyNyswMDowMIHXUcwAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjctMDEtMDJUMTE6MzU6MjcrMDA6MDDwiulwAAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI3LTAxLTAyVDExOjM1OjI3KzAwOjAwp5/IrwAAAABJRU5ErkJggg==",
+				],
+				[
+					"image/webp",
+					"UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=",
+				],
+			] as const) {
+				const data = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+				const body = new FormData();
+				body.append("files[]", new File([data], "original", { type: mime }));
+				expect((await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body })).status).toBe(303);
+				const [row] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime=?", params: [mime] });
+				const got = await send(sql, sourceBlobs, `/attachment/${row?.id}`, { cookie: admin });
+				expect(got.body).toEqual(data);
+				expect(got.headers.get("content-type")).toBe(mime);
+			}
+			const download = `/attachment/${attached?.id}`;
+			const att = await send(sql, sourceBlobs, download, { cookie: admin });
+			expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
+			expect(att.headers.get("content-security-policy")).toContain("sandbox");
+			expect(att.body).toEqual(bytes);
+			const target = fresh();
+			const targetBlobs = new MemoryBlobs();
+			await runMigrations(target);
+			await seedUsers(target);
+			const targetCookie = await sessionCookie(target);
+			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).status).toBe(404);
+			const chunks: Uint8Array<ArrayBuffer>[] = [];
+			const backup = new Backups({
+				sql,
+				blobs: sourceBlobs,
+				originals: null,
+				config: loadConfig(env),
+				clock: systemClock,
+				driver,
+			});
+			await backup.create(async (part) => {
+				chunks.push(new Uint8Array(part));
+			});
+			const archive = new Uint8Array(await new Blob(chunks).arrayBuffer());
+			await restore(
+				{ size: archive.length, read: async (at, len) => archive.subarray(at, at + len) },
+				{
+					sql: target,
+					media: { data: targetBlobs, originals: null },
+					known: KNOWN_VERSIONS,
+					columns: (t) => columnsOf(target, t),
+					settings: settingsFor(target, () => null),
+				},
+				{ settings: false, sha256: await sha256(archive) },
+			);
+			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
+			for (const [i, row] of saved.entries())
+				expect(
+					(await send(target, targetBlobs, `/media/full/${row.file}`, { cookie: targetCookie })).body,
+				).toEqual([bytes, other][i]);
+			expect((await send(sql, sourceBlobs, `/item/2/attachments/${attached?.id}/delete`, post)).status).toBe(
+				404,
+			);
+			expect((await send(sql, sourceBlobs, `/item/1/attachments/${attached?.id}/delete`, post)).status).toBe(
+				303,
+			);
+			expect((await send(sql, sourceBlobs, download, { cookie: admin })).status).toBe(404);
+			expect(await sourceBlobs.head(`files/${attached?.file}`)).toBeNull();
+			expect((await send(sql, sourceBlobs, `/item/1/photos/${saved[0]?.id}/delete`, post)).status).toBe(303);
+			expect((await send(sql, sourceBlobs, `/media/full/${saved[0]?.file}`, { cookie: admin })).status).toBe(
+				404,
+			);
+			expect(await rows()).toEqual([{ ...saved[1], position: 0 }]);
+			expect(await sql.all({ sql: "SELECT image FROM items WHERE id=1" })).toEqual([
+				{ image: saved[1]?.file },
+			]);
+		},
+	);
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
 		for (const answer of ANSWERS) {
