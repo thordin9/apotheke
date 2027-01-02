@@ -183,6 +183,7 @@ export const test = base.extend<TestOpts, WorkerOpts>({
       // inferring a boot from a failure that does not name one.
       try {
         await server.restartV4();
+        if (seed === "demo") await require("./worker-demo.cjs").seedDemo(server.dataDir);
       } catch (error) {
         info.annotations.push({ type: 'v4-boot-failed', description: String(error) });
         throw error;

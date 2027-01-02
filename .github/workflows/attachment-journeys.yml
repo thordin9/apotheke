@@ -1,0 +1,41 @@
+name: Worker attachment journeys
+on:
+  push:
+    branches: [v4/d590-originals]
+  pull_request:
+    branches: [experimental-v4, main]
+permissions:
+  contents: read
+jobs:
+  attachments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      E2E_APP: v4
+      PLAYWRIGHT_JSON_OUTPUT_NAME: tests/visual/attachment-results.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: v4
+      - name: Verify operator backup, restore and restart on isolated local Workers
+        run: node v4/scripts/check-originals-restore.mjs
+      - run: npx playwright install --with-deps chromium webkit
+      - name: PDF lifecycle (light) and notes/attachments screenshot (light and dark)
+        run: >-
+          npx playwright test attachments.spec.ts visual-features.spec.ts
+          --grep 'attach a PDF, download it, delete it$|notes \(Markdown\) and attachments$'
+          --workers=1 --retries=0 --update-snapshots=none --reporter=list,json
+      - name: Require all twelve applicable cases to pass without skips
+        run: node -e "const {stats:s}=require('./tests/visual/attachment-results.json'); if(s.expected!==12 || s.skipped || s.flaky || s.unexpected) process.exit(1)"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-attachment-results
+          path: |
+            tests/visual/attachment-results.json
+            tests/visual/results/

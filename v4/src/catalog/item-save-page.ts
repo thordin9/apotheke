@@ -18,11 +18,7 @@
 //   * the hosted refusal (`:206-209`) is decided from the DRIVER (`hosted()`), before anything is
 //     written, and names every kind the form typed in, joined by " and ".
 //
-// A POST that carries a photo saves the item and stores no photo: v4 has no image codec (D436), so
-// there is nothing to decode and nothing to hold. The redirect is v3's answer, the `item_photos` row
-// is not, and `item-save.spec.ts` asserts exactly that pair (D461) rather than letting the byte
-// comparison claim it.
-//
+// Supported JPEG originals are staged before the item/cover metadata batch.
 // `after=another` sends the reader back to a fresh form carrying the picks it just made
 // (`/new?loc=…&cat=…&saved=…`, nulls filtered), and an ordinary create answers `/?saved=<id>`.
 
@@ -50,6 +46,9 @@ import type { Ctx } from "../http/filters";
 import type { FormPost } from "../http/form";
 import { html } from "../http/problem";
 import { tagsOf } from "../import-export/imports";
+import { originalType } from "../media/original";
+import { releaseUnused } from "../media/release";
+import { mediaStore } from "../media/serve";
 import { clockFrom } from "../platform/clock";
 import { cleanLine } from "../platform/text";
 import { KINDS, all as taxonomyAll, get as taxonomyGet } from "../taxonomy/repo";
@@ -285,12 +284,24 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 				() => (actor === null || actor.username === "" ? null : actor.username),
 				now,
 			);
+			const file = [ctx.files.get("photo"), ctx.files.get("photo2")].find((f) => f && (f.name || f.size));
+			const removeImage = str(post, "remove_image") !== "";
+			let newImage: string | undefined;
 			try {
+				if (file) {
+					if (file.type !== "image/jpeg") return new Response(null, { status: 415 });
+					if (file.size > ctx.config.maxUploadMb * 1048576) return new Response(null, { status: 413 });
+					const bytes = new Uint8Array(await file.arrayBuffer());
+					if (originalType(bytes) !== "jpg") return new Response(null, { status: 422 });
+					newImage = crypto.randomUUID().replaceAll("-", "") + ".jpg";
+					await mediaStore(ctx).put(`images/${newImage}`, bytes);
+				}
 				const result = await saveItem({
 					sql,
 					existing,
 					input,
-					removeImage: str(post, "remove_image") !== "",
+					...(newImage ? { newImage } : {}),
+					removeImage,
 					now,
 					history,
 					inline,
@@ -300,11 +311,14 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 				savedId = result.id;
 				entries = result.entries;
 			} catch (thrown) {
+				if (newImage) await releaseUnused(ctx, newImage);
 				if (!(thrown instanceof UserError)) {
 					throw thrown;
 				}
 				savedId = thrown;
 			}
+			if (typeof savedId === "number" && existing?.image && (newImage || removeImage))
+				await releaseUnused(ctx, existing.image);
 		}
 	}
 

@@ -43,18 +43,29 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { permsJson, ROLE_DEFAULTS } from "../../src/auth/permissions";
+import { Backups } from "../../src/backup/create";
+import { restore } from "../../src/backup/restore-apply";
+import { settingsFor } from "../../src/backup/restore-settings";
+import { columnsOf } from "../../src/backup/restores-api";
+import { D1Sql } from "../../src/db/d1";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
+import { KNOWN_VERSIONS } from "../../src/db/migrations";
 import type { Sql } from "../../src/db/sql";
 import { type RouterConfig, routeRequest } from "../../src/http/router";
 import { byteRange, mediaKey, noneMatch } from "../../src/media/serve";
+import { type Blobs, INSTALLATION_ID, R2Blobs } from "../../src/platform/blobs";
+import { systemClock } from "../../src/platform/clock";
+import { loadConfig } from "../../src/platform/config";
 import { hashPassword } from "../../src/platform/passwords";
 import { CONSENT_COOKIE } from "../../src/session/consent";
 import { sessionEpoch } from "../../src/session/epoch";
 import { openSession } from "../../src/session/request";
 import { writeSession } from "../../src/session/store";
+import passiveDocument from "../fixtures/passive.pdf?raw";
 import fixture from "../fixtures/php-media.json";
 import { MemoryBlobs } from "../helpers/blobs";
+import { jpeg } from "../helpers/jpeg";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
 
 const NOW = 1_764_000_000;
@@ -169,7 +180,7 @@ const sessionCookie = async (sql: Sql): Promise<string> => {
 	return `${CONSENTED}; apothekesid=${sid}`;
 };
 
-const configFor = (blobs: MemoryBlobs): RouterConfig => ({
+const configFor = (blobs: Blobs): RouterConfig => ({
 	publicUrl: "",
 	https: false,
 	hosted: false,
@@ -189,16 +200,18 @@ interface Routed {
 /** One request through the real chain, with the captured request headers and nothing else. */
 const send = async (
 	sql: Sql,
-	blobs: MemoryBlobs,
+	blobs: Blobs,
 	path: string,
 	init: {
 		readonly method?: string;
+		readonly body?: FormData;
 		readonly cookie?: string;
 		readonly headers?: Readonly<Record<string, string>>;
 	} = {},
 ): Promise<Routed> => {
 	const request = new Request(`http://localhost${path}`, {
 		method: init.method ?? "GET",
+		...(init.body ? { body: init.body } : {}),
 		headers: { ...(init.headers ?? {}), cookie: init.cookie ?? CONSENTED },
 	});
 	const session = await openSession({
@@ -282,6 +295,452 @@ describe("media serve, replayed against v3's own answers", () => {
 		blobs = stored();
 	});
 
+	it.each(["sqlite", "d1"] as const)(
+		"validates upload batches, scoped deletion and backup round-trip (%s)",
+		async (driver) => {
+			const sourceBlobs: Blobs = driver === "d1" ? new R2Blobs(env.BLOBS, INSTALLATION_ID) : blobs;
+			if (driver === "d1") {
+				sql = new D1Sql(env.DB);
+				await runMigrations(sql);
+				await seedUsers(sql);
+				admin = await sessionCookie(sql);
+			}
+
+			await sql.batch([
+				{
+					sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+				},
+			]);
+			const bytes = jpeg;
+			// Insert a legal JPEG comment to distinguish the second original without changing its pixels.
+			const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...bytes.slice(2));
+			const upload = (parts: Uint8Array<ArrayBuffer>[], cookie = admin) => {
+				const body = new FormData();
+				for (const part of parts)
+					body.append("photos[]", new File([part], "original.jpg", { type: "image/jpeg" }));
+				return send(sql, sourceBlobs, "/item/1/photos", {
+					method: "POST",
+					cookie,
+					headers: { "x-csrf-token": CSRF },
+					body,
+				});
+			};
+			const rows = () =>
+				sql.all({ sql: "SELECT id,file,position FROM item_photos WHERE item_id=1 ORDER BY position" });
+			const before = await sourceBlobs.list();
+			const denied = await upload([bytes], `${CONSENT_COOKIE}=v1`);
+			expect(denied.status).toBe(303);
+			expect(denied.headers.get("location")).toContain("/login");
+			expect((await upload([bytes, bytes.slice(0, -2)])).status).toBe(422);
+			expect(await rows()).toEqual([]);
+			expect(await sourceBlobs.list()).toEqual(before);
+			if (sourceBlobs instanceof MemoryBlobs) expect(sourceBlobs.puts).toHaveLength(0);
+			expect((await upload([bytes, other])).status).toBe(303);
+			const saved = await rows();
+			expect(saved.map((r) => r.position)).toEqual([0, 1]);
+			for (const [i, row] of saved.entries()) {
+				const path = `/media/full/${row.file}`;
+				const get = await send(sql, sourceBlobs, path, { cookie: admin });
+				expect(get.status).toBe(200);
+				expect(get.body).toEqual([bytes, other][i]);
+				expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
+			}
+			const attachments = new FormData();
+			attachments.append("files[]", new File([bytes], "資料 notes.jpg", { type: "image/jpeg" }));
+			const post = { method: "POST", cookie: admin, headers: { "x-csrf-token": CSRF } };
+			const prior = await sourceBlobs.list();
+			await sql.batch([{ sql: "UPDATE users SET role='viewer' WHERE username_key='admin'" }]);
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
+			).toBe(403);
+			await sql.batch([
+				{ sql: "UPDATE users SET role='admin' WHERE username_key='admin'" },
+				{
+					sql: "INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('attach_max_mb','1',CURRENT_TIMESTAMP)",
+				},
+			]);
+			for (const [part, status] of [
+				[new File([new Uint8Array(1048577)], "big.jpg", { type: "image/jpeg" }), 413],
+				[new File(["plain"], "bad.jpg", { type: "image/jpeg" }), 422],
+				[new File(["plain"], "plain.txt", { type: "text/plain" }), 415],
+			] as const) {
+				const mixed = new FormData();
+				mixed.append("files[]", new File([bytes], "valid.jpg", { type: "image/jpeg" }));
+				mixed.append("files[]", part);
+				expect((await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: mixed })).status).toBe(
+					status,
+				);
+			}
+			expect(await sourceBlobs.list()).toEqual(prior);
+			expect(await sql.all({ sql: "SELECT id FROM item_attachments" })).toEqual([]);
+			const jsonPost = { ...post, headers: { ...post.headers, Accept: "application/json" } };
+			const added = await send(sql, sourceBlobs, "/item/1/attachments", { ...jsonPost, body: attachments });
+			expect(added.status).toBe(200);
+			expect(JSON.parse(new TextDecoder().decode(added.body))).toEqual({ ok: true, added: 1, count: 1 });
+			const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
+			const imageAttachments = new Map<string, Uint8Array>();
+			for (const [mime, encoded] of [
+				[
+					"image/png",
+					"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAD/AP8A/6C9p5MAAAAHdElNRQfrAQILIxsfp/G2AAAAFklEQVQI12P8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNy0wMS0wMlQxMTozNToyNyswMDowMIHXUcwAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjctMDEtMDJUMTE6MzU6MjcrMDA6MDDwiulwAAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI3LTAxLTAyVDExOjM1OjI3KzAwOjAwp5/IrwAAAABJRU5ErkJggg==",
+				],
+				[
+					"image/webp",
+					"UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=",
+				],
+			] as const) {
+				const data = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+				const body = new FormData();
+				body.append("files[]", new File([data], "original", { type: mime }));
+				const json = mime === "image/png";
+				const added = await send(sql, sourceBlobs, "/item/1/attachments", {
+					...(json ? jsonPost : post),
+					body,
+				});
+				if (json) {
+					expect(added.status).toBe(200);
+					expect(JSON.parse(new TextDecoder().decode(added.body))).toEqual({ ok: true, added: 1, count: 2 });
+				} else {
+					expect(added.status).toBe(303);
+					expect(added.headers.get("location")).toBe("/item/1#attachments");
+				}
+				const [row] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime=?", params: [mime] });
+				const path = `/attachment/${row?.id}`;
+				imageAttachments.set(path, data);
+				const got = await send(sql, sourceBlobs, path, { cookie: admin });
+				expect(got.body).toEqual(data);
+				expect(got.headers.get("content-type")).toBe(mime);
+			}
+			await sql.batch([
+				{
+					sql: "INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('attach_types','\"pdf\"',CURRENT_TIMESTAMP)",
+				},
+			]);
+			const beforePdf = await sourceBlobs.list();
+			const rowsBefore = await sql.all({ sql: "SELECT id FROM item_attachments ORDER BY id" });
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
+			).toBe(415);
+			const pdfBody = (text: string) => {
+				const body = new FormData();
+				body.append("files[]", new File([text], "receipt.pdf", { type: "application/pdf" }));
+				return body;
+			};
+			for (const bad of [
+				"%PDF-1.4",
+				passiveDocument.replace("/Pages 2", "/Forms 2"),
+				passiveDocument.replace("/Catalog", "/OpenAction"),
+				passiveDocument.replace("0000000009", "0000000010"),
+				passiveDocument + "trailing",
+			]) {
+				expect(
+					(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: pdfBody(bad) })).status,
+				).toBe(422);
+			}
+			expect(await sourceBlobs.list()).toEqual(beforePdf);
+			expect(await sql.all({ sql: "SELECT id FROM item_attachments ORDER BY id" })).toEqual(rowsBefore);
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: pdfBody(passiveDocument) }))
+					.status,
+			).toBe(303);
+			const [pdfRow] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime='application/pdf'" });
+			const pdfPath = `/attachment/${pdfRow?.id}`;
+			expect(
+				await sql.all({
+					sql: "SELECT details FROM activity WHERE action='attachment' AND details LIKE '%receipt.pdf%'",
+				}),
+			).toEqual([{ details: JSON.stringify({ change: "added", file: "receipt.pdf" }) }]);
+			await sql.batch([
+				{ sql: "UPDATE settings SET value=? WHERE name='attach_types'", params: [JSON.stringify("images")] },
+			]);
+			expect(
+				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: pdfBody(passiveDocument) }))
+					.status,
+			).toBe(415);
+			const pdfBytes = new TextEncoder().encode(passiveDocument);
+			expect((await send(sql, sourceBlobs, pdfPath, { cookie: admin })).body).toEqual(pdfBytes);
+			const download = `/attachment/${attached?.id}`;
+			const att = await send(sql, sourceBlobs, download, { cookie: admin });
+			expect(att.headers.get("content-disposition")).toBe(
+				`attachment; filename="_ notes.jpg"; filename*=UTF-8''%E8%B3%87%E6%96%99%20notes.jpg`,
+			);
+			expect(att.headers.get("content-security-policy")).toContain("sandbox");
+			expect(att.body).toEqual(bytes);
+			const target = driver === "d1" ? new D1Sql(env.RESTORE_DB) : fresh();
+			const targetBlobs =
+				driver === "d1" ? new R2Blobs(env.RESTORE_BLOBS, INSTALLATION_ID) : new MemoryBlobs();
+			expect(await targetBlobs.list()).toEqual([]);
+			await runMigrations(target);
+			await seedUsers(target);
+			const targetCookie = await sessionCookie(target);
+			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).status).toBe(404);
+			const chunks: Uint8Array<ArrayBuffer>[] = [];
+			const backup = new Backups({
+				sql,
+				blobs: sourceBlobs,
+				originals: null,
+				config: loadConfig(env),
+				clock: systemClock,
+				driver,
+			});
+			await backup.create(async (part) => {
+				chunks.push(new Uint8Array(part));
+			});
+			const archive = new Uint8Array(await new Blob(chunks).arrayBuffer());
+			await restore(
+				{ size: archive.length, read: async (at, len) => archive.subarray(at, at + len) },
+				{
+					sql: target,
+					media: { data: targetBlobs, originals: null },
+					known: KNOWN_VERSIONS,
+					columns: (t) => columnsOf(target, t),
+					settings: settingsFor(target, () => null),
+				},
+				{ settings: false, sha256: await sha256(archive) },
+			);
+			for (const [path, original] of imageAttachments) {
+				const restored = await send(target, targetBlobs, path, { cookie: targetCookie });
+				expect(restored.status).toBe(200);
+				expect(restored.body).toEqual(original);
+			}
+			expect((await send(target, targetBlobs, pdfPath, { cookie: targetCookie })).body).toEqual(pdfBytes);
+			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
+			for (const [i, row] of saved.entries())
+				expect(
+					(await send(target, targetBlobs, `/media/full/${row.file}`, { cookie: targetCookie })).body,
+				).toEqual([bytes, other][i]);
+			expect((await send(sql, sourceBlobs, `/item/2/attachments/${attached?.id}/delete`, post)).status).toBe(
+				404,
+			);
+			await sql.batch([
+				{
+					sql: "CREATE TRIGGER refuse_history BEFORE INSERT ON activity BEGIN SELECT RAISE(ABORT,'history rollback test'); END",
+				},
+			]);
+			try {
+				await expect(
+					send(sql, sourceBlobs, `/item/1/attachments/${attached?.id}/delete`, jsonPost),
+				).rejects.toThrow(/history rollback test/);
+			} finally {
+				await sql.batch([{ sql: "DROP TRIGGER refuse_history" }]);
+			}
+			expect((await send(sql, sourceBlobs, download, { cookie: admin })).body).toEqual(bytes);
+			const removed = await send(sql, sourceBlobs, `/item/1/attachments/${attached?.id}/delete`, jsonPost);
+			expect(removed.status).toBe(200);
+			expect(JSON.parse(new TextDecoder().decode(removed.body))).toEqual({ ok: true, count: 3 });
+			expect(
+				await sql.all({ sql: "SELECT id FROM item_attachments WHERE id=?", params: [attached?.id] }),
+			).toEqual([]);
+			expect(
+				await sql.all({
+					sql: "SELECT item_id,item_name,details FROM activity WHERE action='attachment' AND details LIKE '%removed%'",
+				}),
+			).toEqual([
+				{
+					item_id: 1,
+					item_name: "photo",
+					details: JSON.stringify({ change: "removed", file: "資料 notes.jpg" }),
+				},
+			]);
+			const htmlRemove = await send(sql, sourceBlobs, `/item/1/attachments/${pdfRow?.id}/delete`, post);
+			expect(htmlRemove.status).toBe(303);
+			expect(htmlRemove.headers.get("location")).toBe("/item/1#attachments");
+			expect((await send(sql, sourceBlobs, download, { cookie: admin })).status).toBe(404);
+			expect(await sourceBlobs.head(`files/${attached?.file}`)).toBeNull();
+			// Source deletion must not affect the restored metadata or its private bucket.
+			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
+			expect((await send(sql, sourceBlobs, `/item/1/photos/${saved[0]?.id}/delete`, post)).status).toBe(303);
+			expect((await send(sql, sourceBlobs, `/media/full/${saved[0]?.file}`, { cookie: admin })).status).toBe(
+				404,
+			);
+			expect(await rows()).toEqual([{ ...saved[1], position: 0 }]);
+			expect(await sql.all({ sql: "SELECT image FROM items WHERE id=1" })).toEqual([
+				{ image: saved[1]?.file },
+			]);
+		},
+	);
+	it("deleting photo rows keeps bytes needed by another item or a pending undo", async () => {
+		const name = "7".repeat(32) + ".jpg";
+		await blobs.put(`images/${name}`, jpeg);
+		for (const id of [1, 2])
+			await sql.batch([
+				{
+					sql: "INSERT INTO items(id,name,image,created_at,updated_at) VALUES(?,'copy',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+					params: [id, name],
+				},
+				{
+					sql: "INSERT INTO item_photos(id,item_id,file,position,created_at) VALUES(?,?,?,0,CURRENT_TIMESTAMP)",
+					params: [id, id, name],
+				},
+			]);
+		const del = (id: number) =>
+			send(sql, blobs, `/item/${id}/photos/${id}/delete`, {
+				method: "POST",
+				cookie: admin,
+				headers: { "x-csrf-token": CSRF },
+			});
+		expect((await del(1)).status).toBe(303);
+		expect(await blobs.get(`images/${name}`)).toEqual(jpeg.buffer);
+		await sql.batch([
+			{
+				sql: "INSERT INTO undo_tokens VALUES(?,'delete','item','[]',?,CURRENT_TIMESTAMP,datetime('now','+1 hour'))",
+				params: ["8".repeat(32), JSON.stringify([["photo", name]])],
+			},
+		]);
+		expect((await del(2)).status).toBe(303);
+		expect(await sql.all({ sql: "SELECT id FROM item_photos" })).toEqual([]);
+		expect(await blobs.get(`images/${name}`)).toEqual(jpeg.buffer);
+	});
+	it("/save remove_image promotes the next cover and releases only unreferenced bytes (D1/R2)", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		const cookie = await sessionCookie(db);
+		const names = ["a", "b", "c"].map((c) => c.repeat(32) + ".jpg");
+		const bytes = names.map((_, i) => Uint8Array.of(255, 216, 255, 254, 0, 3, 65 + i, ...jpeg.slice(2)));
+		const [free, shared, undo] = names as [string, string, string];
+		await db.batch([
+			{
+				sql: "INSERT INTO items(id,name,image,created_at,updated_at) VALUES(81,'Album',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(82,'Copy',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+				params: [free, shared],
+			},
+			{
+				sql: "INSERT INTO item_photos(item_id,file,position,created_at) VALUES(81,?,0,CURRENT_TIMESTAMP),(81,?,1,CURRENT_TIMESTAMP),(81,?,2,CURRENT_TIMESTAMP),(82,?,0,CURRENT_TIMESTAMP)",
+				params: [free, shared, undo, shared],
+			},
+			{
+				sql: "INSERT INTO undo_tokens VALUES(?,'delete','item','[]',?,CURRENT_TIMESTAMP,datetime('now','+1 hour'))",
+				params: ["8".repeat(32), JSON.stringify([["photo", undo]])],
+			},
+		]);
+		for (const [i, original] of bytes.entries()) await store.put(`images/${names[i]}`, original);
+		for (let i = 0; i < names.length; i++) {
+			const body = new FormData();
+			body.set("id", "81");
+			body.set("name", "Album");
+			body.set("remove_image", "1");
+			const res = await send(db, store, "/save", {
+				method: "POST",
+				cookie,
+				headers: { "x-csrf-token": CSRF },
+				body,
+			});
+			expect(res.status).toBe(303);
+			const remaining = names.slice(i + 1);
+			expect(await db.all({ sql: "SELECT image FROM items WHERE id=81" })).toEqual([
+				{ image: remaining[0] ?? null },
+			]);
+			expect(
+				await db.all({ sql: "SELECT file,position FROM item_photos WHERE item_id=81 ORDER BY position" }),
+			).toEqual(remaining.map((file, position) => ({ file, position })));
+			expect(await store.get(`images/${free}`)).toBeNull();
+			expect(await store.get(`images/${shared}`)).toEqual(bytes[1]?.buffer);
+			expect(await store.get(`images/${undo}`)).toEqual(bytes[2]?.buffer);
+		}
+	});
+	it("/save commits a JPEG original and rolls back a failed cover replacement (D1/R2)", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		const cookie = await sessionCookie(db);
+		const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...jpeg.slice(2));
+		const save = (name: string, id?: number) => {
+			const body = new FormData();
+			body.append("name", name);
+			if (id) body.append("id", String(id));
+			body.append("photo", new File([id ? other : jpeg], "original.jpg", { type: "image/jpeg" }));
+			return send(db, store, "/save", { method: "POST", cookie, headers: { "x-csrf-token": CSRF }, body });
+		};
+		const keys = await store.list();
+		const created = await save("Original");
+		expect(created.status).toBe(303);
+		const [item] = await db.all({ sql: "SELECT * FROM items WHERE name='Original'" });
+		const id = Number(item?.id);
+		const image = String(item?.image);
+		expect(created.headers.get("location")).toBe(`/?saved=${id}`);
+		const rows = () => db.all({ sql: "SELECT * FROM item_photos WHERE item_id=?", params: [id] });
+		const before = await rows();
+		expect(before).toMatchObject([{ file: image, position: 0 }]);
+		const checkBytes = async () => {
+			expect((await store.list()).sort()).toEqual([...keys, `images/${image}`].sort());
+			const download = await send(db, store, `/media/full/${image}`, { cookie });
+			expect(download.status).toBe(200);
+			expect(download.body).toEqual(jpeg);
+		};
+		await checkBytes();
+		await db.batch([
+			{
+				sql: "CREATE TRIGGER reject_cover BEFORE INSERT ON item_photos BEGIN SELECT RAISE(ABORT,'cover rollback test'); END",
+			},
+		]);
+		try {
+			await expect(save("Replacement", id)).rejects.toThrow(/cover rollback test/);
+		} finally {
+			await db.batch([{ sql: "DROP TRIGGER reject_cover" }]);
+		}
+		expect(await db.all({ sql: "SELECT * FROM items WHERE id=?", params: [id] })).toEqual([item]);
+		expect(await rows()).toEqual(before);
+		await checkBytes();
+		expect((await save("Replacement", id)).status).toBe(303);
+		const after = await rows();
+		expect(after).toHaveLength(1);
+		const replacement = String(after[0]?.file);
+		expect(replacement).not.toBe(image);
+		expect(await db.all({ sql: "SELECT name,image FROM items WHERE id=?", params: [id] })).toEqual([
+			{ name: "Replacement", image: replacement },
+		]);
+		expect((await store.list()).sort()).toEqual([...keys, `images/${replacement}`].sort());
+		expect((await send(db, store, `/media/full/${replacement}`, { cookie })).body).toEqual(other);
+	});
+	it("concurrent photo adds share the last slot without stray originals (D1/R2)", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const cookie = await sessionCookie(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		await db.batch([
+			{
+				sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(77,'race',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+			},
+			{
+				sql: `INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('max_photos','4',CURRENT_TIMESTAMP)`,
+			},
+		]);
+		const priorKeys = await store.list();
+		const post = { method: "POST", cookie, headers: { "x-csrf-token": CSRF } };
+		const add = (fetch = false) => {
+			const body = new FormData();
+			body.append("photo", new File([jpeg], "race.jpg", { type: "image/jpeg" }));
+			return send(db, store, "/item/77/photos", {
+				...post,
+				body,
+				headers: { ...post.headers, ...(fetch ? { "X-Requested-With": "fetch" } : {}) },
+			});
+		};
+		for (let i = 0; i < 3; i++) expect((await add()).headers.get("location")).toBe(`/item/77?p=${i}#photos`);
+		for (let round = 0; round < 4; round++) {
+			const responses = await Promise.all(Array.from({ length: 4 }, () => add(true)));
+			expect(responses.filter((r) => r.status === 200)).toHaveLength(1);
+			for (const r of responses) {
+				const answer = JSON.parse(new TextDecoder().decode(r.body));
+				if (r.status === 200) expect(answer).toEqual({ ok: true, added: 1, count: 4 });
+				else {
+					expect([400, 422]).toContain(r.status);
+					expect(answer.error).toBe("An item can have at most 4 photos.");
+				}
+			}
+			const rows = await db.all({
+				sql: "SELECT id,file,position FROM item_photos WHERE item_id=77 ORDER BY position",
+			});
+			expect(rows.map((r) => r.position)).toEqual([0, 1, 2, 3]);
+			expect((await store.list()).sort()).toEqual(
+				[...priorKeys, ...rows.map((r) => `images/${r.file}`)].sort(),
+			);
+			expect((await send(db, store, `/item/77/photos/${rows[3]?.id}/delete`, post)).status).toBe(303);
+		}
+	});
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
 		for (const answer of ANSWERS) {

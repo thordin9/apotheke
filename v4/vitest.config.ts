@@ -21,7 +21,12 @@ export default defineConfig({
 	plugins: [
 		cloudflareTest({
 			wrangler: { configPath: "./local.jsonc" },
-			miniflare: { bindings: bindings() },
+			miniflare: {
+				bindings: bindings(),
+				// Separate local installations for the backup/restore lifecycle case.
+				d1Databases: ["DB", "RESTORE_DB"],
+				r2Buckets: ["BLOBS", "RESTORE_BLOBS"],
+			},
 		}),
 	],
 	test: {

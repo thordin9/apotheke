@@ -19,7 +19,7 @@ test.describe('notes and attachments', () => {
 
   test('attach a PDF, download it, delete it', async ({ app, page }) => {
     const pdf = path.join(app.server.filesDir, 'receipt.pdf');
-    fs.writeFileSync(pdf, '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+    fs.copyFileSync(path.join(__dirname, '../../v4/test/fixtures/passive.pdf'), pdf);
     await app.go('/item/1');
     await page.locator('#attachments > summary').click();
     await page.locator('#att-file').setInputFiles(pdf);

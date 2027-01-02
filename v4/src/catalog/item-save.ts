@@ -28,10 +28,6 @@
 //
 // What is NOT here, named rather than hidden:
 //
-//   * `$newImage` and `$removeImage`'s FILE half. v4 has no image codec (D436), so a posted photo is
-//     never stored (D461) and a removed cover's file is left alone; the ROW half of `remove_image` IS
-//     ported, because it is database work (the cover row goes, the rest renumber, `items.image`
-//     mirrors the new cover).
 //   * `HostedLimits` (`$this->limits->guard()`/`lockKeys()` `:157`, `:166-168`). v4 has no hosted plan
 //     (D298: `HostedLimits::off()` is its only state), so the plan's item and photo limits have no
 //     value to enforce. `hosted()` stays, because the CONTROLLER's refusal is decided from the driver
@@ -82,6 +78,7 @@ export interface SaveOptions {
 	/** The stored item when this is an update, `null` when it is a create (`$existing`). */
 	readonly existing: ItemFull | null;
 	readonly input: SaveInput;
+	readonly newImage?: string;
 	readonly removeImage: boolean;
 	/** The clock's stamp, `gmdate('Y-m-d H:i:s')`. */
 	readonly now: string;
@@ -246,7 +243,7 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 			value(common.barcode),
 			value(common.search),
 			value(common.sort_key),
-			value(null),
+			value(options.newImage ?? null),
 			value(now),
 			value(now),
 		];
@@ -255,6 +252,14 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 			claimInsert(itemRef),
 			requireRef(itemRef),
 		);
+		if (options.newImage)
+			steps.push(
+				statement(`INSERT INTO item_photos(item_id,file,position,created_at) VALUES(${REF_ID},?,0,?)`, [
+					itemRef.ulid,
+					options.newImage,
+					now,
+				]),
+			);
 		const tagSteps: Statement[] = [];
 		await setTags(sql, itemRef, tags, now, tagSteps);
 		steps.push(...tagSteps);
@@ -272,6 +277,7 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 		if (common.min_qty !== null) {
 			details.min_qty = common.min_qty;
 		}
+		if (options.newImage) details.photo = true;
 		if (tags.length > 0) {
 			details.tags = tags;
 		}
@@ -376,12 +382,12 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 		});
 	}
 	const cover = options.photos?.[0] ?? null;
-	if (options.removeImage && old.image !== null) {
+	if (options.newImage || (options.removeImage && old.image !== null)) {
 		history.queue(steps, {
 			itemId: id,
 			itemName: input.name,
 			action: "photo",
-			details: { change: "removed" },
+			details: { change: options.newImage ? (old.image ? "replaced" : "added") : "removed" },
 		});
 	}
 	steps.push(
@@ -408,7 +414,18 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 		),
 	);
 	await setTags(sql, id, tags, now, steps);
-	if (options.removeImage) {
+	if (options.newImage) {
+		steps.push(guard("(SELECT image FROM items WHERE id=?) IS NOT ?", [id, old.image]));
+		if (cover) steps.push(statement("DELETE FROM item_photos WHERE item_id=? AND id=?", [id, cover.id]));
+		steps.push(
+			statement("INSERT INTO item_photos(item_id,file,position,created_at) VALUES(?,?,0,?)", [
+				id,
+				options.newImage,
+				now,
+			]),
+			statement("UPDATE items SET image=? WHERE id=?", [options.newImage, id]),
+		);
+	} else if (options.removeImage) {
 		const rest = (options.photos ?? []).filter((photo) => cover === null || photo.id !== cover.id);
 		if (cover !== null) {
 			steps.push(statement("DELETE FROM item_photos WHERE id = ?", [cover.id]));
