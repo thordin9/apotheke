@@ -59,9 +59,9 @@ test.describe('visual', () => {
   });
 
   test('stock, bulk, lending, nested locations', async ({ app, page }) => {
-    app.sql("UPDATE items SET min_qty = 5 WHERE id = 8");
-    app.sql("UPDATE items SET lent_to = 'Maria', lent_at = '2026-05-20', lent_due = '2026-06-01' WHERE id = 3");
-    app.sql("UPDATE items SET lent_to = 'Nikos', lent_at = '2026-06-10' WHERE id = 7");
+    await app.exec("UPDATE items SET min_qty = 5 WHERE id = 8",
+      "UPDATE items SET lent_to = 'Maria', lent_at = '2026-05-20', lent_due = '2026-06-01' WHERE id = 3",
+      "UPDATE items SET lent_to = 'Nikos', lent_at = '2026-06-10' WHERE id = 7");
     await app.go('/?select=1');
     await page.locator('.card[data-id="1"] .card-img').click();
     await page.locator('.card[data-id="2"] .card-img').click();
@@ -77,7 +77,7 @@ test.describe('visual', () => {
     await app.go('/lent');
     await shot(page, 'lent');
     // nested locations: box 2 and box 10 live in the attic
-    app.sql("UPDATE locations SET parent_id = (SELECT id FROM locations WHERE name = 'Attic') WHERE name IN ('box 2', 'box 10')");
+    await app.exec("UPDATE locations SET parent_id = (SELECT id FROM locations WHERE name = 'Attic') WHERE name IN ('box 2', 'box 10')");
     await app.go('/locations');
     await shot(page, 'locations-tree');
     const inBox = app.sql("SELECT i.id FROM items i JOIN locations l ON l.id = i.location_id WHERE l.name IN ('box 2', 'box 10') ORDER BY i.id LIMIT 1");
@@ -87,10 +87,10 @@ test.describe('visual', () => {
   });
 
   test('expiry, value, saved filters, barcode', async ({ app, page }) => {
-    app.sql("UPDATE items SET expires_on = '2026-06-25' WHERE id = 2");
-    app.sql("UPDATE items SET expires_on = '2026-05-01' WHERE id = 4");
-    app.sql("UPDATE items SET barcode = '4006381333931' WHERE id = 5");
-    app.sql("INSERT INTO saved_filters (name, name_key, query, sort_key, created_at) VALUES ('Expiring soon', 'expiring soon', 'exp=soon', 'expiring soon', '2026-06-15T06:00:00Z'), ('Garage by name', 'garage by name', 'loc=1&sort=name', 'garage by name', '2026-06-15T06:00:00Z')");
+    await app.exec("UPDATE items SET expires_on = '2026-06-25' WHERE id = 2",
+      "UPDATE items SET expires_on = '2026-05-01' WHERE id = 4",
+      "UPDATE items SET barcode = '4006381333931' WHERE id = 5",
+      "INSERT INTO saved_filters (name, name_key, query, sort_key, created_at) VALUES ('Expiring soon', 'expiring soon', 'exp=soon', 'expiring soon', '2026-06-15T06:00:00Z'), ('Garage by name', 'garage by name', 'loc=1&sort=name', 'garage by name', '2026-06-15T06:00:00Z')");
     await app.go('/?exp=soon');
     await shot(page, 'expiring-saved-filters');
     await app.go('/');

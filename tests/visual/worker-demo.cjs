@@ -4,11 +4,18 @@ const path = require('node:path');
 const { getPlatformProxy } = require('../../v4/node_modules/wrangler');
 const catalog = require('./worker-demo/catalog.json');
 
-exports.seedDemo = async (dataDir) => {
+async function localBindings(dataDir, fn) {
   const proxy = await getPlatformProxy({ configPath: path.resolve(__dirname, '../../v4/local.jsonc'),
     remoteBindings: false, persist: { path: path.join(dataDir, 'v4/v3') } });
   try {
-    const { DB, BLOBS } = proxy.env;
+    return await fn(proxy.env);
+  } finally { await proxy.dispose(); }
+}
+
+exports.execute = (dataDir, statements) => localBindings(dataDir, ({ DB }) =>
+  DB.batch(statements.map(sql => DB.prepare(sql))));
+
+exports.seedDemo = (dataDir) => localBindings(dataDir, async ({ DB, BLOBS }) => {
     const statements = Object.entries(catalog).flatMap(([table, rows]) => rows.map(row => {
       const columns = Object.keys(row);
       return DB.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`).bind(...Object.values(row));
@@ -20,5 +27,18 @@ exports.seedDemo = async (dataDir) => {
         if (file.isFile()) await BLOBS.put(`installations/default/${dir}/${file.name}`, await fs.readFile(path.join(source, file.name)));
       }
     }
-  } finally { await proxy.dispose(); }
-};
+});
+
+exports.readMedia = (dataDir, keys) => localBindings(dataDir, async ({ BLOBS }) => {
+  const result = [];
+  for (const key of keys) {
+    const object = await BLOBS.get('installations/default/' + key);
+    if (!object) throw Error('Missing local media ' + key);
+    result.push(Buffer.from(await object.arrayBuffer()));
+  }
+  return result;
+});
+
+exports.settings = (dataDir, values) => localBindings(dataDir, ({ DB }) =>
+  DB.batch(Object.entries(values).map(([name,value]) =>
+    DB.prepare('UPDATE settings SET value=? WHERE name=?').bind(JSON.stringify(value),name))));

@@ -309,7 +309,7 @@ test.describe('AI autofill suggestions', () => {
     await configure(page, { on: true, url: stub.base + '/s/Gadgets' });
     const cat = page.locator('#catsel');
     const label = () => cat.evaluate((s: HTMLSelectElement) => s.selectedOptions[0].textContent!.trim());
-    app.exec('UPDATE categories SET is_default = 0');
+    await app.exec('UPDATE categories SET is_default = 0');
     await app.go('/new');
     await expect(page.locator('#itemform'), 'no default category').not.toHaveAttribute('data-af-defaults', /category/);
     expect(await cat.inputValue()).toBe('');
