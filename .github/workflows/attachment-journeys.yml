@@ -22,6 +22,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
         working-directory: v4
+      - name: Verify operator backup, restore and restart on isolated local Workers
+        run: node v4/scripts/check-originals-restore.mjs
       - run: npx playwright install --with-deps chromium webkit
       - name: PDF lifecycle (light) and notes/attachments screenshot (light and dark)
         run: >-
