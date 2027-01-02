@@ -67,6 +67,12 @@ import fixture from "../fixtures/php-media.json";
 import { MemoryBlobs } from "../helpers/blobs";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
 
+const jpeg = Uint8Array.from(
+	atob(
+		"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q==",
+	),
+	(c) => c.charCodeAt(0),
+);
 const NOW = 1_764_000_000;
 const LIFETIME = 30 * 86_400;
 const IDLE = 168 * 3_600;
@@ -310,12 +316,7 @@ describe("media serve, replayed against v3's own answers", () => {
 					sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(1,'photo',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
 				},
 			]);
-			const bytes = Uint8Array.from(
-				atob(
-					"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q==",
-				),
-				(c) => c.charCodeAt(0),
-			);
+			const bytes = jpeg;
 			// Insert a legal JPEG comment to distinguish the second original without changing its pixels.
 			const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...bytes.slice(2));
 			const upload = (parts: Uint8Array<ArrayBuffer>[], cookie = admin) => {
@@ -515,6 +516,85 @@ describe("media serve, replayed against v3's own answers", () => {
 			]);
 		},
 	);
+	it("deleting photo rows keeps bytes needed by another item or a pending undo", async () => {
+		const name = "7".repeat(32) + ".jpg";
+		await blobs.put(`images/${name}`, jpeg);
+		for (const id of [1, 2])
+			await sql.batch([
+				{
+					sql: "INSERT INTO items(id,name,image,created_at,updated_at) VALUES(?,'copy',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+					params: [id, name],
+				},
+				{
+					sql: "INSERT INTO item_photos(id,item_id,file,position,created_at) VALUES(?,?,?,0,CURRENT_TIMESTAMP)",
+					params: [id, id, name],
+				},
+			]);
+		const del = (id: number) =>
+			send(sql, blobs, `/item/${id}/photos/${id}/delete`, {
+				method: "POST",
+				cookie: admin,
+				headers: { "x-csrf-token": CSRF },
+			});
+		expect((await del(1)).status).toBe(303);
+		expect(await blobs.get(`images/${name}`)).toEqual(jpeg.buffer);
+		await sql.batch([
+			{
+				sql: "INSERT INTO undo_tokens VALUES(?,'delete','item','[]',?,CURRENT_TIMESTAMP,datetime('now','+1 hour'))",
+				params: ["8".repeat(32), JSON.stringify([["photo", name]])],
+			},
+		]);
+		expect((await del(2)).status).toBe(303);
+		expect(await sql.all({ sql: "SELECT id FROM item_photos" })).toEqual([]);
+		expect(await blobs.get(`images/${name}`)).toEqual(jpeg.buffer);
+	});
+	it("concurrent photo adds share the last slot without stray originals (D1/R2)", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const cookie = await sessionCookie(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		await db.batch([
+			{
+				sql: "INSERT INTO items(id,name,created_at,updated_at) VALUES(77,'race',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+			},
+			{
+				sql: `INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('max_photos','4',CURRENT_TIMESTAMP)`,
+			},
+		]);
+		const priorKeys = await store.list();
+		const post = { method: "POST", cookie, headers: { "x-csrf-token": CSRF } };
+		const add = (fetch = false) => {
+			const body = new FormData();
+			body.append("photo", new File([jpeg], "race.jpg", { type: "image/jpeg" }));
+			return send(db, store, "/item/77/photos", {
+				...post,
+				body,
+				headers: { ...post.headers, ...(fetch ? { "X-Requested-With": "fetch" } : {}) },
+			});
+		};
+		for (let i = 0; i < 3; i++) expect((await add()).headers.get("location")).toBe(`/item/77?p=${i}#photos`);
+		for (let round = 0; round < 4; round++) {
+			const responses = await Promise.all(Array.from({ length: 4 }, () => add(true)));
+			expect(responses.filter((r) => r.status === 200)).toHaveLength(1);
+			for (const r of responses) {
+				const answer = JSON.parse(new TextDecoder().decode(r.body));
+				if (r.status === 200) expect(answer).toEqual({ ok: true, added: 1, count: 4 });
+				else {
+					expect([400, 422]).toContain(r.status);
+					expect(answer.error).toBe("An item can have at most 4 photos.");
+				}
+			}
+			const rows = await db.all({
+				sql: "SELECT id,file,position FROM item_photos WHERE item_id=77 ORDER BY position",
+			});
+			expect(rows.map((r) => r.position)).toEqual([0, 1, 2, 3]);
+			expect((await store.list()).sort()).toEqual(
+				[...priorKeys, ...rows.map((r) => `images/${r.file}`)].sort(),
+			);
+			expect((await send(db, store, `/item/77/photos/${rows[3]?.id}/delete`, post)).status).toBe(303);
+		}
+	});
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
 		for (const answer of ANSWERS) {

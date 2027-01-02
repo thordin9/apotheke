@@ -1,6 +1,8 @@
 import { ActivityLogger } from "../activity/logger";
 import { validPhotoName } from "../backup/dump";
 import { settingsFor } from "../catalog/item-page";
+import { refused, wantsJson } from "../catalog/item-save-page";
+import { guard, isGuardFailure } from "../db/guard";
 import { statement } from "../db/sql";
 import type { Ctx } from "../http/filters";
 import { clockFrom } from "../platform/clock";
@@ -10,13 +12,15 @@ import { mediaStore } from "./serve";
 
 const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 	const files = (ctx.uploads ?? []).filter(([field]) =>
-		attachment ? field === "files[]" || field === "file" : field === "photos[]",
+		attachment ? field === "files[]" || field === "file" : field === "photos[]" || field === "photo",
 	);
-	if (!files.length) return new Response(null, { status: 415 });
+
 	const id = Number(ctx.path.split("/")[2]);
 	const db = ctx.session.sql;
 	const [item] = await db.all(statement("SELECT name FROM items WHERE id=?", [id]));
 	if (!item) return new Response(null, { status: 404 });
+	if (!files.length)
+		return attachment ? new Response(null, { status: 415 }) : refused(ctx, 422, "Choose a photo to add.");
 	const values = await (await settingsFor(ctx)).values();
 	const maxMb = Math.min(
 		ctx.config.maxUploadMb,
@@ -24,8 +28,12 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 	);
 	const table = attachment ? "item_attachments" : "item_photos";
 	const [count] = await db.all(statement(`SELECT COUNT(*) AS n FROM ${table} WHERE item_id=?`, [id]));
-	if (Number(count?.n) + files.length > Number(attachment ? values.attach_max_per_item : values.max_photos))
-		return new Response(null, { status: 422 });
+	const limit = Number(attachment ? values.attach_max_per_item : values.max_photos);
+	const overLimit = (status: number) =>
+		attachment
+			? new Response(null, { status })
+			: refused(ctx, status, `An item can have at most ${limit} photos.`);
+	if (Number(count?.n) + files.length > limit) return overLimit(422);
 	const prefix = attachment ? "files/" : "images/";
 	const originals = [];
 	for (const [, file] of files) {
@@ -93,14 +101,25 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 					details: { change: "added", file: display },
 				});
 		}
-		await db.batch(unit);
+		await db.batch([
+			guard(`(SELECT COUNT(*) FROM ${table} WHERE item_id=?) + ? > ?`, [id, files.length, limit]),
+			...unit,
+		]);
 	} catch (error) {
 		await Promise.all(written.map((key) => blobs.delete(key)));
+		if (isGuardFailure(error)) return overLimit(400);
 		throw error;
+	}
+	if (!attachment) {
+		const [row] = await db.all(statement("SELECT COUNT(*) AS n FROM item_photos WHERE item_id=?", [id]));
+		const count = Number(row?.n);
+		return wantsJson(ctx)
+			? Response.json({ ok: true, added: files.length, count })
+			: new Response(null, { status: 303, headers: { Location: `/item/${id}?p=${count - 1}#photos` } });
 	}
 	return new Response(null, {
 		status: 303,
-		headers: { Location: `/item/${id}${attachment ? "#attachments" : ""}` },
+		headers: { Location: `/item/${id}#attachments` },
 	});
 };
 
@@ -126,8 +145,8 @@ export const photoRemove = async (ctx: Ctx): Promise<Response> => {
 	]);
 	const refs = await db.all(
 		statement(
-			"SELECT id FROM item_photos WHERE file=? UNION ALL SELECT id FROM items WHERE image=? LIMIT 1",
-			[photo.file, photo.file],
+			"SELECT id FROM item_photos WHERE file=? UNION ALL SELECT id FROM items WHERE image=? UNION ALL SELECT 1 FROM undo_tokens WHERE files LIKE ? OR payload LIKE ? LIMIT 1",
+			[photo.file, photo.file, `%${photo.file}%`, `%${photo.file}%`],
 		),
 	);
 	if (!refs.length) {
