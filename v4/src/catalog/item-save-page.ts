@@ -285,6 +285,7 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 				now,
 			);
 			const file = [ctx.files.get("photo"), ctx.files.get("photo2")].find((f) => f && (f.name || f.size));
+			const removeImage = str(post, "remove_image") !== "";
 			let newImage: string | undefined;
 			try {
 				if (file) {
@@ -300,7 +301,7 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 					existing,
 					input,
 					...(newImage ? { newImage } : {}),
-					removeImage: str(post, "remove_image") !== "",
+					removeImage,
 					now,
 					history,
 					inline,
@@ -316,7 +317,7 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 				}
 				savedId = thrown;
 			}
-			if (typeof savedId === "number" && existing?.image && newImage)
+			if (typeof savedId === "number" && existing?.image && (newImage || removeImage))
 				await releaseUnused(ctx, existing.image);
 		}
 	}

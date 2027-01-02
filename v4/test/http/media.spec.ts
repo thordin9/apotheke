@@ -543,6 +543,54 @@ describe("media serve, replayed against v3's own answers", () => {
 		expect(await sql.all({ sql: "SELECT id FROM item_photos" })).toEqual([]);
 		expect(await blobs.get(`images/${name}`)).toEqual(jpeg.buffer);
 	});
+	it("/save remove_image promotes the next cover and releases only unreferenced bytes (D1/R2)", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		const cookie = await sessionCookie(db);
+		const names = ["a", "b", "c"].map((c) => c.repeat(32) + ".jpg");
+		const bytes = names.map((_, i) => Uint8Array.of(255, 216, 255, 254, 0, 3, 65 + i, ...jpeg.slice(2)));
+		const [free, shared, undo] = names as [string, string, string];
+		await db.batch([
+			{
+				sql: "INSERT INTO items(id,name,image,created_at,updated_at) VALUES(81,'Album',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(82,'Copy',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+				params: [free, shared],
+			},
+			{
+				sql: "INSERT INTO item_photos(item_id,file,position,created_at) VALUES(81,?,0,CURRENT_TIMESTAMP),(81,?,1,CURRENT_TIMESTAMP),(81,?,2,CURRENT_TIMESTAMP),(82,?,0,CURRENT_TIMESTAMP)",
+				params: [free, shared, undo, shared],
+			},
+			{
+				sql: "INSERT INTO undo_tokens VALUES(?,'delete','item','[]',?,CURRENT_TIMESTAMP,datetime('now','+1 hour'))",
+				params: ["8".repeat(32), JSON.stringify([["photo", undo]])],
+			},
+		]);
+		for (const [i, original] of bytes.entries()) await store.put(`images/${names[i]}`, original);
+		for (let i = 0; i < names.length; i++) {
+			const body = new FormData();
+			body.set("id", "81");
+			body.set("name", "Album");
+			body.set("remove_image", "1");
+			const res = await send(db, store, "/save", {
+				method: "POST",
+				cookie,
+				headers: { "x-csrf-token": CSRF },
+				body,
+			});
+			expect(res.status).toBe(303);
+			const remaining = names.slice(i + 1);
+			expect(await db.all({ sql: "SELECT image FROM items WHERE id=81" })).toEqual([
+				{ image: remaining[0] ?? null },
+			]);
+			expect(
+				await db.all({ sql: "SELECT file,position FROM item_photos WHERE item_id=81 ORDER BY position" }),
+			).toEqual(remaining.map((file, position) => ({ file, position })));
+			expect(await store.get(`images/${free}`)).toBeNull();
+			expect(await store.get(`images/${shared}`)).toEqual(bytes[1]?.buffer);
+			expect(await store.get(`images/${undo}`)).toEqual(bytes[2]?.buffer);
+		}
+	});
 	it("/save commits a JPEG original and rolls back a failed cover replacement (D1/R2)", async () => {
 		const db = new D1Sql(env.DB);
 		await runMigrations(db);
