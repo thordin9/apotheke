@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 110 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 103 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -74,21 +74,11 @@ and a test whose v4 boot died is a defect, never a key.
 - `add.spec.ts`
   - add item › library input, inline new location + category, "Save & new" keeps them
   - add item › photo from the camera input, defaults, stepper, tags and custom fields @smoke
-  - add item › validation errors are shown inline
-- `attachments.spec.ts`
-  - notes and attachments › Markdown notes render safely @smoke
-  - notes and attachments › wrong file type shows an error
-- `auth.spec.ts`
-  - sign-in (APP_PASSWORD = account admin) › login, wrong password, logout @smoke
 - `barcode.spec.ts`
   - barcodes › barcode field on the edit form
   - barcodes › manual lookup: unknown code → prefilled new item, then → the item @smoke
-- `branding.spec.ts`
-  - branding › header logo, favicon links and manifest @smoke
 - `bulk.spec.ts`
   - bulk actions › select mode: pick cards, move, tag, select all, delete with confirm
-- `consent.spec.ts`
-  - cookie consent › no cookie before Accept, then the app as before @smoke
 - `control-panel.spec.ts`
   - control panel › appearance: SVG logo is cleaned
   - control panel › appearance: accent preset, live preview, contrast warning
@@ -143,7 +133,6 @@ and a test whose v4 boot died is a defect, never a key.
   - empty catalog › shows the empty state with a call to action
   - empty catalog › the labels page has an empty state
   - list, overview and search › filter sheet: location, category, tag, sort, chips and clear all
-  - list, overview and search › grid of cards with photos, chips and quantities @smoke
   - list, overview and search › instant search, including Greek without accents @smoke
   - list, overview and search › overview: tiles, range toggle, collapse persistence, tap to filter
   - list, overview and search › quantity +/- on a card

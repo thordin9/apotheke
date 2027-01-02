@@ -260,9 +260,9 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 		// `:206-209`: the hosted catalog runs one unit per step, so an entry and the item cannot be
 		// one — the reader adds the entry first. Nothing is written, and every kind is named.
 		const typed = KINDS.filter((kind) => (vals[`new_${kind}`] ?? "") !== "");
-		const refused = hosted(sql) ? hostedRefusal(typed) : null;
-		if (refused !== null) {
-			savedId = refused;
+		const inlineRefusal = hosted(sql) ? hostedRefusal(typed) : null;
+		if (inlineRefusal !== null) {
+			savedId = inlineRefusal;
 		} else {
 			const inline: InlineEntry[] = typed.map((kind) => ({
 				kind,
@@ -289,13 +289,15 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 			let newImage: string | undefined;
 			try {
 				if (file) {
-					if (file.type !== "image/jpeg") return new Response(null, { status: 415 });
+					if (file.type !== "image/jpeg")
+						return refused(ctx, 415, "Unsupported image. Please use a valid JPEG photo.");
 					const maxMb = ctx.config.hosted
 						? Math.min(ctx.config.maxUploadMb, Number(values.max_upload_mb))
 						: ctx.config.maxUploadMb;
-					if (file.size > maxMb * 1048576) return new Response(null, { status: 413 });
+					if (file.size > maxMb * 1048576) return refused(ctx, 413, "The file exceeds the upload limit.");
 					const bytes = new Uint8Array(await file.arrayBuffer());
-					if (originalType(bytes) !== "jpg") return new Response(null, { status: 422 });
+					if (originalType(bytes) !== "jpg")
+						return refused(ctx, 422, "Unsupported image. Please use a valid JPEG photo.");
 					newImage = crypto.randomUUID().replaceAll("-", "") + ".jpg";
 					await mediaStore(ctx).put(`images/${newImage}`, bytes);
 				}

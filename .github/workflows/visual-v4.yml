@@ -79,7 +79,7 @@ jobs:
         working-directory: v4
       - run: npx playwright install --with-deps chromium webkit
       - name: Run every configured project with read-only baselines
-        run: npx playwright test --retries=0 --update-snapshots=none --reporter=list,json
+        run: npx playwright test --retries=0 --update-snapshots=none --reporter=list,json,github
       - name: Report executed and excluded cases for release review
         if: always()
         run: node v4/scripts/matrix-summary.mjs
