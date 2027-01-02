@@ -299,10 +299,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
-	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
-	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
 	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::index", barcodePage],
 	["\\Apotheke\\Catalog\\Controllers\\BarcodeController::lookup", lookupBarcode],
+	// P2 S2.2e-2, D450: the add and edit forms — `routes.generated.ts:49`/`:125` (`create`) and
+	// `:51`/`:127` (`edit`). Both post to `/save`, which answers 501 until `e-3`.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::create", itemCreate],
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::edit/$1", itemEdit],
 	// P2 S2.2e-3, D460: the save — `routes.generated.ts:183` (`create`, not `edit`: v3's own table,
