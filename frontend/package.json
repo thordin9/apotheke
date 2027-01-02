@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:hosted": "vite build --mode hosted && node scripts/check-hosted.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173"
   },
   "devDependencies": {
