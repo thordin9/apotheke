@@ -346,7 +346,7 @@ describe("media serve, replayed against v3's own answers", () => {
 				expect((await send(sql, new MemoryBlobs(), path, { cookie: admin })).status).toBe(404);
 			}
 			const attachments = new FormData();
-			attachments.append("files[]", new File([bytes], "manual.jpg", { type: "image/jpeg" }));
+			attachments.append("files[]", new File([bytes], "資料 notes.jpg", { type: "image/jpeg" }));
 			const post = { method: "POST", cookie: admin, headers: { "x-csrf-token": CSRF } };
 			const prior = await sourceBlobs.list();
 			await sql.batch([{ sql: "UPDATE users SET role='viewer' WHERE username_key='admin'" }]);
@@ -373,9 +373,10 @@ describe("media serve, replayed against v3's own answers", () => {
 			}
 			expect(await sourceBlobs.list()).toEqual(prior);
 			expect(await sql.all({ sql: "SELECT id FROM item_attachments" })).toEqual([]);
-			expect(
-				(await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body: attachments })).status,
-			).toBe(303);
+			const jsonPost = { ...post, headers: { ...post.headers, Accept: "application/json" } };
+			const added = await send(sql, sourceBlobs, "/item/1/attachments", { ...jsonPost, body: attachments });
+			expect(added.status).toBe(200);
+			expect(JSON.parse(new TextDecoder().decode(added.body))).toEqual({ ok: true, added: 1, count: 1 });
 			const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
 			const imageAttachments = new Map<string, Uint8Array>();
 			for (const [mime, encoded] of [
@@ -391,7 +392,18 @@ describe("media serve, replayed against v3's own answers", () => {
 				const data = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
 				const body = new FormData();
 				body.append("files[]", new File([data], "original", { type: mime }));
-				expect((await send(sql, sourceBlobs, "/item/1/attachments", { ...post, body })).status).toBe(303);
+				const json = mime === "image/png";
+				const added = await send(sql, sourceBlobs, "/item/1/attachments", {
+					...(json ? jsonPost : post),
+					body,
+				});
+				if (json) {
+					expect(added.status).toBe(200);
+					expect(JSON.parse(new TextDecoder().decode(added.body))).toEqual({ ok: true, added: 1, count: 2 });
+				} else {
+					expect(added.status).toBe(303);
+					expect(added.headers.get("location")).toBe("/item/1#attachments");
+				}
 				const [row] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime=?", params: [mime] });
 				const path = `/attachment/${row?.id}`;
 				imageAttachments.set(path, data);
@@ -449,7 +461,9 @@ describe("media serve, replayed against v3's own answers", () => {
 			expect((await send(sql, sourceBlobs, pdfPath, { cookie: admin })).body).toEqual(pdfBytes);
 			const download = `/attachment/${attached?.id}`;
 			const att = await send(sql, sourceBlobs, download, { cookie: admin });
-			expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
+			expect(att.headers.get("content-disposition")).toBe(
+				`attachment; filename="_ notes.jpg"; filename*=UTF-8''%E8%B3%87%E6%96%99%20notes.jpg`,
+			);
 			expect(att.headers.get("content-security-policy")).toContain("sandbox");
 			expect(att.body).toEqual(bytes);
 			const target = driver === "d1" ? new D1Sql(env.RESTORE_DB) : fresh();
@@ -498,9 +512,39 @@ describe("media serve, replayed against v3's own answers", () => {
 			expect((await send(sql, sourceBlobs, `/item/2/attachments/${attached?.id}/delete`, post)).status).toBe(
 				404,
 			);
-			expect((await send(sql, sourceBlobs, `/item/1/attachments/${attached?.id}/delete`, post)).status).toBe(
-				303,
-			);
+			await sql.batch([
+				{
+					sql: "CREATE TRIGGER refuse_history BEFORE INSERT ON activity BEGIN SELECT RAISE(ABORT,'history rollback test'); END",
+				},
+			]);
+			try {
+				await expect(
+					send(sql, sourceBlobs, `/item/1/attachments/${attached?.id}/delete`, jsonPost),
+				).rejects.toThrow(/history rollback test/);
+			} finally {
+				await sql.batch([{ sql: "DROP TRIGGER refuse_history" }]);
+			}
+			expect((await send(sql, sourceBlobs, download, { cookie: admin })).body).toEqual(bytes);
+			const removed = await send(sql, sourceBlobs, `/item/1/attachments/${attached?.id}/delete`, jsonPost);
+			expect(removed.status).toBe(200);
+			expect(JSON.parse(new TextDecoder().decode(removed.body))).toEqual({ ok: true, count: 3 });
+			expect(
+				await sql.all({ sql: "SELECT id FROM item_attachments WHERE id=?", params: [attached?.id] }),
+			).toEqual([]);
+			expect(
+				await sql.all({
+					sql: "SELECT item_id,item_name,details FROM activity WHERE action='attachment' AND details LIKE '%removed%'",
+				}),
+			).toEqual([
+				{
+					item_id: 1,
+					item_name: "photo",
+					details: JSON.stringify({ change: "removed", file: "資料 notes.jpg" }),
+				},
+			]);
+			const htmlRemove = await send(sql, sourceBlobs, `/item/1/attachments/${pdfRow?.id}/delete`, post);
+			expect(htmlRemove.status).toBe(303);
+			expect(htmlRemove.headers.get("location")).toBe("/item/1#attachments");
 			expect((await send(sql, sourceBlobs, download, { cookie: admin })).status).toBe(404);
 			expect(await sourceBlobs.head(`files/${attached?.file}`)).toBeNull();
 			// Source deletion must not affect the restored metadata or its private bucket.

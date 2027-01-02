@@ -111,17 +111,14 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 		if (isGuardFailure(error)) return overLimit(400);
 		throw error;
 	}
-	if (!attachment) {
-		const [row] = await db.all(statement("SELECT COUNT(*) AS n FROM item_photos WHERE item_id=?", [id]));
+	let location = `/item/${id}#attachments`;
+	if (!attachment || wantsJson(ctx)) {
+		const [row] = await db.all(statement(`SELECT COUNT(*) AS n FROM ${table} WHERE item_id=?`, [id]));
 		const count = Number(row?.n);
-		return wantsJson(ctx)
-			? Response.json({ ok: true, added: files.length, count })
-			: new Response(null, { status: 303, headers: { Location: `/item/${id}?p=${count - 1}#photos` } });
+		if (wantsJson(ctx)) return Response.json({ ok: true, added: files.length, count });
+		location = `/item/${id}?p=${count - 1}#photos`;
 	}
-	return new Response(null, {
-		status: 303,
-		headers: { Location: `/item/${id}#attachments` },
-	});
+	return new Response(null, { status: 303, headers: { Location: location } });
 };
 
 export const photoAdd = (ctx: Ctx) => add(ctx, false);
