@@ -23,7 +23,7 @@ test('header Sign in stays header ink and underlines on hover', async ({ browser
 });
 
 test('install commands fit a phone without sideways scroll', async ({ browser }) => {
-    const commands = "git clone https://github.com/thordin9/apotheke.git\ncd apotheke\necho 'APP_PASSWORD=change-me' > .env\ndocker compose up -d --build";
+    const commands = "git clone https://github.com/thordin9/apotheke.git\ncd apotheke\nnpm ci --prefix v4\nnpm run worker:dry-run";
     for (const width of [320, 390, 421]) {
         const context = await browser.newContext({ viewport: { width, height: 844 } });
         const page = await context.newPage();
