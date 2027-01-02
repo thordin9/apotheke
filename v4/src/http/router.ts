@@ -43,12 +43,14 @@ import {
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import { barcodePage, lookupBarcode } from "../catalog/barcode";
+import { bulk } from "../catalog/bulk";
 import { duplicate } from "../catalog/duplicate";
 import { filtersAct, filtersCreate, filtersIndex } from "../catalog/filters-page";
 import { itemCreate, itemEdit } from "../catalog/item-form-page";
 import { itemShow } from "../catalog/item-page";
 import { itemSave, refused } from "../catalog/item-save-page";
 import { itemDelete, itemUndo } from "../catalog/item-undo-page";
+import { labelPage } from "../catalog/labels";
 import { listIndex, listStats } from "../catalog/list-page";
 import { lending } from "../catalog/loans";
 import { quantityPage } from "../catalog/quantity";
@@ -303,8 +305,11 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-1, D443: `GET|HEAD item/([0-9]+)` (`view`) — v3's `ItemController::show`,
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
+	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::bulk", bulk],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::qty/$1", quantityPage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::duplicate/$1", duplicate],
+	["\\Apotheke\\Labels\\Controllers\\LabelsController::index", labelPage],
+	["\\Apotheke\\Labels\\Controllers\\LabelsController::item/$1", labelPage],
 	["\\Apotheke\\Activity\\Controllers\\ActivityController::index", activityPage],
 	["\\Apotheke\\Lending\\Controllers\\LendingController::index", lending],
 	["\\Apotheke\\Lending\\Controllers\\LendingController::act/$1/$2", lending],

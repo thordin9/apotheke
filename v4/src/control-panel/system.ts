@@ -11,11 +11,7 @@
 //             `Config file` → `Configuration` (Worker vars and secrets; the app cannot tell them apart)
 //             `PHP` → `Runtime` (`workerd`, the compatibility date and the flags)
 //   dropped   `SQLite file`, `Database`, `Database user`, `Schema`, `Database password`
-//   absent    `Search engine` — there is no search subsystem before P3/P4, and a row reading "none"
-//             would describe a defect rather than the state (D276)
-//
-// The one row this file would have to invent is `Search engine`; it is absent on purpose, and
-// `test/http/settings-system.spec.ts` asserts its absence by label and by id.
+// The request handler adds the active search engine from the current database.
 //
 // Every value here is read, not written: the driver comes from `loadDatabaseConfig()` — the one place
 // that decides (§10), so this page cannot disagree with the connection a request actually uses — the

@@ -47,6 +47,7 @@ import { listed } from "../auth/roles";
 import { pageSettings, redirectTo } from "../auth/session-routes";
 import { brandStore, logoUrlFor } from "../brand/web";
 import { publicBase, settingText } from "../branding";
+import { SearchIndex } from "../catalog/search-index";
 import type { SettingValue } from "../db/settings-schema";
 import type { MenuViewer } from "../html/menu";
 import type { ItemDefaultKind, SectionExtra, SystemInfo } from "../html/settings-view";
@@ -178,7 +179,7 @@ const systemExtra = async (ctx: Ctx): Promise<SystemInfo> => {
 	} catch {
 		applied = [];
 	}
-	return systemInfo(env, applied);
+	return { ...systemInfo(env, applied), engine: await new SearchIndex(ctx.session.sql, false).engine() };
 };
 
 /** `sectionPage($section, …)` as the controller calls it, with the request's own reads. */
@@ -243,7 +244,8 @@ export const sectionSave =
 		// switch posts its hidden `0`, and a text field the form did not carry posts nothing at all.
 		const raw: Record<string, unknown> = {};
 		for (const key of settings.schema().sectionKeys(section)) {
-			raw[key] = ctx.post.get(key) ?? "";
+			// A checked switch posts the hidden 0 followed by the visible 1.
+			raw[key] = ctx.post.all(key).at(-1) ?? "";
 		}
 		const errors = await settings.save(raw);
 		if (Object.keys(errors).length > 0) {

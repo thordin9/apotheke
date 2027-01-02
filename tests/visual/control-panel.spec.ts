@@ -226,7 +226,9 @@ test.describe('control panel', () => {
 
   test('system: bootstrap values are read-only', async ({ page }) => {
     await open(page, 'system');
-    await expect(page.locator('#systable')).toContainText('Data directory');
+    const storage = page.locator('#systable tr').filter({ hasText: 'Storage' });
+    await expect(storage.locator('code')).toHaveText('D1 (one database per installation)');
+    await expect(storage.locator('small')).toHaveText('binding DB');
     await expect(page.locator('#systable input')).toHaveCount(0);
     await expect(page.locator('#set-save')).toHaveCount(0);
   });

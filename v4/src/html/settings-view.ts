@@ -17,7 +17,7 @@
 // the view — and `security`, which is `SecurityView`'s page rather than this one's.
 //
 // `system`'s card arrived in S2.1d-e-d (D387) and is drawn by `systemCard()` below: v3's `set-card`
-// and `systable` with the rows that describe a Worker, `Search engine` absent, and a page that has no
+// and `systable` with the rows that describe a Worker, the search engine, and a page that has no
 // form at all because `sectionKeys('system')` is empty.
 //
 // `appearance`'s two parts arrived in S2.1d-e-b (D364), and both are here: `appearanceExtra()`
@@ -155,6 +155,7 @@ export interface SystemRow {
 
 /** `$extra`'s system keys (`ControlPanelPages.php:67-72`), with D387's row set. */
 export interface SystemInfo {
+	readonly engine?: string;
 	/** `$extra['version']`: `Version::current()`, baked (`platform/version.ts`). */
 	readonly version: string;
 	/** `$extra['system']`: the rows between `Version` and `Database schema`, in v3's order. */
@@ -288,8 +289,7 @@ const itemDefaults = (kinds: readonly ItemDefaultKind[]): string => {
 
 /**
  * `ControlPanelView::system()` `:235-253`, redesigned per D387: the same card and the same table, with
- * the rows that describe a runtime v4 does not have replaced or dropped, and `Search engine` absent
- * rather than printed as "none".
+ * the rows that describe a runtime v4 does not have replaced or dropped, and the current search engine.
  *
  * The rewritten paragraphs say what is true on Workers: there is no `config.php` to edit and no
  * restart, so an operator sets vars and secrets and deploys again; and the other sections' values were
@@ -312,6 +312,9 @@ const systemCard = (info: SystemInfo): string => {
 		'<table class="systable" id="systable"><tbody>' +
 		`<tr><th scope="row">Version</th><td><code id="app-version">${e(info.version)}</code><small>VERSION · <a href="https://github.com/thordin9/apotheke/releases">release notes</a></small></td></tr>` +
 		rows +
+		(info.engine
+			? `<tr><th scope="row">Search engine</th><td><code id="search-engine">${e(info.engine)}</code></td></tr>`
+			: "") +
 		`<tr><th scope="row">Database schema</th><td><code>${e(info.schema)}</code><small>${info.migrations} migrations applied</small></td></tr>` +
 		"</tbody></table>" +
 		'<p class="hint">All other options (everything in the other sections) were copied from them when this database was created or upgraded, and are edited here from then on.</p></section>'

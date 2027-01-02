@@ -16,9 +16,9 @@
 //     `--persist-to` directory nobody else built, which is what makes a per-worker catalog possible;
 //   * `/login` 200, HTML, a password field, and a `content-security-policy` header - the one page v4
 //     serves in full, and the page whose v3 baseline the visual suite compares;
-//   * `/labels` 501 with `application/problem+json` and code `route.not_implemented` - "501, never a
+//   * `/stocktake` 501 with `application/problem+json` and code `route.not_implemented` - "501, never a
 //     pretend 200", asserted rather than promised, and the page in that state printed by name. It was
-//     `/` until S2.2b ported the list, and `/filters` until S2.2c ported the saved filters; the labels
+//     `/` until S2.2b ported the list, and `/filters` until S2.2c ported the saved filters; the stocktake
 //     page is now the one no slice has ported, and the slice that ports it moves this probe again
 //     (D412: one constant, moved in the same commit as the port);
 //   * `/` 200, HTML, and the list's own header - a page behind the sign-in chain that a slice has
@@ -263,14 +263,16 @@ async function main(argv) {
 		const signedIn = jar([CONSENT, ...login.cookies, ...(post.headers.getSetCookie?.() ?? [])]);
 
 		// "501, never a pretend 200": a page no slice has ported, reached as a signed-in admin, and the
-		// answer names the controller that is missing. `/labels` is the labels page, and it is this
+		// answer names the controller that is missing. `/stocktake` is the stocktake page, and it is this
 		// probe until that slice lands; `/filters` held it until S2.2c.
-		const unported = await get(server.base, "/labels", signedIn);
-		if (unported.status !== 501) errors.push(`/labels answered ${unported.status} as a signed-in admin, not the honest 501`);
-		if (!unported.type.startsWith("application/problem+json")) errors.push(`/labels is ${unported.type || "untyped"}, not problem+json`);
-		if (!unported.text.includes("route.not_implemented")) errors.push("/labels 501 does not carry the code route.not_implemented");
+		const labels = await get(server.base, "/labels", signedIn);
+		if (labels.status !== 200 || !labels.type.startsWith("text/html") || !labels.text.includes('id="labels-css"')) errors.push("The signed-in labels page did not render");
+		const unported = await get(server.base, "/stocktake", signedIn);
+		if (unported.status !== 501) errors.push(`/stocktake answered ${unported.status} as a signed-in admin, not the honest 501`);
+		if (!unported.type.startsWith("application/problem+json")) errors.push(`/stocktake is ${unported.type || "untyped"}, not problem+json`);
+		if (!unported.text.includes("route.not_implemented")) errors.push("/stocktake 501 does not carry the code route.not_implemented");
 		const missing = /Controllers\\\\([A-Za-z]+Controller)/.exec(unported.text)?.[1] ?? "";
-		if (missing === "") errors.push(`/labels 501 does not name the controller that is missing: ${unported.text.slice(0, 120)}`);
+		if (missing === "") errors.push(`/stocktake 501 does not name the controller that is missing: ${unported.text.slice(0, 120)}`);
 
 		// A PORTED page behind the chain, rendered in full: the list (S2.2b). If this stops answering
 		// 200 with its own markup, the chain or the page broke, and the 501 above would still pass.
@@ -357,9 +359,9 @@ async function main(argv) {
 			return;
 		}
 		console.log(
-			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver d1); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 501 route.not_implemented (${missing}); item saved; ZIP downloaded; separate D1 session and inventory verified; no php process started.`,
+			`visual-boot:check: v4 ready in ${ready} ms; /healthz 200 (driver d1); /readyz 200; /login 200 (${login.text.length} bytes, csrf, CSP); POST /login 303 to /; /account 200; / 200 (${home.text.length} bytes, the list page); /labels 200; /stocktake 501 route.not_implemented (${missing}); item saved; ZIP downloaded; separate D1 session and inventory verified; no php process started.`,
 		);
-		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /labels -> ${missing}`);
+		console.log(`visual-boot:check: the page this probes as unported is named by the 501 itself: /stocktake -> ${missing}`);
 	} finally {
 		server?.stop();
 		// A stop that leaves workerd on the port is the failure this waits for.
