@@ -5,7 +5,9 @@
 // Page-view counting (analytics.js) starts only with consent and stores nothing either.
 import { stopAnalytics, trackPageview } from './analytics.js';
 
-export const CONSENT_NAME = 'apotheke_consent';
+// The hosted marketing site never starts an app session or shares its consent.
+const hostedSite = import.meta.env?.MODE === 'hosted';
+export const CONSENT_NAME = hostedSite ? 'apotheke_site_consent' : 'apotheke_consent';
 export const CONSENT_VALUE = 'v1';
 export const CONSENT_MAX_AGE = 15552000;
 export const CONSENT_PARENT = 'getapotheke.com';
@@ -50,7 +52,7 @@ export function withdrawnConsentCookie(hostname, { protocol = 'https:', secureCo
 }
 
 function cookieString(value, maxAge, hostname, protocol, secureContext) {
-    const domain = consentDomain(hostname);
+    const domain = hostedSite ? '' : consentDomain(hostname);
     const secure = domain !== '' || protocol === 'https:' || secureContext === true;
     const parts = [CONSENT_NAME + '=' + value];
     if (domain) parts.push('Domain=' + domain);
@@ -130,7 +132,7 @@ export function declineConsent() {
     if (!hadConsent) return;
     withdrawConsent();
     document.dispatchEvent(new Event('apotheke-signed-out'));
-    void readSessionAfterDecline();
+    if (!hostedSite) void readSessionAfterDecline();
 }
 
 async function readSessionAfterDecline() {
@@ -423,7 +425,8 @@ function bindSettings(banner) {
         const choice = document.getElementById('consent-choice');
         if (choice) {
             choice.textContent = hasConsent()
-                ? 'Your choice: accepted. Decline removes the consent cookie immediately and asks the server to end your session right away. If that request can\'t get through (for example, you\'re offline), the server ends the session the next time your browser contacts it without consent.'
+                ? hostedSite ? 'You accepted page-view counting on this site. Decline to stop counting and remove this site’s cookie.'
+                : 'Your choice: accepted. Decline removes the consent cookie immediately and asks the server to end your session right away. If that request can\'t get through (for example, you\'re offline), the server ends the session the next time your browser contacts it without consent.'
                 : 'Your choice: not accepted. Nothing is stored or counted.';
             choice.hidden = false;
         }
@@ -435,7 +438,7 @@ function bindSettings(banner) {
 
 function start() {
     const banner = document.getElementById('consent');
-    const login = document.getElementById('sign-in');
+    const login = hostedSite ? null : document.getElementById('sign-in');
     if (login) bindSignIn(login);
     bindSettings(banner);
     const decline = document.getElementById('consent-decline');
@@ -452,14 +455,14 @@ function start() {
             acceptConsent();
             dismissNotice(banner);
             if (already) return;
-            void loadApiBase();
-            const form = document.getElementById('sign-in');
+            if (!hostedSite) void loadApiBase();
+            const form = hostedSite ? null : document.getElementById('sign-in');
             if (form) enableLogin(form);
             trackPageview();
         });
     }
     if (hasConsent()) {
-        void loadApiBase();
+        if (!hostedSite) void loadApiBase();
         hide(banner);
         if (login) enableLogin(login);
         if (!isAppShell()) trackPageview();

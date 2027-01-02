@@ -51,6 +51,8 @@ jobs:
       - name: Install and build
         working-directory: frontend
         run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - name: Build and verify the hosted marketing site without the legacy API
+        run: npm --prefix frontend run build:hosted
       - name: Contrast
         run: node frontend/scripts/contrast.mjs
       - name: Consent cookie, app fallback and dist rules
@@ -61,3 +63,5 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Frontend end-to-end
         run: npx playwright install --with-deps chromium && npx playwright test -c tests/e2e/playwright.config.ts
+      - name: Verify the website never sends an app session request
+        run: node frontend/scripts/check-hosted-browser.mjs

@@ -25,7 +25,7 @@
 <link rel="icon" href="/assets/brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Apotheke","description":"A small, fast, self-hosted app to catalogue your belongings.","operatingSystem":"Linux (Docker)","applicationCategory":"UtilitiesApplication","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"url":"https://getapotheke.com/","sameAs":"https://github.com/thordin9/apotheke"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Apotheke","description":"A small, fast, self-hosted app to catalogue your belongings.","operatingSystem":"Cloudflare Workers","applicationCategory":"UtilitiesApplication","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"url":"https://getapotheke.com/","sameAs":"https://github.com/thordin9/apotheke"}</script>
 </head>
 <body>
 <!-- apotheke:header -->
@@ -38,7 +38,7 @@
         <div class="actions">
           <a class="btn btn-primary" href="__APOTHEKE_SPA_BASE__">Open the app</a>
           <span class="quiet-row">
-            <a class="quiet" href="#install">Install with Docker</a>
+            <a class="quiet" href="#install">Run on Workers</a>
             <a class="quiet" href="https://github.com/thordin9/apotheke">View on GitHub</a>
           </span>
         </div>
@@ -59,14 +59,14 @@
     <div class="container">
       <h2 id="f-h">What does it keep track of?</h2>
       <dl class="shelf">
-        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</dt><dd>Up to 12 photos per item by default (configurable from 1 to 50), cropped and rotated.</dd></div>
+        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</dt><dd>Keep original JPEG photos with each item.</dd></div>
         <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Places</dt><dd>Nested locations and categories.</dd></div>
         <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</dt><dd>Instant and typo-tolerant, Greek included.</dd></div>
-        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Lending</dt><dd>Who has it, and since when.</dd></div>
-        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Stocktakes</dt><dd>Walk a room, tick off what is there.</dd></div>
+        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Notes</dt><dd>Record details with Markdown.</dd></div>
+        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Quantities</dt><dd>See how many you have.</dd></div>
         <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.01"/></svg>Alerts</dt><dd>Low stock, expiry and warranty dates.</dd></div>
-        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>QR labels</dt><dd>Print a label, scan the box.</dd></div>
-        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Import and export</dt><dd>CSV, plus backups across SQLite and PostgreSQL.</dd></div>
+        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Tags</dt><dd>Group items across locations.</dd></div>
+        <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Import and export</dt><dd>Import CSV files and download backup ZIPs.</dd></div>
         <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Users and roles</dt><dd>Optional accounts and permissions.</dd></div>
         <div><dt><svg class="shelf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/></svg>Phone first</dt><dd>One-handed, in light or dark.</dd></div>
       </dl>
@@ -80,7 +80,7 @@
         <figure><picture><source srcset="/assets/shots/item-edit-1280-dark.png" media="(prefers-color-scheme: dark)"><img src="/assets/shots/item-edit-1280-light.png" alt="Editing an item on a desktop: photos on the left, the fields in two groups on the right." width="1280" height="900" loading="lazy"></picture><figcaption>Editing an item. Demo data throughout.</figcaption></figure>
         <div class="phones">
           <figure><picture><source srcset="/assets/shots/list-375-dark.png" media="(prefers-color-scheme: dark)"><img src="/assets/shots/list-375-light.png" alt="The item list on a phone." width="375" height="812" loading="lazy"></picture><figcaption>The list.</figcaption></figure>
-          <figure><picture><source srcset="/assets/shots/autofill-375-dark.png" media="(prefers-color-scheme: dark)"><img src="/assets/shots/autofill-375-light.png" alt="Suggestions from a photo, ready to copy into the form." width="375" height="812" loading="lazy"></picture><figcaption>From a photo.</figcaption></figure>
+          <figure><picture><source srcset="/assets/shots/autofill-375-dark.png" media="(prefers-color-scheme: dark)"><img src="/assets/shots/autofill-375-light.png" alt="Suggestions from a photo, ready to copy into the form." width="375" height="812" loading="lazy"></picture><figcaption>Photo suggestions in v3.</figcaption></figure>
         </div>
       </div>
     </div>
@@ -90,9 +90,7 @@
     <div class="container split">
       <h2 id="a-h">Does it need AI?</h2>
       <div>
-        <p class="answer">No. AI autofill is optional and off by default; while it is off, Apotheke never contacts the service.</p>
-        <p class="answer">Turned on, it suggests a name, category and tags from a photo when someone taps Analyze.</p>
-        <p><a href="https://github.com/thordin9/apotheke/blob/main/docs/autofill.md">Read how autofill works</a></p>
+        <p class="answer">No. You can catalogue your belongings by hand. The photo suggestions shown above are from v3.</p>
       </div>
     </div>
   </section>
@@ -101,9 +99,9 @@
     <div class="container split">
       <h2 id="p-h">Where does my data go?</h2>
       <ul class="facts">
-        <li><strong>Onto your server</strong>Your own database and folder.</li>
-        <li><strong>Private by default</strong>Bound to 127.0.0.1, with an admin password.</li>
-        <li><strong>Secrets encrypted</strong>Set APP_KEY to encrypt them at rest.</li>
+        <li><strong>Your installation</strong>Each Worker uses a dedicated D1 database and a private R2 bucket.</li>
+        <li><strong>Account access</strong>Sign in on the app’s own domain.</li>
+        <li><strong>Secrets</strong>Keep the application key and administrator password in Worker secrets.</li>
         <li><strong>Found a security issue?</strong><a href="https://github.com/thordin9/apotheke/security/advisories/new">Report it privately on GitHub</a></li>
       </ul>
     </div>
@@ -118,13 +116,13 @@
           <li><a href="https://github.com/thordin9/apotheke/blob/main/docs/user-guide.md">User guide</a></li>
           <li><a href="https://github.com/thordin9/apotheke/blob/main/docs/configuration.md">Configuration</a></li>
           <li><a href="https://github.com/thordin9/apotheke/blob/main/docs/deployment-and-operations.md">Deployment and operations</a></li>
-          <li><a href="https://github.com/thordin9/apotheke/blob/main/docs/upgrade-3.0.md">Upgrading to 3.0</a></li>
+          <li><a href="https://github.com/thordin9/apotheke/tree/v3">Archived v3 code and documentation</a></li>
         </ul>
       </div>
       <div class="release" aria-labelledby="r-h">
-        <h3 id="r-h">Latest release</h3>
+        <h3 id="r-h">Build version</h3>
         <span class="figure slot-text">{version}</span>
-        <p>Released <time class="slot-text">{date}</time>, stamped at build.</p>
+        <p>Build date <time class="slot-text">{date}</time>.</p>
         <div class="actions"><a class="btn" href="https://github.com/thordin9/apotheke/blob/main/CHANGELOG.md">Read the changelog</a><a class="btn" href="https://github.com/thordin9/apotheke/releases">All releases</a></div>
       </div>
     </div>
@@ -135,13 +133,11 @@
       <h2 id="faq-h">Anything else?</h2>
       <dl class="faq">
         <div><dt>Is it free?</dt><dd>Yes, MIT licensed.</dd></div>
-        <div><dt>What does it run on?</dt><dd>Docker on any small Linux server.</dd></div>
-        <div><dt>SQLite or PostgreSQL?</dt><dd>Either; backups move between them.</dd></div>
-        <div><dt>Works offline on a LAN?</dt><dd>Yes. Only AI autofill calls out.</dd></div>
-        <div><dt>What does autofill need?</dt><dd>An autofill service, set in the Control Panel.</dd></div>
-        <div><dt>How do I back up?</dt><dd>Download a backup zip; restore it anywhere.</dd></div>
-        <div><dt>Upgrading from 2.x?</dt><dd>Follow Upgrading to 3.0; data stays.</dd></div>
-        <div><dt>Is there a hosted version?</dt><dd>Yes. Sign-up is invitation-only. Your own image still ships the same app.</dd></div>
+        <div><dt>What does it run on?</dt><dd>Cloudflare Workers, D1, R2 and a Durable Object for scheduling.</dd></div>
+        <div><dt>What does hosting cost?</dt><dd>Cloudflare charges depend on your plan, storage and usage.</dd></div>
+        <div><dt>How do I back up?</dt><dd>Download a backup ZIP and test it on an isolated installation.</dd></div>
+        <div><dt>Upgrading from v3?</dt><dd>Restore your v3 backup into a fresh v4 installation. Keep your original installation until you verify the restore.</dd></div>
+        <div><dt>Can I join the hosted service?</dt><dd>Sign-up is invitation-only.</dd></div>
         <div><dt>Where do I get help?</dt><dd><a href="https://github.com/thordin9/apotheke/issues">Open an issue on GitHub</a>.</dd></div>
       </dl>
     </div>
@@ -151,12 +147,12 @@
     <div class="container split">
       <div>
         <h2 id="i-h">How do I install it?</h2>
-        <p class="answer">Four lines on any Docker host, then open port 9091.</p>
+        <p class="answer">Start with Node.js 22.12 or later and run a local build. The dry run leaves your Cloudflare account unchanged.</p>
         <div class="quick" id="quick">
-          <pre tabindex="0" aria-label="Docker quick start, four commands"><code>git clone https://github.com/<wbr>thordin9/apotheke.git
+          <pre tabindex="0" aria-label="Local Worker build"><code>git clone https://github.com/<wbr>thordin9/apotheke.git
 cd apotheke
-echo 'APP_PASSWORD=change-me' &gt; .env
-docker compose up -d --build</code></pre>
+npm ci --prefix v4
+npm run worker:dry-run</code></pre>
         </div>
         <div class="actions"><a class="btn btn-primary" href="https://github.com/thordin9/apotheke/blob/main/docs/getting-started.md">Getting started</a><a class="btn" href="https://github.com/thordin9/apotheke">View on GitHub</a></div>
       </div>
