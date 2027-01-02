@@ -186,6 +186,7 @@ export const itemShow = async (ctx: Ctx): Promise<Response> => {
 		toast = `Merged “${cleanLine(str(params, "merged"), 200)}” into this item`;
 	}
 
+	await ctx.session.ensureToken();
 	const view = itemViewFor(ctx, values, calendar);
 
 	const body = view.item(
