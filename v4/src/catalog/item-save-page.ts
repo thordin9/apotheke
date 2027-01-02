@@ -15,8 +15,7 @@
 //     the money, the two dates, the low-stock level, the "type a name for the new …" and the two
 //     "no longer exists" checks. It answers 422 — with `no-store, no-cache, must-revalidate`,
 //     because legacy's form page does not call `no_store()` (`:236-238`).
-//   * the hosted refusal (`:206-209`) is decided from the DRIVER (`hosted()`), before anything is
-//     written, and names every kind the form typed in, joined by " and ".
+//   * inline taxonomy entries use the same guarded batch as their item.
 //
 // Supported JPEG originals are staged before the item/cover metadata batch.
 // `after=another` sends the reader back to a fresh form carrying the picks it just made
@@ -38,7 +37,7 @@ import {
 } from "../catalog/item-input";
 import { itemViewFor, settingsFor, shellFor } from "../catalog/item-page";
 import { getItem, type ItemFull, itemPhotos } from "../catalog/item-repo";
-import { hosted, hostedRefusal, type InlineEntry, type SaveInput, saveItem } from "../catalog/item-save";
+import { type InlineEntry, type SaveInput, saveItem } from "../catalog/item-save";
 import type { ItemFormVals } from "../catalog/item-view";
 import { newRef } from "../db/ref";
 import { errorPage } from "../html/views";
@@ -257,74 +256,71 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 	}
 
 	if (savedId === null && input !== null) {
-		// `:206-209`: the hosted catalog runs one unit per step, so an entry and the item cannot be
-		// one — the reader adds the entry first. Nothing is written, and every kind is named.
 		const typed = KINDS.filter((kind) => (vals[`new_${kind}`] ?? "") !== "");
-		const inlineRefusal = hosted(sql) ? hostedRefusal(typed) : null;
-		if (inlineRefusal !== null) {
-			savedId = inlineRefusal;
-		} else {
-			const inline: InlineEntry[] = typed.map((kind) => ({
-				kind,
-				name: String(vals[`new_${kind}`] ?? ""),
-				ref: newRef(),
-			}));
-			const names = {
-				location:
-					input.location_id === null
-						? ""
-						: ((await taxonomyGet(sql, "location", input.location_id))?.name ?? ""),
-				category:
-					input.category_id === null
-						? ""
-						: ((await taxonomyGet(sql, "category", input.category_id))?.name ?? ""),
-			};
-			const actor: Actor | null = ctx.actor;
-			const history = new ActivityLogger(
-				() => (actor === null || actor.username === "" ? null : actor.username),
-				now,
-			);
-			const file = [ctx.files.get("photo"), ctx.files.get("photo2")].find((f) => f && (f.name || f.size));
-			const removeImage = str(post, "remove_image") !== "";
-			let newImage: string | undefined;
-			try {
-				if (file) {
-					if (file.type !== "image/jpeg")
-						return refused(ctx, 415, "Unsupported image. Please use a valid JPEG photo.");
-					const maxMb = ctx.config.hosted
-						? Math.min(ctx.config.maxUploadMb, Number(values.max_upload_mb))
-						: ctx.config.maxUploadMb;
-					if (file.size > maxMb * 1048576) return refused(ctx, 413, "The file exceeds the upload limit.");
-					const bytes = new Uint8Array(await file.arrayBuffer());
-					if (originalType(bytes) !== "jpg")
-						return refused(ctx, 422, "Unsupported image. Please use a valid JPEG photo.");
-					newImage = crypto.randomUUID().replaceAll("-", "") + ".jpg";
-					await mediaStore(ctx).put(`images/${newImage}`, bytes);
-				}
-				const result = await saveItem({
-					sql,
-					existing,
-					input,
-					...(newImage ? { newImage } : {}),
-					removeImage,
-					now,
-					history,
-					inline,
-					photos: existing === null ? [] : await itemPhotos(sql, existing.id),
-					names,
-				});
-				savedId = result.id;
-				entries = result.entries;
-			} catch (thrown) {
-				if (newImage) await releaseUnused(ctx, newImage);
-				if (!(thrown instanceof UserError)) {
-					throw thrown;
-				}
-				savedId = thrown;
-			}
-			if (typeof savedId === "number" && existing?.image && (newImage || removeImage))
-				await releaseUnused(ctx, existing.image);
+		if (typed.length) {
+			const denied = refusal(ctx.actor, "edit");
+			if (denied !== null) return refused(ctx, 403, denied);
 		}
+		const inline: InlineEntry[] = typed.map((kind) => ({
+			kind,
+			name: String(vals[`new_${kind}`] ?? ""),
+			ref: newRef(),
+		}));
+		const names = {
+			location:
+				input.location_id === null
+					? ""
+					: ((await taxonomyGet(sql, "location", input.location_id))?.name ?? ""),
+			category:
+				input.category_id === null
+					? ""
+					: ((await taxonomyGet(sql, "category", input.category_id))?.name ?? ""),
+		};
+		const actor: Actor | null = ctx.actor;
+		const history = new ActivityLogger(
+			() => (actor === null || actor.username === "" ? null : actor.username),
+			now,
+		);
+		const file = [ctx.files.get("photo"), ctx.files.get("photo2")].find((f) => f && (f.name || f.size));
+		const removeImage = str(post, "remove_image") !== "";
+		let newImage: string | undefined;
+		try {
+			if (file) {
+				if (file.type !== "image/jpeg")
+					return refused(ctx, 415, "Unsupported image. Please use a valid JPEG photo.");
+				const maxMb = ctx.config.hosted
+					? Math.min(ctx.config.maxUploadMb, Number(values.max_upload_mb))
+					: ctx.config.maxUploadMb;
+				if (file.size > maxMb * 1048576) return refused(ctx, 413, "The file exceeds the upload limit.");
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				if (originalType(bytes) !== "jpg")
+					return refused(ctx, 422, "Unsupported image. Please use a valid JPEG photo.");
+				newImage = crypto.randomUUID().replaceAll("-", "") + ".jpg";
+				await mediaStore(ctx).put(`images/${newImage}`, bytes);
+			}
+			const result = await saveItem({
+				sql,
+				existing,
+				input,
+				...(newImage ? { newImage } : {}),
+				removeImage,
+				now,
+				history,
+				inline,
+				photos: existing === null ? [] : await itemPhotos(sql, existing.id),
+				names,
+			});
+			savedId = result.id;
+			entries = result.entries;
+		} catch (thrown) {
+			if (newImage) await releaseUnused(ctx, newImage);
+			if (!(thrown instanceof UserError)) {
+				throw thrown;
+			}
+			savedId = thrown;
+		}
+		if (typeof savedId === "number" && existing?.image && (newImage || removeImage))
+			await releaseUnused(ctx, existing.image);
 	}
 
 	if (savedId instanceof UserError) {

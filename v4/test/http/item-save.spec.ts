@@ -23,7 +23,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { permsJson, ROLE_DEFAULTS } from "../../src/auth/permissions";
-import { hosted, hostedRefusal } from "../../src/catalog/item-save";
 import { D1Sql } from "../../src/db/d1";
 import { durableObjectSql, type InstallationStub } from "../../src/db/do-sql";
 import { runMigrations } from "../../src/db/migration-runner";
@@ -40,6 +39,7 @@ import fixture from "../fixtures/php-save.json";
 import { SLOW_TEST_MS } from "../helpers/deadline";
 import { jpeg } from "../helpers/jpeg";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
+import { resetSchema } from "../helpers/schema";
 
 const NOW = 1_764_000_000;
 const LIFETIME = 30 * 86_400;
@@ -851,31 +851,39 @@ describe("the rows the sequence leaves", () => {
 	);
 });
 
-describe("the hosted refusal", () => {
-	it("is decided by the driver, and names every kind the form typed", () => {
-		// `hosted()` `:299-302` is `$this->db instanceof D1\Connection`: the DRIVER decides, not a
-		// setting. A `D1Sql` over a stub is enough to answer that question — `d1.spec.ts` builds one
-		// the same way — and it is the only shape of this test that does not write to the shared D1
-		// database every spec file is also using. That is named, not hidden: the route-level exchange
-		// on a real D1 is NOT covered by this slice.
-		const d1 = new D1Sql({
-			prepare: () => {
-				throw new Error("the stub is never queried");
-			},
-		} as unknown as D1Database);
-		const sql = fresh();
-		expect(hosted(d1)).toBe(true);
-		expect(hosted(sql)).toBe(false);
-
-		const one = hostedRefusal(["location"]);
-		expect(one?.status).toBe(422);
-		expect(one?.message).toBe(
-			"On the hosted catalog, add the new location first, then choose it for the item.",
-		);
-		const both = hostedRefusal(["location", "category"]);
-		expect(both?.message).toBe(
-			"On the hosted catalog, add the new location and category first, then choose it for the item.",
-		);
-		expect(hostedRefusal([])).toBeNull();
-	});
-});
+it(
+	"creates inline entries and their item in a D1 batch, including no-JS edits",
+	async () => {
+		const sql = new D1Sql(env.DB);
+		await resetSchema(sql);
+		await runMigrations(sql);
+		await seedSettings(sql);
+		await seedUsers(sql);
+		const cookie = await sessionCookie(sql, "admin", ADMIN_CSRF);
+		for (const id of ["0", "1"]) {
+			const form = new URLSearchParams({
+				csrf: ADMIN_CSRF,
+				id,
+				name: "Basin",
+				quantity: "2",
+				location_id: "__new",
+				category_id: "__new",
+				new_location_ns: "Garden" + id,
+				new_category_ns: "Tools" + id,
+			});
+			const response = await send(sql, "/save", {
+				cookie,
+				body: form.toString(),
+				contentType: "application/x-www-form-urlencoded",
+			});
+			expect(response.status).toBe(303);
+			expect(
+				await sql.all({
+					sql: "SELECT l.name AS loc,c.name AS cat FROM items i JOIN locations l ON l.id=i.location_id JOIN categories c ON c.id=i.category_id WHERE i.name='Basin'",
+				}),
+			).toEqual([{ loc: "Garden" + id, cat: "Tools" + id }]);
+			expect(await sql.all({ sql: "SELECT * FROM uow_refs" })).toHaveLength(0);
+		}
+	},
+	SLOW_TEST_MS,
+);

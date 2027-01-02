@@ -72,7 +72,7 @@ export const securitySaveHandler = async (ctx: Ctx): Promise<Response> => {
 	const settings = await settingsFor(ctx);
 	const raw: Record<string, unknown> = {};
 	for (const key of settings.schema().sectionKeys("security")) {
-		raw[key] = ctx.post.get(key) ?? "";
+		raw[key] = ctx.post.all(key).at(-1) ?? "";
 	}
 	const errors = await settings.save(raw);
 	if (Object.keys(errors).length > 0) {

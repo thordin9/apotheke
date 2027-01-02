@@ -34,7 +34,6 @@
 
 import type { ActivityLogger } from "../activity/logger";
 import { UserError } from "../auth/users";
-import { D1Sql } from "../db/d1";
 import { GuardFailed, guard, runUnit } from "../db/guard";
 import { natKey } from "../db/natural-key";
 import { claimInsert, dropRefs, newRef, REF_ID, type Ref, requireRef } from "../db/ref";
@@ -106,26 +105,6 @@ export interface SaveOptions {
 	 */
 	readonly into?: { readonly steps: Statement[]; readonly refs: Ref[] };
 }
-
-/** `hosted()` `:299-302`: this repository is writing to the hosted database (the D1 driver). */
-export const hosted = (sql: Sql): boolean => sql instanceof D1Sql;
-
-/**
- * `ItemController::save()` `:206-209`: on the hosted database one unit of work is one SAVE, so a
- * location or category typed into the form cannot be created with the item — the reader adds it
- * first. Every kind the form typed is named, joined by " and ", and nothing is written.
- *
- * A function rather than three lines in the handler because the decision is entirely this: the
- * driver (`hosted()`) and the kinds. `item-save.spec.ts` asserts both halves — a `D1Sql` answers
- * true, the DO driver false — and the sentence for one kind and for two.
- */
-export const hostedRefusal = (typed: readonly Kind[]): UserError | null =>
-	typed.length === 0
-		? null
-		: new UserError(
-				`On the hosted catalog, add the new ${typed.join(" and ")} first, then choose it for the item.`,
-				422,
-			);
 
 /** `short()` `:371-374`: the first 199 characters and an ellipsis, for a changed note in the history. */
 const short = (text: string): string =>
@@ -327,12 +306,14 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 	// --- update ----------------------------------------------------------------------------------
 	const id = existing.id;
 	const old = existing;
+	const at = inline.find((entry) => entry.kind === "location");
+	const by = inline.find((entry) => entry.kind === "category");
 	const locationOf = async (kind: Kind, value: number | null): Promise<string> =>
 		value === null ? "" : ((await taxonomyGet(sql, kind, value))?.name ?? "");
 	const changes: Record<string, [string, string]> = {};
 	const compare: Array<[string, string, string]> = [
 		["name", old.name, input.name],
-		["category", old.category, await locationOf("category", input.category_id)],
+		["category", old.category, by?.name ?? (await locationOf("category", input.category_id))],
 		["notes", short(old.notes), short(input.notes)],
 		["value", money(old.value_cents), money(common.value_cents)],
 		["purchase_date", old.purchase_date ?? "", input.purchase_date ?? ""],
@@ -354,6 +335,7 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 	// `$uow->assert('EXISTS (SELECT 1 FROM items WHERE id = ?)')` `:191-192`: the same guard v3 writes,
 	// one statement earlier — the batch aborts when the item is gone (L-1667's concurrent delete).
 	const steps: Statement[] = [guard("NOT EXISTS (SELECT 1 FROM items WHERE id = ?)", [id])];
+	for (const entry of inline) steps.push(...createSteps(entry.kind, entry.name, now, entry.ref));
 	const reason = input.reason ?? null;
 	if (Object.keys(changes).length > 0) {
 		history.queue(steps, {
@@ -364,6 +346,7 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 		});
 	}
 	const moved =
+		at !== undefined ||
 		(input.location_id ?? 0) !== (old.location_id ?? 0) ||
 		(input.location_id === null) !== (old.location_id === null);
 	if (moved) {
@@ -373,8 +356,8 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 			action: "moved",
 			details:
 				reason === null
-					? { from: old.location, to: await locationOf("location", input.location_id) }
-					: { from: old.location, to: await locationOf("location", input.location_id), reason },
+					? { from: old.location, to: at?.name ?? (await locationOf("location", input.location_id)) }
+					: { from: old.location, to: at?.name ?? (await locationOf("location", input.location_id)), reason },
 		});
 	}
 	if (old.quantity !== input.quantity) {
@@ -396,12 +379,12 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 	}
 	steps.push(
 		statement(
-			`UPDATE items SET name = ?, location_id = ?, category_id = ?, quantity = ?, min_qty = ?, notes = ?, value_cents = ?,
+			`UPDATE items SET name = ?, location_id = ${at ? REF_ID : "?"}, category_id = ${by ? REF_ID : "?"}, quantity = ?, min_qty = ?, notes = ?, value_cents = ?,
 				purchase_date = ?, expires_on = ?, serial = ?, barcode = ?, search = ?, sort_key = ?, updated_at = ? WHERE id = ?`,
 			[
 				common.name,
-				input.location_id,
-				input.category_id,
+				at?.ref.ulid ?? input.location_id,
+				by?.ref.ulid ?? input.category_id,
 				common.quantity,
 				common.min_qty,
 				common.notes,
@@ -441,6 +424,7 @@ export const saveItem = async (options: SaveOptions): Promise<SaveResult> => {
 		});
 		steps.push(statement("UPDATE items SET image = ? WHERE id = ?", [rest[0]?.file ?? null, id]));
 	}
+	if (inline.length) steps.push(dropRefs(inline.map((entry) => entry.ref)));
 	if (options.compose !== undefined) {
 		options.compose.push(...steps);
 		return { id, entries: { location: null, category: null } };
