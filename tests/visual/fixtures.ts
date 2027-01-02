@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as net from 'node:net';
+import { DatabaseSync } from 'node:sqlite';
 
 export const ROOT = path.resolve(__dirname, '../..');
 /** Frozen server clock (UTC) – all timestamps and "last 30 days" charts are deterministic. */
@@ -100,9 +101,17 @@ export class App {
   image(name: string, rgb: [number, number, number], png = false): string {
     throw new Error('The original upload fixture requires a Worker-compatible image');
   }
-  /** Historical fixture API. Pending a D1 equivalent; never fall back to PHP. */
+  /** Read committed rows without opening a writable connection to the emulator. */
   sql<T = Record<string, unknown>>(query: string): T[] {
-    return JSON.parse(fixture(this.server, 'sql', query).toString());
+    // Only inspect the single emulated D1 binding belonging to this test.
+    // Fixture mutations still need an explicit implementation through the binding.
+    const dir = path.join(this.server.dataDir, 'v4/v3/d1/miniflare-D1DatabaseObject');
+    const files = fs.readdirSync(dir).filter(name => /^[a-f0-9]{64}\.sqlite$/.test(name));
+    if (files.length !== 1) throw Error('Expected exactly one local D1 database');
+    const db = new DatabaseSync(path.join(dir, files[0]), { readOnly: true });
+    try {
+      return db.prepare(query).all() as T[];
+    } finally { db.close(); }
   }
   /** Run one SQL statement through the app's own PHP. */
   exec(statement: string) { fixture(this.server, 'exec', statement); }

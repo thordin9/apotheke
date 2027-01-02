@@ -1,14 +1,9 @@
 {
  "add.spec.ts: add item › library input, inline new location + category, \"Save & new\" keeps them": "v4 answers 501 for /new [run 45671253354]",
  "add.spec.ts: add item › photo from the camera input, defaults, stepper, tags and custom fields @smoke": "v4 answers 501 for / [run 45671253354]",
- "add.spec.ts: add item › validation errors are shown inline": "v4 answers 501 for /new [run 45671253354]",
- "attachments.spec.ts: notes and attachments › wrong file type shows an error": "v4 answers 501 for /item/1 [run 45671253354]",
- "auth.spec.ts: sign-in (APP_PASSWORD = account admin) › login, wrong password, logout @smoke": "v4 answers 501 for / [run 45671253354]",
  "barcode.spec.ts: barcodes › barcode field on the edit form": "the `sql` fixture has no v4 equivalent [run 45671253354]",
  "barcode.spec.ts: barcodes › manual lookup: unknown code → prefilled new item, then → the item @smoke": "v4 answers 501 for /barcode [run 45671253354]",
- "branding.spec.ts: branding › header logo, favicon links and manifest @smoke": "v4 answers 501 for / [run 45671253354]",
  "bulk.spec.ts: bulk actions › select mode: pick cards, move, tag, select all, delete with confirm": "v4 answers 501 for / [run 45671253354]",
- "consent.spec.ts: cookie consent › no cookie before Accept, then the app as before @smoke": "v4 answers 501 for / [run 45677452961]",
  "control-panel.spec.ts: control panel › appearance: SVG logo is cleaned": "v4 answers 501 for /settings [run 45671253354]",
  "control-panel.spec.ts: control panel › appearance: accent preset, live preview, contrast warning": "v4 answers 501 for /settings [run 45671253354]",
  "control-panel.spec.ts: control panel › appearance: colour picker and typed value stay in sync": "v4 answers 501 for /settings [run 45671253354]",
@@ -51,7 +46,6 @@
  "list.spec.ts: empty catalog › shows the empty state with a call to action": "v4 answers 501 for / [run 45671253354]",
  "list.spec.ts: empty catalog › the labels page has an empty state": "v4 answers 501 for /labels [run 45671253354]",
  "list.spec.ts: list, overview and search › filter sheet: location, category, tag, sort, chips and clear all": "v4 answers 501 for / [run 45671253354]",
- "list.spec.ts: list, overview and search › grid of cards with photos, chips and quantities @smoke": "v4 answers 501 for / [run 45671253354]",
  "list.spec.ts: list, overview and search › instant search, including Greek without accents @smoke": "v4 answers 501 for / [run 45671253354]",
  "list.spec.ts: list, overview and search › overview: tiles, range toggle, collapse persistence, tap to filter": "v4 answers 501 for / [run 45671253354]",
  "list.spec.ts: list, overview and search › quantity +/- on a card": "v4 answers 501 for / [run 45671253354]",
@@ -107,6 +101,5 @@
  "visual.spec.ts: visual › manage, labels, backup, activity": "v4 answers 501 for /locations [run 45671253354]",
  "visual.spec.ts: visual › stock, bulk, lending, nested locations": "the `sql` fixture has no v4 equivalent [run 45671253354]",
  "visual.spec.ts: visual: empty › empty catalog": "v4 answers 501 for / [run 45671253354]",
- "attachments.spec.ts: notes and attachments › Markdown notes render safely @smoke": "v4 answers 501 for /item/1/edit [run 45691829738]",
  "qa-fixes.spec.ts: QA fixes › /new has one field per name; the no-JS \"new location\" field is saved": "v4 answers 501 for /new [run 45694324988]"
 }
