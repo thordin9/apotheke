@@ -51,7 +51,7 @@ test.describe('AI autofill suggestions', () => {
     await expect(page.locator('#itemform')).not.toHaveAttribute('data-autofill', '1');
     await expect(page.locator('#af-status')).toHaveCount(0);
     await expect(page.locator('#af-progress')).toHaveCount(0);
-    await pick(page, app.image('af-off.jpg', [40, 120, 200]));
+    await pick(page, await app.image('af-off.jpg', [40, 120, 200]));
     await expect(page.locator('#pstatus')).toContainText('KB');
     await page.waitForTimeout(300);
     expect(calls).toBe(0);
@@ -63,7 +63,7 @@ test.describe('AI autofill suggestions', () => {
     await configure(page, { on: true });
     stub.clear();
     await app.go('/new');
-    await pick(page, app.image('af-ok.jpg', [200, 80, 40]));
+    await pick(page, await app.image('af-ok.jpg', [200, 80, 40]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready: name');
     await expect(page.locator('#af-progress')).toBeHidden();
     await expect(page.locator('#name')).toHaveValue(/^Echo item [0-9a-f]{8}$/);
@@ -96,7 +96,7 @@ test.describe('AI autofill suggestions', () => {
     await page.locator('#tag-entry').fill('heirloom');
     await page.locator('#tag-entry').press('Enter');
     await page.locator('#tagbox .tagchip-x[data-tag="heirloom"]').click();   // typed and removed: still the user's choice
-    await pick(page, app.image('af-typed.jpg', [90, 160, 60]));
+    await pick(page, await app.image('af-typed.jpg', [90, 160, 60]));
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready: .*description/);
     await expect(page.locator('#af-status')).not.toContainText('name');
     await expect(page.locator('#af-status')).not.toContainText('tags');
@@ -126,7 +126,7 @@ test.describe('AI autofill suggestions', () => {
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-latency', '4000');
     await page.clock.pauseAt(new Date('2026-06-15T12:00:00Z'));
-    await pick(page, app.image('af-progress.jpg', [60, 130, 210]));
+    await pick(page, await app.image('af-progress.jpg', [60, 130, 210]));
     const bar = page.locator('#af-progress');
     await expect(bar, 'feedback within a second').toBeVisible({ timeout: 1_000 });
     await expect(page.locator('#af-status')).toHaveText('Analyzing photo…', { timeout: 5_000 });
@@ -161,7 +161,7 @@ test.describe('AI autofill suggestions', () => {
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-latency', '2000');
     await page.clock.pauseAt(new Date('2026-06-15T12:00:00Z'));
-    await pick(page, app.image('af-hint.jpg', [90, 60, 210]));
+    await pick(page, await app.image('af-hint.jpg', [90, 60, 210]));
     const status = page.locator('#af-status');
     await expect(status).toHaveText('Analyzing photo…', { timeout: 5_000 });
     await page.clock.runFor(2_000);
@@ -181,7 +181,7 @@ test.describe('AI autofill suggestions', () => {
     await configure(page, { on: true, url: stub.base + '/d/2500' });
     await app.go('/new');
     await expect(page.locator('#itemform')).not.toHaveAttribute('data-af-latency');
-    await pick(page, app.image('af-spin.jpg', [210, 130, 60]));
+    await pick(page, await app.image('af-spin.jpg', [210, 130, 60]));
     await expect(page.locator('#af-status')).toHaveText('Analyzing photo…', { timeout: 5_000 });
     const bar = page.locator('#af-progress');
     await expect(bar).toHaveClass(/af-indet/);
@@ -198,7 +198,7 @@ test.describe('AI autofill suggestions', () => {
     await configure(page, { on: true, url: stub.base + '/m/cold/r/2' });
     stub.clear();
     await app.go('/new');
-    await pick(page, app.image('af-cold.jpg', [30, 160, 120]));
+    await pick(page, await app.image('af-cold.jpg', [30, 160, 120]));
     await expect(page.locator('#af-status')).toContainText('Model is warming up… retrying in', { timeout: 5_000 });
     await expect(page.locator('#af-status')).not.toContainText('busy');
     await expect(page.locator('#af-status')).toContainText('Suggestions ready', { timeout: 8_000 });
@@ -210,7 +210,7 @@ test.describe('AI autofill suggestions', () => {
     let calls = 0;
     page.on('request', r => { if (r.url().includes('/autofill/suggest')) calls++; });
     await app.go('/new');
-    await pick(page, app.image('af-busy.jpg', [160, 40, 120]));
+    await pick(page, await app.image('af-busy.jpg', [160, 40, 120]));
     await expect(page.locator('#af-status')).toContainText('Service is busy… retrying in 1 s', { timeout: 5_000 });
     await expect(page.locator('#af-status')).toContainText('the service is busy. Try again in 1 s', { timeout: 8_000 });
     await expect(page.locator('#af-status')).toHaveClass(/af-fail/);
@@ -218,7 +218,7 @@ test.describe('AI autofill suggestions', () => {
     await configure(page, { on: true, url: stub.base + '/m/busy/r/30', timeout: '5' });
     calls = 0;
     await app.go('/new');
-    await pick(page, app.image('af-busy2.jpg', [40, 160, 120]));
+    await pick(page, await app.image('af-busy2.jpg', [40, 160, 120]));
     await expect(page.locator('#af-status')).toContainText('Try again in 30 s', { timeout: 5_000 });
     await expect(page.locator('#af-progress')).toBeHidden();
     expect(calls, 'no retry past the timeout').toBe(1);
@@ -230,7 +230,7 @@ test.describe('AI autofill suggestions', () => {
     page.on('request', r => { if (r.url().includes('/autofill/suggest')) calls++; });
     stub.clear();
     await app.go('/new');
-    await pick(page, app.image('af-cap.jpg', [90, 40, 140]));
+    await pick(page, await app.image('af-cap.jpg', [90, 40, 140]));
     const status = page.locator('#af-status');
     await expect(status).toContainText('busy', { timeout: 8_000 });
     await expect(status).not.toContainText('retrying');
@@ -245,7 +245,7 @@ test.describe('AI autofill suggestions', () => {
   test('saving during a short retry does not wait out Retry-After', async ({ app, page }) => {
     await configure(page, { on: true, url: stub.base + '/m/busy/r/5', timeout: '20' });
     await app.go('/new');
-    await pick(page, app.image('af-save-retry.jpg', [40, 90, 140]));
+    await pick(page, await app.image('af-save-retry.jpg', [40, 90, 140]));
     await expect(page.locator('#af-status')).toContainText('retrying', { timeout: 8_000 });
     const t = Date.now();
     await page.locator('#name').fill('Saved during retry');
@@ -258,7 +258,7 @@ test.describe('AI autofill suggestions', () => {
   test('the retry sends the analysis copy twice, not the picked file', async ({ app, page }) => {
     await configure(page, { on: true, url: stub.base + '/m/cold/r/1', timeout: '20' });
     stub.clear();
-    const file = app.image('af-analysis.jpg', [20, 140, 90]);
+    const file = await app.image('af-analysis.jpg', [20, 140, 90]);
     const picked = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     await app.go('/new');
     await pick(page, file);
@@ -279,7 +279,7 @@ test.describe('AI autofill suggestions', () => {
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-defaults', /category/);
     expect(await label()).toBe('General ★');
-    await pick(page, app.image('af-default-cat.jpg', [70, 70, 160]));
+    await pick(page, await app.image('af-default-cat.jpg', [70, 70, 160]));
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready: .*category/);
     expect(await label(), 'the untouched default is replaced').toBe('Tools');
     await expect(cat).toHaveClass(/af-filled/);
@@ -290,7 +290,7 @@ test.describe('AI autofill suggestions', () => {
     await page.keyboard.press('ArrowDown');
     expect(await label()).toBe('Kitchen');
     await page.keyboard.press('ArrowUp');
-    await pick(page, app.image('af-picked-cat.jpg', [160, 70, 70]));
+    await pick(page, await app.image('af-picked-cat.jpg', [160, 70, 70]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready');
     await expect(page.locator('#af-status')).not.toContainText('category');
     expect(await label(), 'a picked category is kept').toBe('General ★');
@@ -298,7 +298,7 @@ test.describe('AI autofill suggestions', () => {
     const kitchen = app.sql<{ id: number }>("SELECT id FROM categories WHERE name = 'Kitchen'")[0].id;
     await app.go('/new?cat=' + kitchen);
     await expect(page.locator('#itemform')).not.toHaveAttribute('data-af-defaults', /category/);
-    await pick(page, app.image('af-link-cat.jpg', [70, 160, 70]));
+    await pick(page, await app.image('af-link-cat.jpg', [70, 160, 70]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready');
     expect(await label()).toBe('Kitchen');
   });
@@ -313,7 +313,7 @@ test.describe('AI autofill suggestions', () => {
     await app.go('/new');
     await expect(page.locator('#itemform'), 'no default category').not.toHaveAttribute('data-af-defaults', /category/);
     expect(await cat.inputValue()).toBe('');
-    await pick(page, app.image('af-empty-newcat.jpg', [70, 120, 160]));
+    await pick(page, await app.image('af-empty-newcat.jpg', [70, 120, 160]));
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready: .*category/);
     expect(await cat.inputValue()).toBe('__new');
     await expect(page.locator('#newcat')).toBeVisible();
@@ -322,7 +322,7 @@ test.describe('AI autofill suggestions', () => {
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-defaults', /category/);
     expect(await label()).toBe('General ★');
-    await pick(page, app.image('af-default-newcat.jpg', [160, 120, 70]));
+    await pick(page, await app.image('af-default-newcat.jpg', [160, 120, 70]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready: name');
     await expect(page.locator('#af-status')).not.toContainText('category');
     expect(await label(), 'the untouched default is kept').toBe('General ★');
@@ -341,7 +341,7 @@ test.describe('AI autofill suggestions', () => {
     const before = app.sql<{ name: string }>(`SELECT c.name FROM items i JOIN categories c ON c.id = i.category_id WHERE i.id = ${id}`)[0].name;
     await app.go(`/item/${id}/edit`);
     await expect(page.locator('#itemform')).not.toHaveAttribute('data-af-defaults');
-    await pick(page, app.image('af-edit-cat.jpg', [90, 90, 90]));
+    await pick(page, await app.image('af-edit-cat.jpg', [90, 90, 90]));
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready|nothing to fill in/);
     expect(await page.locator('#catsel').evaluate((s: HTMLSelectElement) => s.selectedOptions[0].textContent!.replace(/ ★$/, '').trim())).toBe(before);
   });
@@ -355,14 +355,14 @@ test.describe('AI autofill suggestions', () => {
     await expect(page.locator('.toast')).toHaveText('Settings saved');
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-defaults', 'category,tags,notes');
-    await pick(page, app.image('af-default-tags.jpg', [200, 200, 60]));
+    await pick(page, await app.image('af-default-tags.jpg', [200, 200, 60]));
     await expect(page.locator('#af-status')).toContainText(/Suggestions ready: .*tags.*description/);
     await expect(page.locator('#tags')).not.toHaveValue('home, new');
     await expect(page.locator('textarea[name=notes]')).toHaveValue(/^JPEG image/);
     // typed into the notes first: kept, the default tags are still replaced
     await app.go('/new');
     await page.locator('textarea[name=notes]').fill('Bought new. Mine.');
-    await pick(page, app.image('af-typed-notes.jpg', [60, 200, 200]));
+    await pick(page, await app.image('af-typed-notes.jpg', [60, 200, 200]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready');
     await expect(page.locator('textarea[name=notes]')).toHaveValue('Bought new. Mine.');
   });
@@ -377,7 +377,7 @@ test.describe('AI autofill suggestions', () => {
     await expect(page.locator('.toast')).toHaveText('Token saved');
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-af-latency', '6000');
-    await pick(page, app.image('af-token-bar.jpg', [120, 60, 200]));
+    await pick(page, await app.image('af-token-bar.jpg', [120, 60, 200]));
     await expect(page.locator('#af-progress')).toHaveAttribute('aria-valuenow', /\d+/, { timeout: 5_000 });
     await expect(page.locator('#af-status')).toContainText('Suggestions ready');
   });
@@ -387,7 +387,7 @@ test.describe('AI autofill suggestions', () => {
     let calls = 0;
     page.on('request', r => { if (r.url().includes('/autofill/suggest')) calls++; });
     await app.go('/new');
-    await pick(page, app.image('af-ratelimit.jpg', [160, 80, 40]));
+    await pick(page, await app.image('af-ratelimit.jpg', [160, 80, 40]));
     await expect(page.locator('#af-status')).toContainText('Too many requests… retrying in 1 s', { timeout: 5_000 });
     await expect(page.locator('#af-status')).toContainText('too many autofill requests right now. Try again in 1 s', { timeout: 8_000 });
     await expect(page.locator('#af-status')).toHaveClass(/af-fail/);
@@ -400,7 +400,7 @@ test.describe('AI autofill suggestions', () => {
     let calls = 0;
     page.on('request', r => { if (r.url().includes('/autofill/suggest')) calls++; });
     await app.go('/new');
-    await pick(page, app.image('af-month.jpg', [80, 40, 160]));
+    await pick(page, await app.image('af-month.jpg', [80, 40, 160]));
     await expect(page.locator('#af-status')).toContainText('allowance for this month', { timeout: 8_000 });
     await expect(page.locator('#af-status')).toContainText('Try again next month');
     await expect(page.locator('#af-status')).toHaveClass(/af-fail/);
@@ -415,14 +415,14 @@ test.describe('AI autofill suggestions', () => {
   test('near-limit warning is a quiet note under the status line', async ({ app, page }) => {
     await configure(page, { on: true, url: stub.base + '/m/near' });
     await app.go('/new');
-    await pick(page, app.image('af-near.jpg', [40, 180, 90]));
+    await pick(page, await app.image('af-near.jpg', [40, 180, 90]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready', { timeout: 8_000 });
     await expect(page.locator('#af-status')).not.toHaveClass(/af-fail/);
     const warn = page.locator('#af-warning');
     await expect(warn).toHaveText("Autofill is close to this month's limit");
     await expect(warn).toBeVisible();
     // a second photo updates the same note; it does not stack or block save
-    await pick(page, app.image('af-near2.jpg', [90, 40, 180]));
+    await pick(page, await app.image('af-near2.jpg', [90, 40, 180]));
     await expect(page.locator('#af-status')).toContainText('Suggestions ready', { timeout: 8_000 });
     await expect(warn).toHaveCount(1);
     await expect(warn).toHaveText("Autofill is close to this month's limit");
@@ -448,7 +448,7 @@ test.describe('AI autofill suggestions', () => {
     test(`fails soft: ${c.name}`, async ({ app, page }) => {
       await configure(page, { on: true, url: typeof c.url === 'function' ? c.url() : c.url, timeout: c.timeout, token: c.token });
       await app.go('/new');
-      await pick(page, app.image('af-fail.jpg', [120, 120, 120]));
+      await pick(page, await app.image('af-fail.jpg', [120, 120, 120]));
       await expect(page.locator('#af-status')).toContainText(c.msg, { timeout: 12_000 });
       await expect(page.locator('#af-status')).toHaveClass(/af-fail/);
       await expect(page.locator('#name')).toHaveValue('');

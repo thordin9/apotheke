@@ -47,6 +47,7 @@ import { html } from "../http/problem";
 import { tagsOf } from "../import-export/imports";
 import { originalType } from "../media/original";
 import { releaseUnused } from "../media/release";
+import { storePhoto, supportedPhotos } from "../media/render";
 import { mediaStore } from "../media/serve";
 import { clockFrom } from "../platform/clock";
 import { cleanLine } from "../platform/text";
@@ -286,17 +287,18 @@ export const itemSave = async (ctx: Ctx): Promise<Response> => {
 		let newImage: string | undefined;
 		try {
 			if (file) {
-				if (file.type !== "image/jpeg")
+				if (!supportedPhotos.includes(file.type))
 					return refused(ctx, 415, "Unsupported image. Please use a valid JPEG photo.");
 				const maxMb = ctx.config.hosted
 					? Math.min(ctx.config.maxUploadMb, Number(values.max_upload_mb))
 					: ctx.config.maxUploadMb;
 				if (file.size > maxMb * 1048576) return refused(ctx, 413, "The file exceeds the upload limit.");
 				const bytes = new Uint8Array(await file.arrayBuffer());
-				if (originalType(bytes) !== "jpg")
+				const ext = originalType(bytes);
+				if (!ext || file.type !== "image/" + (ext === "jpg" ? "jpeg" : ext))
 					return refused(ctx, 422, "Unsupported image. Please use a valid JPEG photo.");
 				newImage = crypto.randomUUID().replaceAll("-", "") + ".jpg";
-				await mediaStore(ctx).put(`images/${newImage}`, bytes);
+				await storePhoto(mediaStore(ctx), newImage, bytes, values, []);
 			}
 			const result = await saveItem({
 				sql,

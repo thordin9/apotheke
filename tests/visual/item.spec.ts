@@ -37,7 +37,7 @@ test.describe('item page', () => {
     await expect(page.locator('#gal-count')).toHaveCount(0);   // one photo: no arrows
     await page.locator('#photos > summary').click();
     await expect(page.locator('.pm')).toHaveCount(1);
-    await Promise.all([page.waitForURL(/\?p=\d+#photos$/), page.locator('#photoadd-lib').setInputFiles([app.image('a.jpg', [10, 160, 90]), app.image('b.png', [230, 200, 20], true)])]);
+    await Promise.all([page.waitForURL(/\?p=\d+#photos$/), page.locator('#photoadd-lib').setInputFiles([await app.image('a.jpg', [10, 160, 90]), await app.image('b.png', [230, 200, 20], true)])]);
     await expect(page.locator('#gal-count')).toHaveText('3 / 3');
     const files = () => app.sql<{ file: string }>('SELECT file FROM item_photos WHERE item_id = 2 ORDER BY position').map(r => r.file);
     const [f0, f1, f2] = files();
@@ -79,7 +79,7 @@ test.describe('item page', () => {
     await expect(page.locator('#locsel')).toHaveValue('3');
     await expect(page.locator('#value')).toHaveValue('45.00');
     const old = app.sql<{ image: string }>('SELECT image FROM items WHERE id = 3')[0].image;
-    await page.locator('input[name=photo2]').setInputFiles(app.image('new.jpg', [120, 40, 160]));
+    await page.locator('input[name=photo2]').setInputFiles(await app.image('new.jpg', [120, 40, 160]));
     await page.locator('#name').fill('Camping stove (gas)');
     await page.locator('#locsel').selectOption('4');
     await page.locator('#save').click();

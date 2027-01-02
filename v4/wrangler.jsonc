@@ -18,6 +18,7 @@
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
+  "images": { "binding": "IMAGES" },
   "r2_buckets": [
     {
       "binding": "BLOBS",

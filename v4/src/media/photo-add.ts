@@ -10,6 +10,7 @@ import { clockFrom } from "../platform/clock";
 import { originalType } from "./original";
 import { passivePdf } from "./passive-pdf";
 import { releaseUnused } from "./release";
+import { storePhoto, supportedPhotos } from "./render";
 import { mediaStore } from "./serve";
 
 const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
@@ -57,7 +58,7 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 			return invalid(415);
 		if (attachment && values.attach_types === "pdf" && file.type !== "application/pdf") return invalid(415);
 		if (
-			!(attachment ? ["image/jpeg", "image/png", "image/webp", "application/pdf"] : ["image/jpeg"]).includes(
+			!(attachment ? ["image/jpeg", "image/png", "image/webp", "application/pdf"] : supportedPhotos).includes(
 				file.type,
 			)
 		)
@@ -76,13 +77,17 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 			bytes,
 			mime: file.type,
 			display: `${base}.${ext}`,
-			name: `${crypto.randomUUID().replaceAll("-", "")}.${ext}`,
+			name: `${crypto.randomUUID().replaceAll("-", "")}.${attachment ? ext : "jpg"}`,
 		});
 	}
 	const blobs = mediaStore(ctx);
 	const written: string[] = [];
 	try {
 		for (const { bytes, name } of originals) {
+			if (!attachment) {
+				await storePhoto(blobs, name, bytes, values, written);
+				continue;
+			}
 			await blobs.put(`${prefix}${name}`, bytes);
 			written.push(`${prefix}${name}`);
 		}

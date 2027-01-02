@@ -4,10 +4,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 /** A JPEG whose bytes include an APP1 segment and the marker GPSLatitude. */
-function markedJpeg(app: App, name: string): string {
+async function markedJpeg(app: App, name: string): Promise<string> {
   const out = path.join(app.server.filesDir, name);
   if (!fs.existsSync(out)) {
-    const image = fs.readFileSync(app.image(name, [40,80,120]));
+    const image = fs.readFileSync(await app.image(name, [40,80,120]));
     const payload = Buffer.from('Exif\x00\x00GPSLatitude Make Model');
     const header = Buffer.from([0xff,0xd8,0xff,0xe1,0,0]);
     header.writeUInt16BE(payload.length + 2, 4);
@@ -18,7 +18,7 @@ function markedJpeg(app: App, name: string): string {
 
 test.describe('camera originals', () => {
   test('a photo under the limit is stored byte for byte and the served copy has no EXIF', async ({ app, page }) => {
-    const file = markedJpeg(app, 'orig-exif.jpg');
+    const file = await markedJpeg(app, 'orig-exif.jpg');
     const picked = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     await app.go('/new');
     await page.locator('#itemform .photo-lib input[type=file]').setInputFiles(file);
@@ -38,7 +38,7 @@ test.describe('camera originals', () => {
 
   test('a photo over the upload limit says the original is not kept', async ({ app, page }) => {
     await app.settings({ max_upload_mb: 1 });
-    const small = markedJpeg(app, 'orig-small.jpg');
+    const small = await markedJpeg(app, 'orig-small.jpg');
     const big = path.join(app.server.filesDir, 'orig-over.jpg');
     fs.writeFileSync(big, Buffer.concat([fs.readFileSync(small), Buffer.alloc(1024 * 1024, 0x20)]));
     await app.go('/new');

@@ -38,7 +38,7 @@ test.describe('visual: control panel', () => {
 
   test('custom logo in the header', async ({ app, page }) => {
     await app.go('/settings/appearance');
-    await page.locator('#logo-file').setInputFiles(app.image('brand-logo.png', [15, 118, 110], true));
+    await page.locator('#logo-file').setInputFiles(await app.image('brand-logo.png', [15, 118, 110], true));
     await page.locator('#logo-upload').click();
     await expect(page.locator('.toast')).toHaveText('Logo updated');
     await app.go('/');

@@ -81,7 +81,7 @@ test.describe('control panel', () => {
 
   test('appearance: upload a PNG logo, then reset', async ({ app, page }) => {
     await open(page, 'appearance');
-    await page.locator('#logo-file').setInputFiles(app.image('logo.png', [200, 80, 45], true));
+    await page.locator('#logo-file').setInputFiles(await app.image('logo.png', [200, 80, 45], true));
     await page.locator('#logo-upload').click();
     await expect(page.locator('.toast')).toHaveText('Logo updated');
     await app.go('/');

@@ -193,7 +193,7 @@ test.describe('AI autofill settings', () => {
     });
     await app.go('/new');
     await expect(page.locator('#itemform')).toHaveAttribute('data-autofill', '1');
-    await page.locator('#itemform .photo-lib input[type=file]').setInputFiles(app.image('af-html-warning.jpg', [40, 180, 90]));
+    await page.locator('#itemform .photo-lib input[type=file]').setInputFiles(await app.image('af-html-warning.jpg', [40, 180, 90]));
     const analyze = page.locator('.af-analyze').first();
     if (await analyze.isVisible().catch(() => false)) {
       await analyze.click();

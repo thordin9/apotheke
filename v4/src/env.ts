@@ -70,4 +70,5 @@ export interface Env extends ConfigVars, DatabaseVars {
 	readonly INSTALLATION: DurableObjectNamespace;
 	/** R2: files, media and backups behind the `Blobs` adapter (plan §3). Keys keep the PHP layout. */
 	readonly BLOBS: R2Bucket;
+	readonly IMAGES: ImagesBinding;
 }

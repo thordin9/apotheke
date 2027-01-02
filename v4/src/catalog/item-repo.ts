@@ -1,3 +1,4 @@
+import { deletePhotoObjects } from "../media/release";
 // Citations (D168/D172): every `modules/` path below is read at `5d65939e^`, the last commit before
 // the PHP app was retired.
 //
@@ -223,13 +224,12 @@ export const deleteItem = async (options: DeleteItemOptions): Promise<boolean> =
 	return true;
 };
 
-/** `ImageStore::delete()` `:236-243`: the served copy and the thumbnail. No originals store in v4 (D436). */
+/** `ImageStore::delete()` `:236-243`: the served copy and the thumbnail. */
 export const deleteStoredImage = async (blobs: Blobs, name: string): Promise<void> => {
 	if (!STORED_IMAGE.test(name)) {
 		return;
 	}
-	await blobs.delete(`images/${name}`);
-	await blobs.delete(`thumbs/${name}`);
+	await deletePhotoObjects(blobs, name);
 };
 
 /** `deleteAttachmentFile()` `:351-358`: `files/<name>`, and only for a stored name. */

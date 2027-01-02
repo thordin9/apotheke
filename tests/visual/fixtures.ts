@@ -4,7 +4,6 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as net from 'node:net';
-import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 
 export const ROOT = path.resolve(__dirname, '../..');
@@ -99,11 +98,9 @@ export class App {
     await expect(this.page.locator('#stats .tile').first()).toBeVisible();
   }
   /** A small deterministic JPEG/PNG on disk, for file inputs. */
-  image(name: string, rgb: [number, number, number], png = false): string {
+  async image(name: string, rgb: [number, number, number], png = false): Promise<string> {
     const out = path.join(this.server.filesDir, name);
-    if (!fs.existsSync(out)) execFileSync(process.execPath, [
-      path.join(__dirname, 'worker-image.cjs'), out, JSON.stringify(rgb), png ? 'png' : 'jpeg',
-    ]);
+    if (!fs.existsSync(out)) await require('./worker-image.cjs').writeImage(out, rgb, png);
     return out;
   }
   /** Read committed rows without opening a writable connection to the emulator. */

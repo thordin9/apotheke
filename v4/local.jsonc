@@ -17,6 +17,7 @@
 		}
 	],
 
+  "images": { "binding": "IMAGES" },
 	"r2_buckets": [{ "binding": "BLOBS", "bucket_name": "apotheke-v4-blobs" }],
 
 	// D12: one Installation Durable Object per installation — scheduler, migration lock, and (under

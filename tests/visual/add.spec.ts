@@ -14,7 +14,7 @@ test.describe('add item', () => {
     await page.locator('.photo-take').click();
     const fc = await chooser;
     expect(fc.isMultiple()).toBe(false);
-    await fc.setFiles(app.image('camera.jpg', [200, 60, 60]));
+    await fc.setFiles(await app.image('camera.jpg', [200, 60, 60]));
     await expect(page.locator('#preview')).toBeVisible();
     await expect(page.locator('#pstatus')).toContainText('KB');
     await expect(page.locator('.photo-take span')).toHaveText('Retake photo');
@@ -67,7 +67,7 @@ test.describe('add item', () => {
 
   test('library input, inline new location + category, "Save & new" keeps them', async ({ app, page }) => {
     await app.go('/new');
-    await page.locator('input[name=photo2]').setInputFiles(app.image('library.png', [40, 120, 200], true));
+    await page.locator('input[name=photo2]').setInputFiles(await app.image('library.png', [40, 120, 200], true));
     await expect(page.locator('#preview')).toBeVisible();
     await page.locator('#name').fill('Garden hose');
     await page.locator('#locadd').click();
