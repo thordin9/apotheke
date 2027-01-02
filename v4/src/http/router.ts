@@ -53,6 +53,7 @@ import { itemDelete, itemUndo } from "../catalog/item-undo-page";
 import { labelPage } from "../catalog/labels";
 import { listIndex, listStats } from "../catalog/list-page";
 import { lending } from "../catalog/loans";
+import { mergePage } from "../catalog/merge";
 import { quantityPage } from "../catalog/quantity";
 import { settingsImport } from "../control-panel/data";
 import { settingsExport } from "../control-panel/export";
@@ -306,6 +307,8 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// Item view; media writes are routed separately below.
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::show/$1", itemShow],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::bulk", bulk],
+	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::mergePage/$1", mergePage],
+	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::merge/$1", mergePage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::qty/$1", quantityPage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::duplicate/$1", duplicate],
 	["\\Apotheke\\Labels\\Controllers\\LabelsController::index", labelPage],

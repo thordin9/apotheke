@@ -74,7 +74,7 @@ export async function bulk(ctx: Ctx) {
 	}
 }
 
-type Selected = Snapshot & { location: string; category: string; tagIds: number[] };
+export type Selected = Snapshot & { location: string; category: string; tagIds: number[] };
 // A single consistent read for the whole selection, even with 500 ids.
 // The child arrays also serve as preconditions for the atomic write.
 const tagList =
@@ -176,20 +176,7 @@ export async function applyBulk(
 	for (const { row, location, category, tags: old, tagIds, photos, attachments } of items) {
 		const id = Number(row.id);
 		const item = { itemId: id, itemName: String(row.name) };
-		// Compare every stored column, including changes within the same clock second.
-		const columns = Object.keys(row);
-		if (!columns.every((c) => /^[a-z_][a-z_0-9]*$/i.test(c))) throw new Error("Unexpected item column");
-		steps.push(
-			guard(
-				`NOT EXISTS (SELECT 1 FROM items i WHERE ${columns.map((c) => `i."${c}" IS ?`).join(" AND ")} AND ${tagList}=? AND ${photoList}=? AND ${attachmentList}=?)`,
-				[
-					...Object.values(row),
-					JSON.stringify(old.map((tag, i) => [tagIds[i], tag])),
-					JSON.stringify(photos),
-					JSON.stringify(attachments),
-				],
-			),
-		);
+		steps.push(unchanged({ row, location, category, tags: old, tagIds, photos, attachments }));
 		if (action === "delete") {
 			history.queue(steps, {
 				...item,
@@ -227,4 +214,19 @@ export async function applyBulk(
 	steps.push(statement("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM item_tags)"));
 	await runUnit(sql, steps);
 	return token;
+}
+
+export function unchanged({ row, tags: old, tagIds, photos, attachments }: Selected) {
+	// Compare every stored column, including changes within the same clock second.
+	const columns = Object.keys(row);
+	if (!columns.every((c) => /^[a-z_][a-z_0-9]*$/i.test(c))) throw new Error("Unexpected item column");
+	return guard(
+		`NOT EXISTS (SELECT 1 FROM items i WHERE ${columns.map((c) => `i."${c}" IS ?`).join(" AND ")} AND ${tagList}=? AND ${photoList}=? AND ${attachmentList}=?)`,
+		[
+			...Object.values(row),
+			JSON.stringify(old.map((tag, i) => [tagIds[i], tag])),
+			JSON.stringify(photos),
+			JSON.stringify(attachments),
+		],
+	);
 }
