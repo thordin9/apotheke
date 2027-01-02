@@ -23,6 +23,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
         working-directory: v4
+      - name: Verify hosted quotas across local Worker restarts
+        run: node v4/scripts/check-hosted-quotas.mjs
       - name: Verify operator backup, restore and restart on isolated local Workers
         run: node v4/scripts/check-originals-restore.mjs
       - run: npx playwright install --with-deps chromium webkit
