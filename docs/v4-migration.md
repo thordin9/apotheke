@@ -4,6 +4,8 @@ Owner: Apotheke PM · Build: Apotheke Builder · Branch of record: `experimental
 
 **Reading this file.** The revision text that follows is append-only history: a superseded revision is left exactly as it was written, so a later correction never quietly rewrites an earlier claim. The durable sections (§0–§11) carry the current truth; where a revision body and a section disagree, the section wins. No operative anchor — a line number, a count, a run id — lives only in a revision body (D41). **A revision header's time is not later than its own commit (D42)** — the clock is read before writing and the commit lands after; a header found ahead is corrected in the next revision, never edited in place, and the check is `git log -1 --format=%ci`.
 
+**Revision 276 at 13:32 EET on 2027-01-02** — Record partial D590 topic evidence; see §5 S2.2g/G6.
+
 **Revision 275 at 16:01 EET on 2026-12-30** — Record default-branch critical alert triage and hosted confirmation at revision 274. See §5 W1.
 
 **Revision 274 at 15:00 EET on 2026-12-30** — Accept the Worker CORS guidance on the updated base. See §5 W1.
@@ -1471,7 +1473,7 @@ What the measurement says, re-derived from each run's own table rather than from
 
 **2026-12-27 — pre-merge scope reopened (D590–592).** Supersedes prior holds on these two decisions. Builder owns implementation and tests on experimental-v4; PM owns acceptance and merge.
 
-- **S2.2g / G6** — uploads return 501. Validate original photos and supported attachments, enforce type/size and authorization, reject malformed or active content, store and serve originals safely without transformation. Prove round trip, access isolation, rejection, deletion and backup/restore; reconcile G6 and ledger. No WASM, resizing or re-encoding.
+- **S2.2g / G6** — not accepted on the branch of record. Topic `v4/d590-originals` at `510a4e0d` has the authorized JPEG round-trip test with in-memory blobs and a parser retaining repeated file fields; the handler still consumes only one photo. No hosted run at this SHA. Validate original photos and supported attachments, enforce type/size and authorization, reject malformed or active content, store and serve originals safely without transformation. Prove round trip, access isolation, rejection, deletion and backup/restore; reconcile G6 and ledger. No WASM, resizing or re-encoding.
 - **P6 / D185** — hosted writes lack limits. Provisioning sets per-installation quotas; app enforces them on all affected write paths including imports. Prove HostedLimitsTest parity (16 methods), boundary and concurrent adds, safe refusal on unreadable hosted limits, isolation and unchanged self-host behavior. No invented defaults.
 - **G7** — resolve blockers, run full Playwright matrix on the final v4 candidate without changing baselines, verify CI and merge readiness including freeze workflow. PM verifies results before non-force merge. No deployment or data migration.
 
