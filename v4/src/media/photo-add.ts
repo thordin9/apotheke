@@ -1,7 +1,8 @@
-import { jpegSize } from "../backup/restore-media";
+import { validPhotoName } from "../backup/dump";
 import { settingsFor } from "../catalog/item-page";
 import { statement } from "../db/sql";
 import type { Ctx } from "../http/filters";
+import { originalType } from "./original";
 import { mediaStore } from "./serve";
 
 const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
@@ -26,17 +27,24 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 	const prefix = attachment ? "files/" : "images/";
 	const originals = [];
 	for (const [, file] of files) {
-		if (file.type !== "image/jpeg") return new Response(null, { status: 415 });
+		if (!(attachment ? ["image/jpeg", "image/png", "image/webp"] : ["image/jpeg"]).includes(file.type))
+			return new Response(null, { status: 415 });
 		if (file.size > maxMb * 1048576) return new Response(null, { status: 413 });
 		const bytes = new Uint8Array(await file.arrayBuffer());
-		if (!jpegSize(bytes) || bytes.at(-2) !== 255 || bytes.at(-1) !== 217)
+		const ext = originalType(bytes);
+		if (!ext || file.type !== `image/${ext === "jpg" ? "jpeg" : ext}`)
 			return new Response(null, { status: 422 });
 		const base =
 			(file.name.split(/[\\/]/).pop() ?? "")
 				.replace(/\.[^.]+$/, "")
 				.replace(/[^\p{L}\p{N}._ -]/gu, "_")
 				.slice(0, 110) || "file";
-		originals.push({ bytes, display: `${base}.jpg`, name: `${crypto.randomUUID().replaceAll("-", "")}.jpg` });
+		originals.push({
+			bytes,
+			mime: file.type,
+			display: `${base}.${ext}`,
+			name: `${crypto.randomUUID().replaceAll("-", "")}.${ext}`,
+		});
 	}
 	const blobs = mediaStore(ctx);
 	const written: string[] = [];
@@ -47,10 +55,10 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 		}
 		await db.batch(
 			attachment
-				? originals.map(({ name, display, bytes }) =>
+				? originals.map(({ name, display, bytes, mime }) =>
 						statement(
-							"INSERT INTO item_attachments(item_id,file,name,mime,size,created_at) VALUES(?,?,?,'image/jpeg',?,CURRENT_TIMESTAMP)",
-							[id, name, display, bytes.length],
+							"INSERT INTO item_attachments(item_id,file,name,mime,size,created_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)",
+							[id, name, display, mime, bytes.length],
 						),
 					)
 				: [
@@ -75,3 +83,37 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 
 export const photoAdd = (ctx: Ctx) => add(ctx, false);
 export const attachmentAdd = (ctx: Ctx) => add(ctx, true);
+
+export const photoRemove = async (ctx: Ctx): Promise<Response> => {
+	const [, , item, , pid] = ctx.path.split("/");
+	const db = ctx.session.sql;
+	const params = [Number(item), Number(pid)];
+	const [photo] = await db.all(statement("SELECT file FROM item_photos WHERE item_id=? AND id=?", params));
+	if (!photo || !validPhotoName(photo.file)) return new Response(null, { status: 404 });
+	await db.batch([
+		statement("DELETE FROM item_photos WHERE item_id=? AND id=?", params),
+		statement(
+			"WITH ordered AS MATERIALIZED (SELECT id, ROW_NUMBER() OVER (ORDER BY position,id)-1 AS n FROM item_photos WHERE item_id=?) UPDATE item_photos SET position=(SELECT n FROM ordered WHERE ordered.id=item_photos.id) WHERE item_id=?",
+			[Number(item), Number(item)],
+		),
+		statement(
+			"UPDATE items SET image=(SELECT file FROM item_photos WHERE item_id=? ORDER BY position,id LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=?",
+			[Number(item), Number(item)],
+		),
+	]);
+	const refs = await db.all(
+		statement(
+			"SELECT id FROM item_photos WHERE file=? UNION ALL SELECT id FROM items WHERE image=? LIMIT 1",
+			[photo.file, photo.file],
+		),
+	);
+	if (!refs.length) {
+		const blobs = mediaStore(ctx);
+		await Promise.all(
+			[`images/${photo.file}`, `thumbs/${photo.file}`, `originals/map/${photo.file.slice(0, 32)}`].map(
+				(key) => blobs.delete(key),
+			),
+		);
+	}
+	return new Response(null, { status: 303, headers: { Location: `/item/${item}` } });
+};

@@ -317,7 +317,7 @@ describe("media serve, replayed against v3's own answers", () => {
 			});
 		};
 		const rows = () =>
-			sql.all({ sql: "SELECT file,position FROM item_photos WHERE item_id=1 ORDER BY position" });
+			sql.all({ sql: "SELECT id,file,position FROM item_photos WHERE item_id=1 ORDER BY position" });
 		const before = await blobs.list();
 		const denied = await upload([bytes], `${CONSENT_COOKIE}=v1`);
 		expect(denied.status).toBe(303);
@@ -339,8 +339,48 @@ describe("media serve, replayed against v3's own answers", () => {
 		const attachments = new FormData();
 		attachments.append("files[]", new File([bytes], "manual.jpg", { type: "image/jpeg" }));
 		const post = { method: "POST", cookie: admin, headers: { "x-csrf-token": CSRF } };
+		const prior = await blobs.list();
+		await sql.batch([{ sql: "UPDATE users SET role='viewer' WHERE username_key='admin'" }]);
+		expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: attachments })).status).toBe(403);
+		await sql.batch([
+			{ sql: "UPDATE users SET role='admin' WHERE username_key='admin'" },
+			{
+				sql: "INSERT OR REPLACE INTO settings(name,value,updated_at) VALUES('attach_max_mb','1',CURRENT_TIMESTAMP)",
+			},
+		]);
+		for (const [part, status] of [
+			[new File([new Uint8Array(1048577)], "big.jpg", { type: "image/jpeg" }), 413],
+			[new File(["plain"], "bad.jpg", { type: "image/jpeg" }), 422],
+			[new File(["plain"], "plain.txt", { type: "text/plain" }), 415],
+		] as const) {
+			const mixed = new FormData();
+			mixed.append("files[]", new File([bytes], "valid.jpg", { type: "image/jpeg" }));
+			mixed.append("files[]", part);
+			expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: mixed })).status).toBe(status);
+		}
+		expect(await blobs.list()).toEqual(prior);
+		expect(await sql.all({ sql: "SELECT id FROM item_attachments" })).toEqual([]);
 		expect((await send(sql, blobs, "/item/1/attachments", { ...post, body: attachments })).status).toBe(303);
 		const [attached] = await sql.all({ sql: "SELECT id,file FROM item_attachments WHERE item_id=1" });
+		for (const [mime, encoded] of [
+			[
+				"image/png",
+				"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAD/AP8A/6C9p5MAAAAHdElNRQfrAQILIxsfp/G2AAAAFklEQVQI12P8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNy0wMS0wMlQxMTozNToyNyswMDowMIHXUcwAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjctMDEtMDJUMTE6MzU6MjcrMDA6MDDwiulwAAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI3LTAxLTAyVDExOjM1OjI3KzAwOjAwp5/IrwAAAABJRU5ErkJggg==",
+			],
+			[
+				"image/webp",
+				"UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAgA0JaACdLoB+AADsAD+8MQL/yC5YXXI1/8gP+QH/ID/+PIAAAA=",
+			],
+		] as const) {
+			const data = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+			const body = new FormData();
+			body.append("files[]", new File([data], "original", { type: mime }));
+			expect((await send(sql, blobs, "/item/1/attachments", { ...post, body })).status).toBe(303);
+			const [row] = await sql.all({ sql: "SELECT id FROM item_attachments WHERE mime=?", params: [mime] });
+			const got = await send(sql, blobs, `/attachment/${row?.id}`, { cookie: admin });
+			expect(got.body).toEqual(data);
+			expect(got.headers.get("content-type")).toBe(mime);
+		}
 		const download = `/attachment/${attached?.id}`;
 		const att = await send(sql, blobs, download, { cookie: admin });
 		expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
@@ -385,6 +425,10 @@ describe("media serve, replayed against v3's own answers", () => {
 		expect((await send(sql, blobs, `/item/1/attachments/${attached?.id}/delete`, post)).status).toBe(303);
 		expect((await send(sql, blobs, download, { cookie: admin })).status).toBe(404);
 		expect(await blobs.head(`files/${attached?.file}`)).toBeNull();
+		expect((await send(sql, blobs, `/item/1/photos/${saved[0]?.id}/delete`, post)).status).toBe(303);
+		expect((await send(sql, blobs, `/media/full/${saved[0]?.file}`, { cookie: admin })).status).toBe(404);
+		expect(await rows()).toEqual([{ ...saved[1], position: 0 }]);
+		expect(await sql.all({ sql: "SELECT image FROM items WHERE id=1" })).toEqual([{ image: saved[1]?.file }]);
 	});
 	it("replays all 29 captured answers: status, every header and the body's digest", async () => {
 		const seen: string[] = [];
