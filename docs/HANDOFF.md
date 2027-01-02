@@ -64,7 +64,7 @@ screen and move detail to the [hand-off log](history/handoff-log.md). Plan and m
 
 ## CI4 Playwright skips
 
-Under the default harness (v4; `E2E_APP=php` boots v3) these 77 tests skip: each names a page the v4 app answers 501 for, or
+Under the default harness (v4; `E2E_APP=php` boots v3) these 54 tests skip: each names a page the v4 app answers 501 for, or
 needs a fixture that runs PHP (`sql`, `settings`). This section is generated from
 `tests/visual/ci4-unported.json` by `node scripts/check-visual-skip-list.mjs --write-handoff`;
 `skip-list:check` fails while the two disagree, so a hand edit does not survive a check (plan D80).
@@ -74,31 +74,9 @@ and a test whose v4 boot died is a defect, never a key.
 - `add.spec.ts`
   - add item › library input, inline new location + category, "Save & new" keeps them
   - add item › photo from the camera input, defaults, stepper, tags and custom fields @smoke
-- `bulk.spec.ts`
-  - bulk actions › select mode: pick cards, move, tag, select all, delete with confirm
 - `control-panel.spec.ts`
   - control panel › appearance: SVG logo is cleaned
-  - control panel › appearance: accent preset, live preview, contrast warning
-  - control panel › appearance: colour picker and typed value stay in sync
   - control panel › appearance: upload a PNG logo, then reset
-  - control panel › data: backup, CSV and settings export / import
-  - control panel › general: invalid values show an error and keep the input
-  - control panel › general: name and tagline
-  - control panel › items: defaults pre-fill the add form
-  - control panel › limits: expiry window and loan period
-  - control panel › list: page size, sort and compact view
-  - control panel › locale: currency, number and date formats
-  - control panel › reached from the menu, every section opens @smoke
-  - control panel › security: turn sign-in on, sign in, turn it off
-  - control panel › system: bootstrap values are read-only
-  - control panel › uploads: values are validated
-- `data.spec.ts`
-  - labels, export, backup › CSV export downloads the full catalog @smoke
-  - labels, export, backup › QR labels: all locations, one location, per item, item label, print
-  - labels, export, backup › backup download, restore dry run, confirm @smoke
-  - labels, export, backup › restore rejects files that are not backups
-- `errors.spec.ts`
-  - friendly error pages › 404 for unknown pages and items
 - `expiry.spec.ts`
   - expiry / warranty › set a date, badges, tiles, filters, history @smoke
   - expiry / warranty › without JavaScript the filter links still work
@@ -110,11 +88,6 @@ and a test whose v4 boot died is a defect, never a key.
   - item page › detail page: photo gallery with arrows, counter and thumbnails @smoke
   - item page › edit: change fields, replace and remove the cover photo
   - item page › photos: add several, reorder, set cover, delete
-- `labels.spec.ts`
-  - bulk QR labels › a location with its sub-locations
-  - bulk QR labels › print labels for a selection; sizes from the Control Panel @smoke
-- `list.spec.ts`
-  - empty catalog › the labels page has an empty state
 - `locations-nested.spec.ts`
   - nested locations › build a tree, filter by a parent, trail on the item page, move and delete @smoke
   - nested locations › search finds items in sub-locations; overview rolls counts up
@@ -138,8 +111,6 @@ and a test whose v4 boot died is a defect, never a key.
   - roles & sign-in options › guest browsing: off by default, then look-only guests
   - roles & sign-in options › roles editor: custom role with granular permissions @smoke
   - roles & sign-in options › self-registration with admin approval
-- `search.spec.ts`
-  - full-text search › shows the engine in System
 - `stocktake.spec.ts`
   - stocktake › tick, scan a misplaced item, finish with moves @smoke
   - stocktake › works without JavaScript
