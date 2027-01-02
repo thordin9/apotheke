@@ -45,14 +45,22 @@ try {
   const page = await html(item);
   const photo = page.match(/href="(\/media\/full\/[^"]+)"/)[1];
   const attachment = page.match(/class="att-dl" href="([^"]+)"/)[1];
+  // Display images are re-encoded to remove camera metadata. The private
+  // original travels separately as a stored (uncompressed) ZIP entry.
+  const display = await bytes(photo);
+  assert.equal(display.readUInt16BE(), 0xffd8);
+  assert.ok(!display.equals(jpeg), 'public JPEG was not re-encoded');
   async function verify() {
     const page = await html(item);
     for (const expected of [name, photo, attachment, 'receipt.pdf']) assert.ok(page.includes(expected), expected);
-    assert.deepEqual(await bytes(photo), jpeg);
+    assert.ok(display.equals(await bytes(photo)), 'display JPEG changed');
     assert.deepEqual(await bytes(attachment), pdf);
+    const archive = await bytes('/backup.zip');
+    assert.ok(archive.includes(Buffer.from('originals/index.json')), 'original mapping missing');
+    assert.ok(archive.includes(jpeg), 'camera JPEG missing or changed');
+    return archive;
   }
-  await verify();
-  const zip = await bytes('/backup.zip');
+  const zip = await verify();
   await boot('destination');
   for (const path of [item, photo, attachment]) assert.equal((await api.get(path)).status(), 404, path);
   const token = await csrf('/backup');
