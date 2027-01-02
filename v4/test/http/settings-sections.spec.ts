@@ -23,7 +23,7 @@
 //     `no-store` for a fetch (`WantsJson` `:10-14`);
 //   * save → GET and reset → GET round trips: the stored value, then the default again;
 //   * 419 before the token on all fourteen POSTs, and 403 for a role without `settings`;
-//   * the six rows the port leaves on 501 — `autofill`'s page and its two POSTs (four) and the logo
+//   * autofill and logo routes — `autofill`'s page and its two POSTs (four) and the logo
 //     pair (two) — and the write chain in front of the POSTs among them. (The home pair left this
 //     list in S2.1d-e-a (`settings-home.spec.ts`), `appearance` in S2.1d-e-b
 //     (`settings-appearance.spec.ts`), `items` in S2.1d-e-c (`settings-items.spec.ts`) and `system`
@@ -601,7 +601,7 @@ describe("the write chain in front of every row", () => {
 	});
 });
 
-describe("the six rows the port leaves on 501", () => {
+describe("autofill and logo routes", () => {
 	let sql: Sql;
 	let admin: string;
 
@@ -619,7 +619,7 @@ describe("the six rows the port leaves on 501", () => {
 	 * in e-d (D387) — each answers at 200 now, and its own spec asserts the page.
 	 */
 	const UNPORTED_GET = ["/settings/autofill"];
-	const UNPORTED_POST = [
+	const SETTINGS_POST = [
 		"/settings/autofill",
 		"/settings/autofill/reset",
 		"/settings/logo",
@@ -627,10 +627,10 @@ describe("the six rows the port leaves on 501", () => {
 	];
 
 	it("counts them: one GET|HEAD pair and four POSTs — six rows, nothing else in the controller", async () => {
-		expect(UNPORTED_GET.length * 2 + UNPORTED_POST.length).toBe(6);
+		expect(UNPORTED_GET.length * 2 + SETTINGS_POST.length).toBe(6);
 	});
 
-	it("answers 501 for every one of them, naming the handler", async () => {
+	it("checks the logo handlers and the remaining autofill fallback", async () => {
 		for (const path of UNPORTED_GET) {
 			const get = await send(sql, path, { cookie: admin });
 			expect(get.status, `GET ${path}`).toBe(501);
@@ -640,20 +640,24 @@ describe("the six rows the port leaves on 501", () => {
 			expect(head.status, `HEAD ${path}`).toBe(501);
 			expect(head.body.byteLength).toBe(0);
 		}
-		for (const path of UNPORTED_POST) {
+		for (const path of SETTINGS_POST) {
 			const out = await send(sql, path, {
 				cookie: admin,
 				method: "POST",
 				headers: { ...FORM_HEADERS, "x-csrf-token": CSRF },
 				body: form({}),
 			});
+			if (path.startsWith("/settings/logo")) {
+				expect(out.status, path).toBe(path.endsWith("/reset") ? 303 : 422);
+				continue;
+			}
 			expect(out.status, `POST ${path}`).toBe(501);
 			expect((JSON.parse(out.text) as { code: string }).code).toBe("route.not_implemented");
 		}
 	});
 
 	it("puts the write chain in front of the POSTs among them: no token is 419, not 501", async () => {
-		for (const path of UNPORTED_POST) {
+		for (const path of SETTINGS_POST) {
 			const out = await send(sql, path, { cookie: admin, method: "POST", headers: FORM_HEADERS, body: "" });
 			expect(out.status, `POST ${path}`).toBe(419);
 		}

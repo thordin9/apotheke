@@ -1,10 +1,4 @@
 {
- "control-panel.spec.ts: control panel › appearance: SVG logo is cleaned": "v4 answers 501 for /settings [run 45671253354]",
- "control-panel.spec.ts: control panel › appearance: upload a PNG logo, then reset": "v4 answers 501 for /settings [run 45671253354]",
- "item.spec.ts: item page › photos: add several, reorder, set cover, delete": "v4 answers 501 for /item/2 [run 45671253354]",
- "photos.spec.ts: photo editing › drag to reorder; first photo becomes the cover": "the `sql` fixture has no v4 equivalent [run 45671253354]",
- "photos.spec.ts: photo editing › rotate + drag a crop on the canvas, save a new version @smoke": "the `sql` fixture has no v4 equivalent [run 45671253354]",
- "photos.spec.ts: photo editing › works without JavaScript: manual fields": "the `sql` fixture has no v4 equivalent [run 45671253354]",
  "qa-v2.spec.ts: QA v2.0.0 follow-ups › stocktake of an empty location offers to add items there": "v4 answers 501 for /locations [run 45671253354]",
  "stocktake.spec.ts: stocktake › tick, scan a misplaced item, finish with moves @smoke": "v4 answers 501 for / [run 45671253354]",
  "stocktake.spec.ts: stocktake › works without JavaScript": "v4 answers 501 for /stocktake [run 45677452961]",

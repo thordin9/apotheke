@@ -224,6 +224,7 @@ export async function mergePage(ctx: Ctx) {
 	const into = /^\d+$/.test(raw) ? Number(raw) : null;
 	const [source, target] = await selection(sql, into === null ? [id] : [id, into]);
 	if (!source || source.row.id !== id) return refused(ctx, 404, "Item not found.");
+	await ctx.session.ensureToken();
 	const shell = shellFor(ctx);
 	if (post && ctx.post.get("confirm") !== "1") return redirectTo(ctx, `/item/${id}/merge?into=${into ?? 0}`);
 	if (!post && into === null)

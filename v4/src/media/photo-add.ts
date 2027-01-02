@@ -1,5 +1,4 @@
 import { ActivityLogger } from "../activity/logger";
-import { validPhotoName } from "../backup/dump";
 import { settingsFor } from "../catalog/item-page";
 import { refused, wantsJson } from "../catalog/item-save-page";
 import { guard, isGuardFailure } from "../db/guard";
@@ -9,7 +8,6 @@ import type { Ctx } from "../http/filters";
 import { clockFrom } from "../platform/clock";
 import { originalType } from "./original";
 import { passivePdf } from "./passive-pdf";
-import { releaseUnused } from "./release";
 import { storePhoto, supportedPhotos } from "./render";
 import { mediaStore } from "./serve";
 
@@ -142,24 +140,3 @@ const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
 
 export const photoAdd = (ctx: Ctx) => add(ctx, false);
 export const attachmentAdd = (ctx: Ctx) => add(ctx, true);
-
-export const photoRemove = async (ctx: Ctx): Promise<Response> => {
-	const [, , item, , pid] = ctx.path.split("/");
-	const db = ctx.session.sql;
-	const params = [Number(item), Number(pid)];
-	const [photo] = await db.all(statement("SELECT file FROM item_photos WHERE item_id=? AND id=?", params));
-	if (!photo || !validPhotoName(photo.file)) return new Response(null, { status: 404 });
-	await db.batch([
-		statement("DELETE FROM item_photos WHERE item_id=? AND id=?", params),
-		statement(
-			"WITH ordered AS MATERIALIZED (SELECT id, ROW_NUMBER() OVER (ORDER BY position,id)-1 AS n FROM item_photos WHERE item_id=?) UPDATE item_photos SET position=(SELECT n FROM ordered WHERE ordered.id=item_photos.id) WHERE item_id=?",
-			[Number(item), Number(item)],
-		),
-		statement(
-			"UPDATE items SET image=(SELECT file FROM item_photos WHERE item_id=? ORDER BY position,id LIMIT 1),updated_at=CURRENT_TIMESTAMP WHERE id=?",
-			[Number(item), Number(item)],
-		),
-	]);
-	await releaseUnused(ctx, photo.file);
-	return new Response(null, { status: 303, headers: { Location: `/item/${item}` } });
-};

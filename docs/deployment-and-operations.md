@@ -15,9 +15,11 @@ bash v4/scripts/gates.sh
 npm run test:e2e -- --update-snapshots=none
 ```
 
-Check the bundle names `DB` (D1), `BLOBS` (R2), `INSTALLATION` (Durable Object), and `DB_DRIVER=d1`. The dry run uploads nothing. The boot probe creates disposable local installations, logs into one, checks account and inventory pages, and rejects its session in the other. The D1 CI boot checks schema 0036, seed completion, FTS objects and absence of application tables in the DO. The historical parity suite also tests other drivers; these are not deployment options. For a signed-in admin, `/stocktake` answers 501 and is not a supported workflow. Verify that `/labels` renders printable QR labels. Skips are not evidence of browser coverage.
+Check the bundle names `DB` (D1), `BLOBS` (R2), `IMAGES` (Cloudflare Images), `INSTALLATION` (Durable Object), and `DB_DRIVER=d1`. The dry run uploads nothing. The boot probe creates disposable local installations, logs into one, checks account and inventory pages, and rejects its session in the other. The D1 CI boot checks schema 0036, seed completion, FTS objects and absence of application tables in the DO. The historical parity suite also tests other drivers; these are not deployment options. For a signed-in admin, `/stocktake` answers 501 and is not a supported workflow. Verify that `/labels` renders printable QR labels. Skips are not evidence of browser coverage.
 
 ## Before any production work
+
+Confirm Cloudflare Images is available on the target account and review transformation charges before enabling uploads. The Worker uses the IMAGES binding for display photos, thumbnails and editing. Keep the originals and their mapping keys private in R2.
 
 1. Obtain separate release approval, an account with Workers, D1, Durable Objects and R2 enabled, capacity and data-residency review, and narrowly scoped operator credentials. No live resources are provisioned by the repository or by CI.
 2. Allocate a unique Worker name, D1 database, **private dedicated R2 bucket** and Installation namespace for each installation. Never bind two installations to the same storage: the application uses `installations/default/` within its bucket and a constant DO name within its namespace. Record and verify resource IDs against the owner before boot. No shared host router or automatic tenant discovery exists.

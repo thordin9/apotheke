@@ -27,6 +27,9 @@ const CONSENT_VERSION = "v1";
 
 /** What the shell needs, read once per request from the settings table (see `src/settings.ts`). */
 export interface PageSettings {
+	readonly logo?: string;
+	readonly touch?: string;
+	readonly favicon?: string;
 	/** `app_name`. */
 	readonly appName: string;
 	/** `app_tagline`, lower case as stored; the login page upper-cases its first letter. */
@@ -60,8 +63,8 @@ export interface PageSettings {
 const ACCENT_DEFAULT = "#5b3b8e";
 
 /** Legacy `brand_logo()`. */
-export const brandLogo = (size: number): string =>
-	`<img class="brand-logo" src="${e(assetUrl("icon.svg"))}" width="${size}" height="${size}" alt="" decoding="async">`;
+export const brandLogo = (size: number, logo?: string): string =>
+	`<img class="brand-logo" src="${e(logo ?? assetUrl("icon.svg"))}" width="${size}" height="${size}" alt="" decoding="async">`;
 
 /**
  * The cookie-consent notice, printed until the request carries consent, with the same words and
@@ -123,8 +126,8 @@ export const pageStart = (settings: PageSettings, title: string, bodyClass = "")
 		`<meta name="csrf" content="${e(settings.csrf)}">\n` +
 		'<link rel="manifest" href="/manifest.webmanifest">\n' +
 		'<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">\n' +
-		`<link rel="icon" href="${e(assetUrl("favicon.svg"))}" type="image/svg+xml">\n` +
-		`<link rel="apple-touch-icon" href="${e(assetUrl("apple-touch-icon.png"))}">\n` +
+		`<link rel="icon" href="${e(settings.favicon ?? assetUrl("favicon.svg"))}" type="image/svg+xml">\n` +
+		`<link rel="apple-touch-icon" href="${e(settings.touch ?? assetUrl("apple-touch-icon.png"))}">\n` +
 		`<link rel="stylesheet" href="${e(assetUrl("app.css"))}">\n`;
 
 	if (settings.accent.toLowerCase() !== ACCENT_DEFAULT) {

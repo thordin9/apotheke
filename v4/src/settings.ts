@@ -1,3 +1,4 @@
+import { brandLinks } from "./branding";
 // Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
 // `5d65939e^`, the last commit before the PHP app was retired.
 //
@@ -133,6 +134,7 @@ export const readPageData = async (
 
 	return {
 		page: {
+			...(await brandLinks(values)),
 			appName: text(values.get("app_name") ?? null),
 			tagline: text(values.get("app_tagline") ?? null),
 			theme: themePref(cookieValue(cookies, "theme"), themeDefault),

@@ -8,9 +8,15 @@ export type Options = Readonly<Record<string, unknown>>;
 export const supportedPhotos = ["image/jpeg", "image/png", "image/webp"];
 
 export async function render(bytes: Uint8Array, transform: ImageTransform, options: ImageOutputOptions) {
-	const input = env.IMAGES.input(new Response(bytes).body as ReadableStream<Uint8Array>);
-	const result = await input.transform(transform).output(options);
-	return new Uint8Array(await result.response().arrayBuffer());
+	try {
+		const input = env.IMAGES.input(new Response(bytes).body as ReadableStream<Uint8Array>);
+		const result = await input.transform(transform).output(options);
+		return new Uint8Array(await result.response().arrayBuffer());
+	} catch (error) {
+		if (error instanceof Error && "code" in error && error.code === 9412)
+			throw new UserError("Choose a valid photo.", 422);
+		throw error;
+	}
 }
 
 export async function storePhoto(

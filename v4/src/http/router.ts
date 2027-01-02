@@ -40,6 +40,7 @@ import {
 	apiRestoreFinish,
 	apiRestoreShow,
 } from "../backup/restores-api";
+import { logo } from "../brand/logo";
 import { brand, favicon, labels, manifest, theme } from "../brand/web";
 import { apiBranding } from "../branding";
 import { barcodePage, lookupBarcode } from "../catalog/barcode";
@@ -74,7 +75,8 @@ import { importIndex, importPage } from "../import-export/import-page";
 import { apiJobShow } from "../jobs/api";
 import { themeSave } from "../layout/theme-route";
 import { attachmentDownload, attachmentRemove } from "../media/attachment";
-import { attachmentAdd, photoAdd, photoRemove } from "../media/photo-add";
+import { attachmentAdd, photoAdd } from "../media/photo-add";
+import { photoAction, photoEdit } from "../media/photo-edit";
 import { mediaServe } from "../media/serve";
 import { openapi } from "../openapi";
 import type { Blobs } from "../platform/blobs";
@@ -311,6 +313,8 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::merge/$1", mergePage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::qty/$1", quantityPage],
 	["\\Apotheke\\BulkMerge\\Controllers\\BulkMergeController::duplicate/$1", duplicate],
+	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::logo", logo],
+	["\\Apotheke\\ControlPanel\\Controllers\\ControlPanelController::logoReset", logo],
 	["\\Apotheke\\Labels\\Controllers\\LabelsController::index", labelPage],
 	["\\Apotheke\\Labels\\Controllers\\LabelsController::item/$1", labelPage],
 	["\\Apotheke\\Activity\\Controllers\\ActivityController::index", activityPage],
@@ -328,10 +332,10 @@ const HANDLERS: ReadonlyMap<string, Handler> = new Map([
 	// P2 S2.2e-4, D473: delete and undo — `routes.generated.ts:184` (`delete`) and `:185` (`edit`).
 	["\\Apotheke\\Catalog\\Controllers\\ItemController::delete/$1", itemDelete],
 	["\\Apotheke\\Catalog\\Controllers\\PhotoController::add/$1", photoAdd],
-	[
-		"\\Apotheke\\Catalog\\Controllers\\PhotoController::act/$1/$2/$3",
-		(ctx) => (ctx.path.endsWith("/delete") ? photoRemove(ctx) : notPorted(ctx)),
-	],
+	["\\Apotheke\\Catalog\\Controllers\\PhotoController::order/$1", photoAction],
+	["\\Apotheke\\Catalog\\Controllers\\PhotoController::act/$1/$2/$3", photoAction],
+	["\\Apotheke\\Catalog\\Controllers\\PhotoController::editForm/$1/$2", photoEdit],
+	["\\Apotheke\\Catalog\\Controllers\\PhotoController::edit/$1/$2", photoEdit],
 	["\\Apotheke\\Catalog\\Controllers\\AttachmentController::add/$1", attachmentAdd],
 	["\\Apotheke\\Catalog\\Controllers\\AttachmentController::download/$1", attachmentDownload],
 	["\\Apotheke\\Catalog\\Controllers\\AttachmentController::remove/$1/$2", attachmentRemove],

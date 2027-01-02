@@ -1,3 +1,6 @@
+import { env } from "cloudflare:workers";
+import { BrandStore } from "./brand/store";
+import { INSTALLATION_ID, R2Blobs } from "./platform/blobs";
 // Citations (D168/D172): every `modules/`, `tests/Modules` and `app/Config` path below is read at
 // `5d65939e^`, the last commit before the PHP app was retired.
 //
@@ -125,8 +128,21 @@ export const faviconSvgUrl = (): string => assetUrl("favicon.svg");
 export const touchIconUrl = (): string => assetUrl("apple-touch-icon.png");
 
 /** `BrandingController::show()`: the seven keys, in the OpenAPI document's order. */
+export async function brandLinks(
+	values: Map<string, SettingValue>,
+): Promise<{ logo?: string; favicon?: string; touch?: string }> {
+	const type = values.get("logo");
+	if (type !== "png" && type !== "svg") return {};
+	const brand = new BrandStore(new R2Blobs(env.BLOBS, INSTALLATION_ID));
+	const version = await brand.version(type, settingText(values, "icon_background"));
+	if (version === "0") return {};
+	const logo = `/brand/logo.${type}?v=${version}`;
+	return { logo, ...(type === "png" ? { touch: `/brand/icon-180.png?v=${version}` } : { favicon: logo }) };
+}
+
 export const apiBranding = async (ctx: Ctx): Promise<Response> => {
 	const values = await settingsValues(ctx.session.sql);
+	const links = await brandLinks(values);
 	const base = publicBase(ctx, values);
 	return json(
 		{
@@ -134,9 +150,9 @@ export const apiBranding = async (ctx: Ctx): Promise<Response> => {
 			tagline: settingText(values, "app_tagline"),
 			accent: settingText(values, "accent"),
 			theme_default: settingText(values, "theme_default"),
-			logo_url: absolute(base, logoUrl()),
-			favicon_url: absolute(base, faviconSvgUrl()),
-			touch_icon_url: absolute(base, touchIconUrl()),
+			logo_url: absolute(base, links.logo ?? logoUrl()),
+			favicon_url: absolute(base, links.favicon ?? faviconSvgUrl()),
+			touch_icon_url: absolute(base, links.touch ?? touchIconUrl()),
 		},
 		200,
 		ctx.config.https,

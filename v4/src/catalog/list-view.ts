@@ -687,7 +687,7 @@ export class ListView {
 		const res = args.res;
 
 		let body = '<header class="top">\n  <div class="bar">\n    <h1 class="brand">';
-		body += brandLogo(28);
+		body += brandLogo(28, this.shell.logo);
 		body += `<span>${e(this.settings.appName)}</span></h1>\n`;
 		body += `    <span class="stats">${e(ListView.statsBrief(args.brief.items, args.brief.qty))}</span>\n`;
 		body += `    <a class="btn btn-ghost btn-round hide-sm" href="/locations" aria-label="Manage locations &amp; categories" title="Locations &amp; categories">${icon("sliders")}</a>\n`;

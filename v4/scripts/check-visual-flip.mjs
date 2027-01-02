@@ -51,6 +51,12 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"control-panel.spec.ts|appearance: upload a PNG logo, then reset",
+	"item.spec.ts|photos: add several, reorder, set cover, delete",
+	"photos.spec.ts|drag to reorder; first photo becomes the cover",
+	"photos.spec.ts|rotate + drag a crop on the canvas, save a new version @smoke",
+	"photos.spec.ts|works without JavaScript: manual fields",
+	"control-panel.spec.ts|appearance: SVG logo is cleaned",
 	"originals.spec.ts|a photo under the limit is stored byte for byte and the served copy has no EXIF",
 	"originals.spec.ts|a photo over the upload limit says the original is not kept",
 	"item.spec.ts|edit: change fields, replace and remove the cover photo",
