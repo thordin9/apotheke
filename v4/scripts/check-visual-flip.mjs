@@ -51,6 +51,13 @@ const BUDGET = 5_000;
  * and both are facts someone should read before a commit lands.
  */
 const EXECUTED = [
+	"add.spec.ts|validation errors are shown inline",
+	"auth.spec.ts|login, wrong password, logout @smoke",
+	"attachments.spec.ts|wrong file type shows an error",
+	"attachments.spec.ts|Markdown notes render safely @smoke",
+	"branding.spec.ts|header logo, favicon links and manifest @smoke",
+	"consent.spec.ts|no cookie before Accept, then the app as before @smoke",
+	"list.spec.ts|grid of cards with photos, chips and quantities @smoke",
 	"attachments.spec.ts|attach a PDF, download it, delete it",
 	"visual-features.spec.ts|notes (Markdown) and attachments",
 	"auth.spec.ts|login screen shows the logo",

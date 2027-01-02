@@ -121,6 +121,7 @@ export const itemCreate = async (ctx: Ctx): Promise<Response> => {
 	const saved = params.has("saved") ? await getItem(sql, int(params, "saved")) : null;
 	const toast = saved === null ? null : `Saved “${saved.name}”`;
 
+	await ctx.session.ensureToken();
 	const view = itemViewFor(ctx, values, calendar);
 	return html(
 		view.form(
@@ -167,6 +168,7 @@ export const itemEdit = async (ctx: Ctx): Promise<Response> => {
 		min_qty: it.min_qty === null ? "" : String(it.min_qty),
 	};
 
+	await ctx.session.ensureToken();
 	const view = itemViewFor(ctx, values, calendar);
 	return html(
 		view.form(
