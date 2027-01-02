@@ -13,10 +13,10 @@ port of an entire PHP method. Keep all three suite rows scheduled.
 | AnEditKeepsAFileAPendingUndoNeeds | Same test, after the last row is removed: pending undo retains the bytes. No edit path tested. |
 | AnEditRemovesAnUnusedOldFile | `validates upload batches, scoped deletion and backup round-trip`: unused full original is gone after delete, not after edit. |
 | CopyFailsWhenTheOriginalIsMissing | No original-map copy on edit. Restore tests are not copy-on-edit tests. |
-| ACoverReplacedInsideAnOuterTransactionGoesOnlyAfterItsCommit | Lifecycle test verifies the surviving cover after deletion; not a rollback test of `/save` replacing the cover. |
+| ACoverReplacedInsideAnOuterTransactionGoesOnlyAfterItsCommit | `/save commits a JPEG original and rolls back a failed cover replacement (D1/R2)`: a failing D1 insert rolls back item and photo rows, keeps old R2 bytes and leaves no extra key. A subsequent committed replacement releases the old file. This tests the Worker batch, not nested PHP transactions. |
 | **Ci4ItemPhotosParityTest** | |
 | ThePhotoRoutesGetTheSameAnswers | Lifecycle and concurrency cases exercise add, rejection and delete. No full parity replay for cover, order, edit/rotate/crop, undo/prune or injected failures. |
 | **Ci4PhotoRacesTest** | |
-| ASaveWithAPhotoSurvivesAWriteDuringTheDecode | No equivalent. `/save` is not the dedicated upload route and D590 has no decode step. |
+| ASaveWithAPhotoSurvivesAWriteDuringTheDecode | The D1/R2 `/save` case verifies original upload, not a concurrent write during decode. D590 does not decode. |
 | AddsAtOnceNeverPassTheLimit | `concurrent photo adds share the last slot without stray originals (D1/R2)`: three initial JPEGs, four parallel requests for the last slot, four rounds. One JSON success and three limit errors each round; exact positions and bucket contents, delete between rounds. Uses a supported JPEG rather than converting PNG. |
 | ADoubleSubmittedEditKeepsTheOriginal | No equivalent; the concurrent **add** test does not exercise concurrent edits. |

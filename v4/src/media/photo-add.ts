@@ -8,6 +8,7 @@ import type { Ctx } from "../http/filters";
 import { clockFrom } from "../platform/clock";
 import { originalType } from "./original";
 import { passivePdf } from "./passive-pdf";
+import { releaseUnused } from "./release";
 import { mediaStore } from "./serve";
 
 const add = async (ctx: Ctx, attachment: boolean): Promise<Response> => {
@@ -143,19 +144,6 @@ export const photoRemove = async (ctx: Ctx): Promise<Response> => {
 			[Number(item), Number(item)],
 		),
 	]);
-	const refs = await db.all(
-		statement(
-			"SELECT id FROM item_photos WHERE file=? UNION ALL SELECT id FROM items WHERE image=? UNION ALL SELECT 1 FROM undo_tokens WHERE files LIKE ? OR payload LIKE ? LIMIT 1",
-			[photo.file, photo.file, `%${photo.file}%`, `%${photo.file}%`],
-		),
-	);
-	if (!refs.length) {
-		const blobs = mediaStore(ctx);
-		await Promise.all(
-			[`images/${photo.file}`, `thumbs/${photo.file}`, `originals/map/${photo.file.slice(0, 32)}`].map(
-				(key) => blobs.delete(key),
-			),
-		);
-	}
+	await releaseUnused(ctx, photo.file);
 	return new Response(null, { status: 303, headers: { Location: `/item/${item}` } });
 };

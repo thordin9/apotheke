@@ -65,14 +65,9 @@ import { writeSession } from "../../src/session/store";
 import passiveDocument from "../fixtures/passive.pdf?raw";
 import fixture from "../fixtures/php-media.json";
 import { MemoryBlobs } from "../helpers/blobs";
+import { jpeg } from "../helpers/jpeg";
 import { TEST_LOGIN, TEST_PAGE } from "../helpers/page";
 
-const jpeg = Uint8Array.from(
-	atob(
-		"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAHCf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ADoDFU3/2Q==",
-	),
-	(c) => c.charCodeAt(0),
-);
 const NOW = 1_764_000_000;
 const LIFETIME = 30 * 86_400;
 const IDLE = 168 * 3_600;
@@ -547,6 +542,61 @@ describe("media serve, replayed against v3's own answers", () => {
 		expect((await del(2)).status).toBe(303);
 		expect(await sql.all({ sql: "SELECT id FROM item_photos" })).toEqual([]);
 		expect(await blobs.get(`images/${name}`)).toEqual(jpeg.buffer);
+	});
+	it("/save commits a JPEG original and rolls back a failed cover replacement (D1/R2)", async () => {
+		const db = new D1Sql(env.DB);
+		await runMigrations(db);
+		await seedUsers(db);
+		const store = new R2Blobs(env.BLOBS, INSTALLATION_ID);
+		const cookie = await sessionCookie(db);
+		const other = Uint8Array.of(255, 216, 255, 254, 0, 3, 65, ...jpeg.slice(2));
+		const save = (name: string, id?: number) => {
+			const body = new FormData();
+			body.append("name", name);
+			if (id) body.append("id", String(id));
+			body.append("photo", new File([id ? other : jpeg], "original.jpg", { type: "image/jpeg" }));
+			return send(db, store, "/save", { method: "POST", cookie, headers: { "x-csrf-token": CSRF }, body });
+		};
+		const keys = await store.list();
+		const created = await save("Original");
+		expect(created.status).toBe(303);
+		const [item] = await db.all({ sql: "SELECT * FROM items WHERE name='Original'" });
+		const id = Number(item?.id);
+		const image = String(item?.image);
+		expect(created.headers.get("location")).toBe(`/?saved=${id}`);
+		const rows = () => db.all({ sql: "SELECT * FROM item_photos WHERE item_id=?", params: [id] });
+		const before = await rows();
+		expect(before).toMatchObject([{ file: image, position: 0 }]);
+		const checkBytes = async () => {
+			expect((await store.list()).sort()).toEqual([...keys, `images/${image}`].sort());
+			const download = await send(db, store, `/media/full/${image}`, { cookie });
+			expect(download.status).toBe(200);
+			expect(download.body).toEqual(jpeg);
+		};
+		await checkBytes();
+		await db.batch([
+			{
+				sql: "CREATE TRIGGER reject_cover BEFORE INSERT ON item_photos BEGIN SELECT RAISE(ABORT,'cover rollback test'); END",
+			},
+		]);
+		try {
+			await expect(save("Replacement", id)).rejects.toThrow(/cover rollback test/);
+		} finally {
+			await db.batch([{ sql: "DROP TRIGGER reject_cover" }]);
+		}
+		expect(await db.all({ sql: "SELECT * FROM items WHERE id=?", params: [id] })).toEqual([item]);
+		expect(await rows()).toEqual(before);
+		await checkBytes();
+		expect((await save("Replacement", id)).status).toBe(303);
+		const after = await rows();
+		expect(after).toHaveLength(1);
+		const replacement = String(after[0]?.file);
+		expect(replacement).not.toBe(image);
+		expect(await db.all({ sql: "SELECT name,image FROM items WHERE id=?", params: [id] })).toEqual([
+			{ name: "Replacement", image: replacement },
+		]);
+		expect((await store.list()).sort()).toEqual([...keys, `images/${replacement}`].sort());
+		expect((await send(db, store, `/media/full/${replacement}`, { cookie })).body).toEqual(other);
 	});
 	it("concurrent photo adds share the last slot without stray originals (D1/R2)", async () => {
 		const db = new D1Sql(env.DB);
