@@ -452,8 +452,10 @@ describe("media serve, replayed against v3's own answers", () => {
 			expect(att.headers.get("content-disposition")).toBe('attachment; filename="manual.jpg"');
 			expect(att.headers.get("content-security-policy")).toContain("sandbox");
 			expect(att.body).toEqual(bytes);
-			const target = fresh();
-			const targetBlobs = new MemoryBlobs();
+			const target = driver === "d1" ? new D1Sql(env.RESTORE_DB) : fresh();
+			const targetBlobs =
+				driver === "d1" ? new R2Blobs(env.RESTORE_BLOBS, INSTALLATION_ID) : new MemoryBlobs();
+			expect(await targetBlobs.list()).toEqual([]);
 			await runMigrations(target);
 			await seedUsers(target);
 			const targetCookie = await sessionCookie(target);
@@ -501,6 +503,8 @@ describe("media serve, replayed against v3's own answers", () => {
 			);
 			expect((await send(sql, sourceBlobs, download, { cookie: admin })).status).toBe(404);
 			expect(await sourceBlobs.head(`files/${attached?.file}`)).toBeNull();
+			// Source deletion must not affect the restored metadata or its private bucket.
+			expect((await send(target, targetBlobs, download, { cookie: targetCookie })).body).toEqual(bytes);
 			expect((await send(sql, sourceBlobs, `/item/1/photos/${saved[0]?.id}/delete`, post)).status).toBe(303);
 			expect((await send(sql, sourceBlobs, `/media/full/${saved[0]?.file}`, { cookie: admin })).status).toBe(
 				404,
