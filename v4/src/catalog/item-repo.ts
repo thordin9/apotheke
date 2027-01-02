@@ -224,7 +224,7 @@ export const deleteItem = async (options: DeleteItemOptions): Promise<boolean> =
 };
 
 /** `ImageStore::delete()` `:236-243`: the served copy and the thumbnail. No originals store in v4 (D436). */
-const deleteStoredImage = async (blobs: Blobs, name: string): Promise<void> => {
+export const deleteStoredImage = async (blobs: Blobs, name: string): Promise<void> => {
 	if (!STORED_IMAGE.test(name)) {
 		return;
 	}
@@ -233,7 +233,7 @@ const deleteStoredImage = async (blobs: Blobs, name: string): Promise<void> => {
 };
 
 /** `deleteAttachmentFile()` `:351-358`: `files/<name>`, and only for a stored name. */
-const deleteStoredAttachment = async (blobs: Blobs, file: string): Promise<void> => {
+export const deleteStoredAttachment = async (blobs: Blobs, file: string): Promise<void> => {
 	if (STORED_ATTACHMENT.test(file)) {
 		await blobs.delete(`files/${file}`);
 	}
